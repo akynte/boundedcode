@@ -361,6 +361,35 @@ type InferenceConfig struct {
 	// reasoning_content in tool-call turns); "drop" never does. Anthropic
 	// and Gemini replay their own thinking whatever this says.
 	ReasoningHistory string `yaml:"reasoning_history,omitempty"`
+	// Compat declares what the local server (managed llama.cpp or an
+	// external OpenAI-compatible server such as Strata) understands beyond
+	// the OpenAI API's documented fields. Zero values keep the documented
+	// shape, so existing configurations are unchanged.
+	Compat Compat `yaml:"compat,omitempty"`
+	// ThinkingBudget is the default per-response reasoning budget in
+	// tokens (Strata's thinking_budget_tokens). Sent only when
+	// Compat.ThinkingBudget is set and the caller set none; 0 sends no
+	// default.
+	ThinkingBudget int `yaml:"thinking_budget,omitempty"`
+}
+
+// Compat are the request-shape capabilities a provider honours beyond the
+// OpenAI API's documented fields. It is configuration data, never a
+// provider-name conditional: the zero value keeps the documented shape
+// (llama.cpp-only fields stripped for cloud providers, no thinking-budget
+// field), so existing providers behave exactly as before.
+type Compat struct {
+	// KeepLlamaFields sends the llama.cpp-only request fields (top_k,
+	// min_p, repeat_penalty, chat_template_kwargs, cache_prompt,
+	// ignore_eos, timings_per_token, id_slot). Strata honours them;
+	// OpenAI's own API rejects unknown fields.
+	KeepLlamaFields bool `yaml:"keep_llama_fields,omitempty"`
+	// ThinkingBudget sends thinking_budget_tokens, the server-side
+	// reasoning budget (Strata's field; Pi names it
+	// compat.thinkingTokenBudgetField). Verified honoured 2026-12-12:
+	// a small budget truncates the reasoning, the answer is still
+	// produced.
+	ThinkingBudget bool `yaml:"thinking_budget,omitempty"`
 }
 
 // ProviderConfig configures one cloud provider.
@@ -382,6 +411,15 @@ type ProviderConfig struct {
 	// output_config.effort, Gemini thinkingLevel, OpenAI reasoning_effort);
 	// "" = the model's default.
 	Effort string `yaml:"effort,omitempty"`
+	// Compat declares what this provider's API additionally understands
+	// beyond the documented OpenAI fields (see Compat). Set it for an
+	// OpenAI-compatible server that honours the llama.cpp-only fields or
+	// a thinking budget (Strata does; probed 2026-12-12).
+	Compat Compat `yaml:"compat,omitempty"`
+	// ThinkingBudget is the default per-response reasoning budget in
+	// tokens for this provider; sent only when Compat.ThinkingBudget is
+	// set and the caller set none. 0 sends no default.
+	ThinkingBudget int `yaml:"thinking_budget,omitempty"`
 	// InputPrice and OutputPrice are USD per million tokens, for cost
 	// estimates in stats (0 = not shown). CachedInputPrice applies to
 	// prompt tokens read from the provider's cache.
