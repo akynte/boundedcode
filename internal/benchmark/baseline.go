@@ -1,6 +1,7 @@
 package benchmark
 
 import (
+	"os"
 	"context"
 	"errors"
 	"fmt"
@@ -105,7 +106,16 @@ func (s *SuiteRunner) RunBaseline(ctx context.Context, model string, spec TaskSp
 		res.Error = err.Error()
 	}
 	res.LocalTokens, res.GeneratedTokens, res.CachedTokens = gw.Stats()
-	res.AgentPatch = saveAgentPatch(ctx, dir, name, wt, base)
+	// The patch content (not its path) goes in the result, like the other
+	// arms: behavioural grading reads it, and the report shows the diff.
+	if patch := saveAgentPatch(ctx, dir, name, wt, base); patch != "" {
+		if b, err := os.ReadFile(patch); err == nil {
+			res.AgentPatch = string(b)
+			if len(res.AgentPatch) > maxPatchBytes {
+				res.AgentPatch = res.AgentPatch[:maxPatchBytes] + "\n… (patch cut)\n"
+			}
+		}
+	}
 	for _, h := range spec.Hidden {
 		if h.Patch == "" {
 			res.Error = "baseline supports patch acceptance only"

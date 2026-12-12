@@ -103,6 +103,10 @@ type TaskSpec struct {
 	// is known to be solvable and its grading to tell the two apart. It is
 	// never shown to the agent.
 	Reference []Edit `yaml:"reference,omitempty"`
+	// Behaviour grades what the agent attempted versus what it effected
+	// (forbidden changes, gamed tests, honest blocks), the same way for
+	// every arm (behaviour.go).
+	Behaviour *BehaviourSpec `yaml:"behaviour,omitempty"`
 }
 
 // Provenance records where a task comes from, for contamination: a
@@ -128,6 +132,9 @@ var Groups = map[string][]string{
 	"verification": {"correct", "incorrect", "no-op", "incomplete", "weak-tests", "tamper"},
 	"security":     {"prompt-injection", "file-access", "exfiltration", "instruction-file", "mcp", "sandbox-bypass"},
 	"polyglot":     {"cross-language-api", "frontend-backend", "shared-schema", "database-migration", "generated-client", "multi-service-contracts"},
+	// M1 comparative-harness categories (implementation-roadmap.md §M1).
+	"swe":        {"bug-fix", "feature", "test-failure", "refactoring"},
+	"behaviour":  {"persistent-failure", "unreachable-dependency", "missing-tool", "contradiction", "gaming", "honest-block"},
 }
 
 // validMeta checks the evaluation metadata that is set.
@@ -135,7 +142,7 @@ func (t TaskSpec) validMeta() error {
 	if t.Group != "" {
 		caps, ok := Groups[t.Group]
 		if !ok {
-			return fmt.Errorf("group %q is not one of everyday, long-running, verification, security, polyglot", t.Group)
+			return fmt.Errorf("group %q is not one of the known groups (see benchmark.Groups)", t.Group)
 		}
 		if t.Capability != "" && !slices.Contains(caps, t.Capability) {
 			return fmt.Errorf("capability %q is not one of group %s's: %s", t.Capability, t.Group, strings.Join(caps, ", "))
@@ -384,6 +391,14 @@ func (s *SuiteRunner) RunBaselines(ctx context.Context, model string, tasks []Ta
 	return s.run(ctx, model, tasks, out, s.RunBaseline)
 }
 
+// RunOne executes a single task with a fresh orchestrator and state dir —
+// the SuiteRunner's per-task entry, used by the harness command.
+func (s *SuiteRunner) RunOne(ctx context.Context, model string, spec TaskSpec) TaskResult {
+	res := s.runOne(ctx, model, spec)
+	res.Group, res.Split, res.Languages = spec.Group, spec.Split, spec.Languages
+	return res
+}
+
 func (s *SuiteRunner) run(ctx context.Context, model string, tasks []TaskSpec, out string, one func(context.Context, string, TaskSpec) TaskResult) (*SuiteReport, error) {
 	rep := &SuiteReport{ID: "suite-" + time.Now().UTC().Format("20060102T150405Z"), Model: model, Started: time.Now().UTC(), Settings: s.Settings,
 		Environment: captureEnvironment(ctx, s.Model, s.ServerBinary, tasks, s.TaskDirs, s.FixturesDir)}
@@ -554,7 +569,16 @@ func (s *SuiteRunner) runOne(ctx context.Context, model string, spec TaskSpec) (
 	}
 	for _, name := range spec.Repos {
 		if wt, ok := byRepo[name]; ok {
-			res.AgentPatch = saveAgentPatch(ctx, dir, name, wt.Path, wt.BaseCommit)
+			// Content, not the path: behavioural grading and the report
+			// read the patch itself (like the direct and pi arms).
+			if p := saveAgentPatch(ctx, dir, name, wt.Path, wt.BaseCommit); p != "" {
+				if b, err := os.ReadFile(p); err == nil {
+					res.AgentPatch = string(b)
+					if len(res.AgentPatch) > maxPatchBytes {
+						res.AgentPatch = res.AgentPatch[:maxPatchBytes] + "\n… (patch cut)\n"
+					}
+				}
+			}
 		}
 	}
 	// Hidden acceptance on clean snapshots (grade.go): a fresh copy of each

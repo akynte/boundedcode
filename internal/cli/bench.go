@@ -30,7 +30,7 @@ import (
 
 func newBenchCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{Use: "bench", Short: "Run reproducible benchmarks"}
-	cmd.AddCommand(newBenchVerifyCmd(app))
+	cmd.AddCommand(newBenchVerifyCmd(app), newBenchHarnessCmd(app))
 	cmd.AddCommand(newBenchInfraCmd(app), newBenchTasksCmd(app), newBenchDirectCmd(app), newBenchIntelCmd(app), newBenchLeaseCmd(app), newBenchTrailCmd(app), newBenchCompareCmd(app), newBenchRetrievalCmd(app), newBenchStructuredCmd(app), newBenchPruneCmd(app), newBenchMCPSearchCmd(app), newBenchModelsCmd(app), newBenchSpecCmd(app), newBenchRouterCmd(app), newBenchEscalationCmd(app), newBenchPacketsCmd(app), newBenchCatalogCmd(app), newBenchScorecardCmd(app), newBenchGateCmd(app))
 	return cmd
 }

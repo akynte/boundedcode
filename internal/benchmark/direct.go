@@ -313,6 +313,14 @@ func (d *DirectRunner) progress(format string, args ...any) {
 }
 
 // Run executes the tasks sequentially, saving the report after each one.
+// RunOne executes a single task — the DirectRunner's per-task entry, used
+// by the harness command.
+func (d *DirectRunner) RunOne(ctx context.Context, model string, spec TaskSpec) DirectResult {
+	res := d.runOne(ctx, model, spec)
+	res.Group, res.Split, res.Languages = spec.Group, spec.Split, spec.Languages
+	return res
+}
+
 func (d *DirectRunner) Run(ctx context.Context, model string, tasks []TaskSpec, out string) (*DirectReport, error) {
 	rep := &DirectReport{ID: "direct-" + time.Now().UTC().Format("20060102T150405Z"), Model: model, Started: time.Now().UTC(), Settings: d.Settings,
 		Environment: captureEnvironment(ctx, d.Model, d.ServerBinary, tasks, d.TaskDirs, d.FixturesDir)}

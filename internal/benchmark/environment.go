@@ -45,6 +45,12 @@ var toolchains = [][]string{
 	{"git", "--version"},
 }
 
+// CaptureEnvironment records the environment of a run (exported for the
+// harness command).
+func CaptureEnvironment(ctx context.Context, model map[string]any, serverBinary string, tasks []TaskSpec, taskDirs []string, fixturesDir string) Environment {
+	return captureEnvironment(ctx, model, serverBinary, tasks, taskDirs, fixturesDir)
+}
+
 // captureEnvironment records the environment of a run. serverBinary may
 // be "" (cloud or an external server).
 func captureEnvironment(ctx context.Context, model map[string]any, serverBinary string, tasks []TaskSpec, taskDirs []string, fixturesDir string) Environment {

@@ -20,6 +20,9 @@ type ResourcePeaks struct {
 	ServerRSSMiB    float64  `json:"model_server_rss_mib,omitempty"` // every llama-server process
 	GPUMemMiB       float64  `json:"gpu_mem_used_mib,omitempty"`     // all GPUs, whole device (other processes included)
 	ContainerMemMiB float64  `json:"sandbox_mem_mib,omitempty"`      // the task's running containers
+	ChildRSSMiB     float64  `json:"child_rss_mib,omitempty"`        // the arm's child process (e.g. a Pi run)
+	CPUPercentPeak  float64  `json:"cpu_percent_peak,omitempty"`     // sampled processes' CPU% (100 = one core)
+	SwapMiB         float64  `json:"swap_mib,omitempty"`             // swapped-out pages of sampled processes
 	Samples         int      `json:"samples"`
 	Unavailable     []string `json:"unavailable,omitempty"` // figures this platform cannot sample
 }
@@ -35,6 +38,13 @@ const (
 // sampleResources samples until the returned function is called, which
 // returns the peaks. containers also samples running sandbox containers.
 func sampleResources(ctx context.Context, containers bool) func() ResourcePeaks {
+	return sampleResourcesEx(ctx, containers, nil)
+}
+
+// sampleResourcesEx additionally samples the processes pids() names (the
+// arm's child, e.g. a Pi run): their RSS, CPU% and swap are peaks of the
+// same kind. pids may be nil.
+func sampleResourcesEx(ctx context.Context, containers bool, pids func() []string) func() ResourcePeaks {
 	ctx, cancel := context.WithCancel(ctx)
 	var (
 		mu sync.Mutex
@@ -43,7 +53,7 @@ func sampleResources(ctx context.Context, containers bool) func() ResourcePeaks 
 	)
 	linux := runtime.GOOS == "linux"
 	if !linux {
-		p.Unavailable = append(p.Unavailable, "process memory (Linux /proc only)")
+		p.Unavailable = append(p.Unavailable, "process memory and CPU (Linux /proc only)")
 	}
 	nvsmi, _ := exec.LookPath("nvidia-smi")
 	if nvsmi == "" {
@@ -60,19 +70,51 @@ func sampleResources(ctx context.Context, containers bool) func() ResourcePeaks 
 		f(&p)
 		mu.Unlock()
 	}
+	var (
+		lastTicks = map[string]int64{}
+		lastAt    time.Time
+	)
 	sampleProc := func() {
 		if !linux {
 			return
 		}
+		now := time.Now()
 		self := rssMiB("/proc/self/status")
 		server := 0.0
 		for _, pid := range pidsNamed("llama-server") {
 			server += rssMiB(filepath.Join("/proc", pid, "status"))
 		}
+		child := 0.0
+		swap := 0.0
+		cpu := 0.0
+		if pids != nil {
+			for _, pid := range pids() {
+				child += rssMiB(filepath.Join("/proc", pid, "status"))
+				swap += procSwapMiB(pid)
+			}
+		}
+		// CPU% of the harness plus the arm's children, over the real
+		// elapsed time since the last sample.
+		var ticks int64
+		for _, pid := range append([]string{"self"}, extraPids(pids)...) {
+			if t, ok := procCPUTicks(pid); ok {
+				ticks += t
+			}
+		}
+		if !lastAt.IsZero() {
+			if prev, ok := lastTicks["total"]; ok {
+				cpu = float64(ticks-prev) / 100 / now.Sub(lastAt).Seconds() * 100
+			}
+		}
+		lastTicks["total"] = ticks
+		lastAt = now
 		update(func(p *ResourcePeaks) {
 			p.Samples++
 			p.HarnessRSSMiB = max(p.HarnessRSSMiB, self)
 			p.ServerRSSMiB = max(p.ServerRSSMiB, server)
+			p.ChildRSSMiB = max(p.ChildRSSMiB, child)
+			p.SwapMiB = max(p.SwapMiB, swap)
+			p.CPUPercentPeak = max(p.CPUPercentPeak, cpu)
 		})
 	}
 	sampleSlow := func() {
@@ -112,6 +154,59 @@ func sampleResources(ctx context.Context, containers bool) func() ResourcePeaks 
 		defer mu.Unlock()
 		return p
 	}
+}
+
+// extraPids lists the pids of the arm's children (nil-safe).
+func extraPids(pids func() []string) []string {
+	if pids == nil {
+		return nil
+	}
+	return pids()
+}
+
+// procSwapMiB reads VmSwap from a /proc status file (0 when unreadable).
+func procSwapMiB(pid string) float64 {
+	f, err := os.Open(filepath.Join("/proc", pid, "status"))
+	if err != nil {
+		return 0
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		if v, ok := strings.CutPrefix(sc.Text(), "VmSwap:"); ok {
+			kb, _ := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "kB")), 64)
+			return kb / 1024
+		}
+	}
+	return 0
+}
+
+// procCPUTicks reads utime+stime from /proc/<pid>/stat (USER_HZ ticks,
+// 100/s on Linux). False when the process is gone or unreadable.
+func procCPUTicks(pid string) (int64, bool) {
+	if pid == "self" {
+		pid = "self"
+	}
+	b, err := os.ReadFile(filepath.Join("/proc", pid, "stat"))
+	if err != nil {
+		return 0, false
+	}
+	// The comm field may contain spaces and parentheses: split after the
+	// last ')'.
+	rest, ok := strings.CutPrefix(string(b[strings.LastIndexByte(string(b), ')'):]), ")")
+	if !ok {
+		return 0, false
+	}
+	fields := strings.Fields(rest)
+	if len(fields) < 15 {
+		return 0, false
+	}
+	utime, err1 := strconv.ParseInt(fields[11], 10, 64)
+	stime, err2 := strconv.ParseInt(fields[12], 10, 64)
+	if err1 != nil || err2 != nil {
+		return 0, false
+	}
+	return utime + stime, true
 }
 
 // rssMiB reads VmRSS from a /proc status file (0 when unreadable).
