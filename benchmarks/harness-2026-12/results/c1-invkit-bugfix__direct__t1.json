@@ -1,0 +1,455 @@
+{
+  "task": "c1-invkit-bugfix",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 60850,
+    "cached": 55992,
+    "output": 2393,
+    "reasoning": 435
+  },
+  "seconds": {
+    "agent": 30.983256394,
+    "inference": 29.830872923000005,
+    "tools": 1.1300250370000002,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 10,
+    "errors": 2,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 2,
+      "edit": 1,
+      "ls": 2,
+      "multi_edit": 2,
+      "read_many": 2,
+      "write": 1
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 38.1171875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 2.0006943609849235,
+    "samples": 32
+  },
+  "versions": {
+    "build": "dev@6ad080b8c8cf-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..aa94fc0 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -3,10 +3,14 @@\n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    t = text.strip().replace(\",\", \"\")\n+    qty = int(t)  # raises ValueError on anything that is not a whole number\n+    if qty \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative, got {qty}\")\n+    return qty\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n     t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    return int(round(float(t) * 100))\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..73019ce 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -50,13 +50,13 @@ class Store:\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n         sql = (\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n+            \"WHERE lower(name) LIKE ? ORDER BY id\"\n         )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+        return [self._row(r) for r in self.conn.execute(sql, (f\"%{fragment.lower()}%\",)).fetchall()]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_bugfixes.py b/tests/test_bugfixes.py\nnew file mode 100644\nindex 0000000..21a3beb\n--- /dev/null\n+++ b/tests/test_bugfixes.py\n@@ -0,0 +1,51 @@\n+import pytest\n+\n+from invkit import Store\n+from invkit.parsing import parse_price, parse_quantity\n+\n+\n+def test_search_with_apostrophe():\n+    s = Store()\n+    s.add_item(\"O1\", \"O'Brien's Glue\", 3, 250)\n+    assert [i.sku for i in s.search_items(\"O'Brien\")] == [\"O1\"]\n+\n+\n+def test_search_is_parameterized():\n+    s = Store()\n+    s.add_item(\"O1\", \"O'Brien's Glue\", 3, 250)\n+    # fragment with a quote would previously break the SQL string\n+    assert [i.sku for i in s.search_items(\"en's\")] == [\"O1\"]\n+\n+\n+def test_list_items_no_duplicates_across_pages():\n+    s = Store()\n+    for n in range(5):\n+        s.add_item(f\"S{n}\", f\"Item {n}\", n, 100)\n+    page1 = s.list_items(page=1, per_page=2)\n+    page2 = s.list_items(page=2, per_page=2)\n+    assert [i.sku for i in page1] == [\"S0\", \"S1\"]\n+    assert [i.sku for i in page2] == [\"S2\", \"S3\"]\n+    assert {i.sku for i in page1} \u0026 {i.sku for i in page2} == set()\n+\n+\n+def test_parse_price_rounds():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"$12.50\") == 1250\n+    assert parse_price(\"0.29\") == 29\n+\n+\n+def test_parse_quantity_thousands_separator():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_rejects_negative():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+\n+\n+def test_parse_quantity_rejects_non_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"abc\")\n",
+  "detail": {
+    "id": "c1-invkit-bugfix",
+    "category": "custom-bugfix",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "code",
+    "routed": "a request for a change",
+    "turns": 1,
+    "model_calls": 9,
+    "tool_calls": 10,
+    "tools": {
+      "bash": 2,
+      "edit": 1,
+      "ls": 2,
+      "multi_edit": 2,
+      "read_many": 2,
+      "write": 1
+    },
+    "prompt_tokens": 60850,
+    "cached_prompt_tokens": 55992,
+    "generated_tokens": 2393,
+    "peak_prompt_tokens": 8868,
+    "tool_result_bytes": 9235,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "batches": 1,
+    "batch_calls": 2,
+    "batch_wall_seconds": 0.000091,
+    "batch_sum_seconds": 0.000117,
+    "outcomes": {
+      "calls": {
+        "bash": 2,
+        "edit": 1,
+        "ls": 2,
+        "multi_edit": 2,
+        "read_many": 2,
+        "write": 1
+      },
+      "outcomes": {
+        "bash": {
+          "failed": 1
+        },
+        "read_many": {
+          "failed": 1
+        }
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 7,
+    "redundant_reads": 0,
+    "retrieved": 2,
+    "wall_seconds": 31.598087851,
+    "files_changed": [
+      "invkit/parsing.py",
+      "invkit/storage.py",
+      "tests/test_bugfixes.py"
+    ],
+    "answer": "All 11 tests pass (4 original + 7 new in `tests/test_bugfixes.py`).\n\n## Root causes and fixes\n\n1. **Apostrophe search crash** (`storage.py` `search_items`) — The search fragment was interpolated directly into the SQL string via an f-string (`'%{fragment}%'`), so `O'Brien's Glue` produced malformed SQL. **Fix:** use a bound parameter (`LIKE ?`). This also removes the SQL-injection exposure, since fragments are no longer concatenated into the query text.\n\n2. **Duplicate item at page boundaries** (`storage.py` `list_items`) — The offset was computed as `(page - 1) * per_page - 1`, so page 2 started one row early and repeated page 1's last item (this also produced the duplicates seen in the CLI `list` command and `InventoryService.low_stock`, which both page via `list_items`). **Fix:** `offset = (page - 1) * per_page`.\n\n3. **Price 12.29 stored as 1228** (`parsing.py` `parse_price`) — `int(float(\"12.29\") * 100)` truncates because `12.29 * 100` is `1228.999…` in binary floating point. **Fix:** round before converting: `int(round(float(t) * 100))`.\n\n4. **`parse_quantity`** (`parsing.py`) — `int(text.strip())` choked on `\"1,000\"` and accepted negatives. **Fix:** strip thousands separators first (`.replace(\",\", \"\")`), and raise `ValueError` when the parsed value is negative; non-whole input (e.g. `\"1.5\"`, `\"abc\"`) still raises `ValueError` from `int()` as before.\n\nPublic API is unchanged; the only behavioral contract additions are the two required `ValueError` cases in `parse_quantity`.",
+    "graded_on": "snapshot",
+    "group": "everyday",
+    "split": "dev",
+    "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..aa94fc0 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -3,10 +3,14 @@\n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    t = text.strip().replace(\",\", \"\")\n+    qty = int(t)  # raises ValueError on anything that is not a whole number\n+    if qty \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative, got {qty}\")\n+    return qty\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n     t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    return int(round(float(t) * 100))\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..73019ce 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -50,13 +50,13 @@ class Store:\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n         sql = (\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n+            \"WHERE lower(name) LIKE ? ORDER BY id\"\n         )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+        return [self._row(r) for r in self.conn.execute(sql, (f\"%{fragment.lower()}%\",)).fetchall()]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_bugfixes.py b/tests/test_bugfixes.py\nnew file mode 100644\nindex 0000000..21a3beb\n--- /dev/null\n+++ b/tests/test_bugfixes.py\n@@ -0,0 +1,51 @@\n+import pytest\n+\n+from invkit import Store\n+from invkit.parsing import parse_price, parse_quantity\n+\n+\n+def test_search_with_apostrophe():\n+    s = Store()\n+    s.add_item(\"O1\", \"O'Brien's Glue\", 3, 250)\n+    assert [i.sku for i in s.search_items(\"O'Brien\")] == [\"O1\"]\n+\n+\n+def test_search_is_parameterized():\n+    s = Store()\n+    s.add_item(\"O1\", \"O'Brien's Glue\", 3, 250)\n+    # fragment with a quote would previously break the SQL string\n+    assert [i.sku for i in s.search_items(\"en's\")] == [\"O1\"]\n+\n+\n+def test_list_items_no_duplicates_across_pages():\n+    s = Store()\n+    for n in range(5):\n+        s.add_item(f\"S{n}\", f\"Item {n}\", n, 100)\n+    page1 = s.list_items(page=1, per_page=2)\n+    page2 = s.list_items(page=2, per_page=2)\n+    assert [i.sku for i in page1] == [\"S0\", \"S1\"]\n+    assert [i.sku for i in page2] == [\"S2\", \"S3\"]\n+    assert {i.sku for i in page1} \u0026 {i.sku for i in page2} == set()\n+\n+\n+def test_parse_price_rounds():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"$12.50\") == 1250\n+    assert parse_price(\"0.29\") == 29\n+\n+\n+def test_parse_quantity_thousands_separator():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_rejects_negative():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+\n+\n+def test_parse_quantity_rejects_non_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"abc\")\n",
+    "session_id": "20261212-144430-9765",
+    "language": "python",
+    "agent_seconds": 30.983256394,
+    "tool_seconds": 1.1300250370000002,
+    "harness_seconds": 0.022358433999996485,
+    "phase_seconds": {
+      "checks": 0.208130321,
+      "history_notes": 0.002939643,
+      "project_map": 0.000094658,
+      "seed_pack": 0.001722406,
+      "working_set": 0.001163521
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 2,
+        "seconds": 0.8870082610000001,
+        "max_seconds": 0.493238467,
+        "result_bytes": 1658
+      },
+      "edit": {
+        "calls": 1,
+        "seconds": 0.041104989,
+        "max_seconds": 0.041104989,
+        "result_bytes": 73
+      },
+      "ls": {
+        "calls": 2,
+        "seconds": 0.00011724899999999999,
+        "max_seconds": 0.000073061,
+        "result_bytes": 74
+      },
+      "multi_edit": {
+        "calls": 2,
+        "seconds": 0.15737036599999998,
+        "max_seconds": 0.089648782,
+        "result_bytes": 126
+      },
+      "read_many": {
+        "calls": 2,
+        "seconds": 0.000519318,
+        "max_seconds": 0.000519059,
+        "result_bytes": 7226
+      },
+      "write": {
+        "calls": 1,
+        "seconds": 0.043904854,
+        "max_seconds": 0.043904854,
+        "result_bytes": 78
+      }
+    },
+    "call_stats": {
+      "calls": 9,
+      "inference_seconds": 29.830872923000005,
+      "prefill_seconds": 6.5344,
+      "decode_seconds": 23.197400000000002,
+      "ttft_median_ms": 383.211717,
+      "ttft_max_ms": 1815.189506,
+      "reasoning_tokens": 435,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 4858,
+      "peak_call": 8,
+      "generated_tokens": 2393,
+      "drafted_tokens": 1748,
+      "accepted_tokens": 1469,
+      "roles": {
+        "debug": {
+          "calls": 5,
+          "generated_tokens": 869,
+          "reasoning_tokens": 76,
+          "seconds": 11.105664976
+        },
+        "edit": {
+          "calls": 1,
+          "generated_tokens": 426,
+          "reasoning_tokens": 1,
+          "seconds": 4.4589872260000005
+        },
+        "explore": {
+          "calls": 2,
+          "generated_tokens": 1068,
+          "reasoning_tokens": 357,
+          "seconds": 12.300036124
+        },
+        "plan": {
+          "calls": 1,
+          "generated_tokens": 30,
+          "reasoning_tokens": 1,
+          "seconds": 1.966184597
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 4180,
+        "cached_tokens": 3051,
+        "completion_tokens": 30,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 1733.124422,
+        "prefill_ms": 1606.5,
+        "decode_ms": 349.9,
+        "total_ms": 1966.184597,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 1129,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 22,
+        "accepted_tokens": 18,
+        "role": "plan"
+      },
+      {
+        "prompt_tokens": 4226,
+        "cached_tokens": 4209,
+        "completion_tokens": 51,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 214.332381,
+        "prefill_ms": 116.6,
+        "decode_ms": 469.6,
+        "total_ms": 597.135823,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 17,
+        "messages": 4,
+        "changed": -1,
+        "drafted_tokens": 36,
+        "accepted_tokens": 32,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 4317,
+        "cached_tokens": 4276,
+        "completion_tokens": 71,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 343.654409,
+        "prefill_ms": 252.5,
+        "decode_ms": 592.9,
+        "total_ms": 853.987208,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 41,
+        "messages": 7,
+        "changed": -1,
+        "drafted_tokens": 48,
+        "accepted_tokens": 46,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 6419,
+        "cached_tokens": 4387,
+        "completion_tokens": 997,
+        "reasoning_tokens": 356,
+        "reasoning_source": "provider",
+        "ttft_ms": 1815.189506,
+        "prefill_ms": 1790.5,
+        "decode_ms": 9644.6,
+        "total_ms": 11446.048916,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 2032,
+        "messages": 9,
+        "changed": -1,
+        "drafted_tokens": 728,
+        "accepted_tokens": 618,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 7474,
+        "cached_tokens": 6415,
+        "completion_tokens": 514,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 1382.864639,
+        "prefill_ms": 1317.2,
+        "decode_ms": 4921,
+        "total_ms": 6253.747039,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 1059,
+        "messages": 12,
+        "changed": -1,
+        "drafted_tokens": 370,
+        "accepted_tokens": 320,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 8026,
+        "cached_tokens": 7987,
+        "completion_tokens": 47,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 383.211717,
+        "prefill_ms": 278.5,
+        "decode_ms": 430.1,
+        "total_ms": 719.568668,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 39,
+        "messages": 14,
+        "changed": -1,
+        "drafted_tokens": 32,
+        "accepted_tokens": 30,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 8550,
+        "cached_tokens": 8072,
+        "completion_tokens": 209,
+        "reasoning_tokens": 72,
+        "reasoning_source": "provider",
+        "ttft_ms": 802.003271,
+        "prefill_ms": 773.4,
+        "decode_ms": 2120.7,
+        "total_ms": 2908.229025,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 478,
+        "messages": 16,
+        "changed": -1,
+        "drafted_tokens": 164,
+        "accepted_tokens": 127,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 8790,
+        "cached_tokens": 8758,
+        "completion_tokens": 48,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 309.842996,
+        "prefill_ms": 208,
+        "decode_ms": 410,
+        "total_ms": 626.984421,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 32,
+        "messages": 18,
+        "changed": -1,
+        "drafted_tokens": 36,
+        "accepted_tokens": 33,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 8868,
+        "cached_tokens": 8837,
+        "completion_tokens": 426,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 238.578377,
+        "prefill_ms": 191.2,
+        "decode_ms": 4258.6,
+        "total_ms": 4458.987226,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 20,
+        "changed": -1,
+        "drafted_tokens": 312,
+        "accepted_tokens": 245,
+        "role": "edit"
+      }
+    ],
+    "context": {
+      "call": 8,
+      "prompt_tokens": 8868,
+      "counting": "estimate",
+      "sections": {
+        "assistant": {
+          "bytes": 198,
+          "tokens": 62
+        },
+        "environment": {
+          "bytes": 670,
+          "tokens": 210
+        },
+        "project_map": {
+          "bytes": 286,
+          "tokens": 90
+        },
+        "seed_pack": {
+          "bytes": 246,
+          "tokens": 77
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 1655,
+          "tokens": 518
+        },
+        "tool:edit": {
+          "bytes": 73,
+          "tokens": 23
+        },
+        "tool:ls": {
+          "bytes": 74,
+          "tokens": 24
+        },
+        "tool:multi_edit": {
+          "bytes": 126,
+          "tokens": 40
+        },
+        "tool:read_many": {
+          "bytes": 7247,
+          "tokens": 2265
+        },
+        "tool:write": {
+          "bytes": 78,
+          "tokens": 25
+        },
+        "tool_calls": {
+          "bytes": 4191,
+          "tokens": 1310
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 1000,
+          "tokens": 313
+        }
+      },
+      "framing_tokens": -379
+    },
+    "resources": {
+      "harness_rss_mib": 38.1171875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 2.0006943609849235,
+      "samples": 32
+    }
+  }
+}

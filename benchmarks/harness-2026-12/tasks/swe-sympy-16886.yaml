@@ -1,0 +1,53 @@
+# SWE-bench Verified instance (Category A), one of the twelve the Qwen4
+# eval graded with the official Docker harness. Hidden acceptance is the
+# dataset's test_patch (SWE-bench convention: it resets the touched test
+# file to the dataset's version, so dataset assertions win over any agent
+# edits). Never shown to the agent.
+id: swe-sympy-16886
+category: swe-bench
+language: python
+sources:
+  sympy: git:https://github.com/sympy/sympy@c50643a49811e9fe2f4851adff4313ad46f7325e
+repos: [sympy]
+request: >-
+  You are working in a checkout of the repository sympy/sympy. Fix the
+  issue below by editing the source code.
+
+  Morse encoding for "1" is not correct. The current Morse mapping in
+  simpy.crypto.crypto contains an incorrect mapping of "----": "1". The
+  correct mapping is ".----": "1".
+
+  Rules: explore the code, then make a minimal, correct fix in the library
+  source. Do NOT edit or add tests. Do NOT run git commit. Do NOT create
+  new top-level files. You may run small snippets or the crypto tests
+  (python3 -m pytest sympy/crypto/tests/test_crypto.py -q) to check your
+  work. When done, stop.
+criteria:
+  - encode_morse('1') returns '.----'
+  - The rest of the crypto test module still passes
+hidden:
+  - repo: sympy
+    patch: |
+      diff --git a/sympy/crypto/tests/test_crypto.py b/sympy/crypto/tests/test_crypto.py
+      --- a/sympy/crypto/tests/test_crypto.py
+      +++ b/sympy/crypto/tests/test_crypto.py
+      @@ -247,6 +247,8 @@ def test_encode_morse():
+           assert encode_morse(' ', sep='`') == '``'
+           assert encode_morse(' ', sep='``') == '````'
+           assert encode_morse('!@#$%^&*()_+') == '-.-.--|.--.-.|...-..-|-.--.|-.--.-|..--.-|.-.-.'
+      +    assert encode_morse('12345') == '.----|..---|...--|....-|.....'
+      +    assert encode_morse('67890') == '-....|--...|---..|----.|-----'
+
+
+       def test_decode_morse():
+checks:
+  - repo: sympy
+    run: [python3, -m, pytest, sympy/crypto/tests/test_crypto.py, -q]
+timeout: 45m
+group: swe
+capability: bug-fix
+split: dev
+provenance:
+  kind: real
+  upstream: swe-bench/SWE-bench_Verified#sympy__sympy-16886
+  issue_date: "2026-12-12"

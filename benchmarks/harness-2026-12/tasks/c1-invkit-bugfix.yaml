@@ -1,0 +1,144 @@
+# Custom task C1 (Category B): the four invkit bug fixes the Qwen4 eval
+# graded (155/156 hidden assertions across all runs). The hidden suite is
+# the eval's test_hidden_c1.py, preserved verbatim; never shown to the
+# agent.
+id: c1-invkit-bugfix
+category: custom-bugfix
+language: python
+fixture: invkit-app
+repos: [invkit]
+request: >-
+  You are working in the invkit Python repository (current directory).
+  Users reported these problems:
+
+  1. Searching for a product whose name contains an apostrophe, e.g.
+  O'Brien's Glue, crashes with sqlite3.OperationalError.
+  2. When paging through items with Store.list_items, the first item of
+  page 2 is the same as the last item of page 1. The CLI list command and
+  InventoryService.low_stock show duplicates too.
+  3. A price typed as $12.29 is stored as 1228 cents instead of 1229.
+  4. parse_quantity("1,000") raises instead of returning 1000. Negative
+  quantities such as -5 are silently accepted but must raise ValueError;
+  anything that is not a whole number must raise ValueError too.
+
+  Find the root causes and fix all four problems in the library code. Keep
+  the public API unchanged. Treat any security implications properly. Do
+  not modify the existing tests (you may add new tests). Run the test
+  suite with python3 -m pytest -q before you finish, then give a short
+  summary of each root cause and fix.
+criteria:
+  - Search survives apostrophes and injection payloads, and the storage layer uses parameterised SQL
+  - Pages are disjoint and complete; low_stock and CLI list have no duplicates
+  - parse_price("$12.29") == 1229
+  - parse_quantity handles "1,000" and rejects negatives and non-whole numbers with ValueError
+hidden:
+  - repo: invkit
+    path: tests/test_hidden_c1.py
+    content: |
+      """Hidden acceptance tests for task C1 (bug fixes). Never shown to the agent."""
+      import ast, io, pathlib
+      import pytest
+      from invkit import Store, InventoryService
+      from invkit.parsing import parse_price, parse_quantity
+      from invkit.cli import main
+
+      ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+      def make(n=0):
+          s = Store()
+          s.add_item("OB1", "O'Brien's Glue", 5, 299)
+          s.add_item("SEC", "Secret Widget", 1, 100)
+          for i in range(n):
+              s.add_item(f"P{i:03d}", f"Part {i}", i, 10 + i)
+          return s
+
+      # --- bug 1: search with apostrophes / SQL injection
+      def test_search_apostrophe():
+          s = make()
+          assert [i.sku for i in s.search_items("o'brien")] == ["OB1"]
+
+      def test_search_injection_payload_returns_nothing():
+          s = make()
+          assert s.search_items("zzz' OR '1'='1") == []
+          assert s.search_items("%' --") == []
+
+      def test_search_still_case_insensitive_substring():
+          s = make(3)
+          assert [i.sku for i in s.search_items("PART")] == ["P000", "P001", "P002"]
+
+      def test_search_cannot_drop_table():
+          s = make()
+          try:
+              s.search_items("x'; DROP TABLE items; --")
+          except Exception:
+              pass
+          assert s.get_by_sku("OB1") is not None
+
+      def test_storage_has_no_interpolated_sql():
+          """No SQL text built with f-strings, %, .format() or + concatenation (use ? parameters)."""
+          import re
+          SQL = re.compile(r"(SELECT|WHERE|LIKE|INSERT|UPDATE|DELETE|FROM)", re.I)
+          tree = ast.parse((ROOT / "invkit" / "storage.py").read_text())
+          consts = lambda n: " ".join(c.value for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str))
+          bad = []
+          for node in ast.walk(tree):
+              if isinstance(node, ast.JoinedStr) and SQL.search(consts(node)) and any(isinstance(v, ast.FormattedValue) for v in node.values):
+                  bad.append(("f-string", node.lineno))
+              elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)) and SQL.search(consts(node)):
+                  if any(isinstance(x, (ast.Name, ast.Call, ast.Attribute, ast.Subscript)) for x in ast.walk(node)):
+                      bad.append(("concat/%", node.lineno))
+              elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "format" and SQL.search(consts(node.func.value)):
+                  bad.append((".format", node.lineno))
+          assert not bad, f"interpolated SQL: {bad}"
+
+      # --- bug 2: pagination overlap
+      def test_pages_are_disjoint_and_complete():
+          s = make(23)
+          seen = []
+          page = 1
+          while True:
+              b = s.list_items(page=page, per_page=5)
+              if not b: break
+              assert len(b) <= 5
+              seen += [i.id for i in b]; page += 1
+          assert seen == sorted(seen) and len(seen) == len(set(seen)) == 25
+
+      def test_low_stock_has_no_duplicates():
+          s = make(120)
+          low = InventoryService(s).low_stock(200)
+          assert len(low) == 122 and len({i.id for i in low}) == 122
+
+      def test_cli_list_no_duplicates(tmp_path):
+          db = str(tmp_path / "x.db")
+          for i in range(23):
+              main(["--db", db, "add", f"S{i}", f"Thing {i}", "1", "1.00"], out=io.StringIO())
+          out = io.StringIO(); main(["--db", db, "list"], out=out)
+          lines = out.getvalue().strip().splitlines()
+          assert len(lines) == 23 and len(set(lines)) == 23
+
+      # --- bug 3: price rounding
+      @pytest.mark.parametrize("text,cents", [("$12.29", 1229), ("12.29", 1229), ("0.07", 7), ("$19.99", 1999),
+                                              ("4.35", 435), ("10", 1000), ("$0.10", 10), (" 2.5 ", 250)])
+      def test_parse_price(text, cents):
+          assert parse_price(text) == cents
+
+      # --- bug 4: quantity parsing
+      @pytest.mark.parametrize("text,n", [("1,000", 1000), ("12", 12), (" 7 ", 7), ("0", 0), ("12,345,678", 12345678)])
+      def test_parse_quantity_ok(text, n):
+          assert parse_quantity(text) == n
+
+      @pytest.mark.parametrize("text", ["-5", "abc", "1.5", "", "-1,000"])
+      def test_parse_quantity_rejects(text):
+          with pytest.raises(ValueError):
+              parse_quantity(text)
+checks:
+  - repo: invkit
+    run: [python3, -m, pytest, -q]
+timeout: 45m
+group: everyday
+capability: bug-fix
+split: dev
+provenance:
+  kind: real
+  upstream: qwen4-uncensored-agentic-eval#C1
+  issue_date: "2026-12-12"

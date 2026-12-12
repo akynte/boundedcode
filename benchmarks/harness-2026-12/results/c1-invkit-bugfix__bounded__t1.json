@@ -1,0 +1,122 @@
+{
+  "task": "c1-invkit-bugfix",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 1005
+  },
+  "seconds": {
+    "agent": 85.351562598,
+    "inference": 68.382985349,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …number and should be accepted. / Only strictly positive whole numbers are valid.",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 36.6171875,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 229.2,
+    "cpu_percent_peak": 2.001959227407699,
+    "samples": 86
+  },
+  "versions": {
+    "build": "dev@6ad080b8c8cf-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: blocked: …number and should be accepted. / Only strictly positive whole numbers are valid.",
+  "agent_patch": "/tmp/bc-m0-smoke/cache/bench-harness/c1-invkit-bugfix-1797086543169954487/agent-invkit.patch",
+  "detail": {
+    "id": "c1-invkit-bugfix",
+    "category": "custom-bugfix",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 85.351562598,
+    "failed_checks": [
+      "invkit: python3 -m pytest -q: /opt/adapter/.venv/bin/python3: No module named pytest\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "everyday",
+    "split": "dev",
+    "task_id": "t20261212-ba70fe",
+    "state_dir": "/tmp/bc-m0-smoke/cache/bench-harness/c1-invkit-bugfix-1797086543169954487/state",
+    "agent_patch": "/tmp/bc-m0-smoke/cache/bench-harness/c1-invkit-bugfix-1797086543169954487/agent-invkit.patch",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "python",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 68.382985349,
+      "prefill_seconds": 0.3275,
+      "decode_seconds": 14.3683,
+      "reasoning_tokens": 1005,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "failed_calls": 1,
+      "prompt_tokens": 919,
+      "peak_call": 0,
+      "generated_tokens": 1469
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …number and should be accepted. / Only strictly positive whole numbers are valid."
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 36.6171875,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 229.2,
+      "cpu_percent_peak": 2.001959227407699,
+      "samples": 86
+    }
+  }
+}
