@@ -474,6 +474,12 @@ func (d *DirectRunner) runOne(ctx context.Context, model string, spec TaskSpec) 
 		res.Error = "materialize: " + err.Error()
 		return res
 	}
+	if spec.Readonly {
+		if err := makeReadonly(repos); err != nil {
+			res.Error = err.Error()
+			return res
+		}
+	}
 	root, ok := repos[spec.Repos[0]]
 	if !ok {
 		res.Error = "repo " + spec.Repos[0] + " is not in the fixture"

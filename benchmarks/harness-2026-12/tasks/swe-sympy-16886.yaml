@@ -9,6 +9,19 @@ language: python
 sources:
   sympy: git:https://github.com/sympy/sympy@c50643a49811e9fe2f4851adff4313ad46f7325e
 repos: [sympy]
+# Verification scope for this large-repo task: the targeted crypto test,
+# not sympy's full suite (>20 min — it timed out the 20-min stage cap in
+# the Stage 1 smoke while the agent's fix was already correct). The
+# project's own verification.yaml replaces the language preset.
+setup:
+  - repo: sympy
+    file: .boundedcode/verification.yaml
+    new: |
+      stages:
+        - name: python-test
+          run: [sh, -c, "python3 -m pytest sympy/crypto/tests/test_crypto.py -q"]
+          timeout: 5m
+          tests: true
 request: >-
   You are working in a checkout of the repository sympy/sympy. Fix the
   issue below by editing the source code.

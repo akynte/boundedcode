@@ -96,8 +96,11 @@ func (r *Runtime) Open(ctx context.Context, req agent.OpenRequest) (agent.Sessio
 	}
 	// Identity mounts: host paths appear unchanged inside the sandbox, so the
 	// worktree's absolute gitdir pointer and persisted paths stay valid.
+	// A read-only task mounts the worktree read-only: the container runs as
+	// root, which ignores permission bits, so the refusal must be at the
+	// mount. The worktree's own admin dir stays writable below (commits).
 	mounts := []sandbox.Mount{
-		{Host: req.Workspace, Target: req.Workspace},
+		{Host: req.Workspace, Target: req.Workspace, ReadOnly: req.Readonly},
 		{Host: req.PersistenceDir, Target: req.PersistenceDir},
 	}
 	// The shared git dir is read-only so the agent cannot plant hooks or

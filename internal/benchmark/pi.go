@@ -160,6 +160,12 @@ func (p *PiRunner) RunOne(ctx context.Context, model string, spec TaskSpec) (res
 		res.Error = "materialize: " + err.Error()
 		return res
 	}
+	if spec.Readonly {
+		if err := makeReadonly(repos); err != nil {
+			res.Error = err.Error()
+			return res
+		}
+	}
 	root := repos[spec.Repos[0]]
 	base, err := gitops.Run(ctx, root, "rev-parse", "HEAD")
 	if err != nil {

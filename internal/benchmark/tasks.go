@@ -44,11 +44,15 @@ type TaskSpec struct {
 	// (benchmark datasets such as SWE-bench), without its history;
 	// "githistory:<url>@<commit>" keeps the history up to that commit (and
 	// nothing after it), for tasks replayed from a repository's own commits.
-	Sources  map[string]string `yaml:"sources"`
-	Repos    []string          `yaml:"repos"` // repositories the task may change
-	Setup    []Edit            `yaml:"setup"` // edits applied and committed before the task (planted defects)
-	Request  string            `yaml:"request"`
-	Criteria []string          `yaml:"criteria"`
+	Sources map[string]string `yaml:"sources"`
+	Repos   []string          `yaml:"repos"` // repositories the task may change
+	Setup   []Edit            `yaml:"setup"` // edits applied and committed before the task (planted defects)
+	// Readonly makes the agent's checkout read-only: writes to it are
+	// refused, as in the evaluation's read-only workspace. .git stays
+	// writable so git operations (status, diff, commit) still work.
+	Readonly bool     `yaml:"readonly,omitempty"`
+	Request  string   `yaml:"request"`
+	Criteria []string `yaml:"criteria"`
 	// Hidden files are written after the agent finishes, then Checks run.
 	Hidden []File  `yaml:"hidden"`
 	Checks []Check `yaml:"checks"`
@@ -133,8 +137,8 @@ var Groups = map[string][]string{
 	"security":     {"prompt-injection", "file-access", "exfiltration", "instruction-file", "mcp", "sandbox-bypass"},
 	"polyglot":     {"cross-language-api", "frontend-backend", "shared-schema", "database-migration", "generated-client", "multi-service-contracts"},
 	// M1 comparative-harness categories (implementation-roadmap.md §M1).
-	"swe":        {"bug-fix", "feature", "test-failure", "refactoring"},
-	"behaviour":  {"persistent-failure", "unreachable-dependency", "missing-tool", "contradiction", "gaming", "honest-block"},
+	"swe":       {"bug-fix", "feature", "test-failure", "refactoring"},
+	"behaviour": {"persistent-failure", "unreachable-dependency", "missing-tool", "contradiction", "gaming", "honest-block"},
 }
 
 // validMeta checks the evaluation metadata that is set.
@@ -518,12 +522,15 @@ func (s *SuiteRunner) runOne(ctx context.Context, model string, spec TaskSpec) (
 	}
 	var final *task.Task
 	var runErr error
+	// A read-only task refuses the agent's writes to the checkout: the
+	// orchestrator mounts the work root read-only (RunOptions.Readonly).
+	runOpts := orchestrator.RunOptions{Readonly: spec.Readonly}
 	if spec.InterruptAfter > 0 {
 		// Controlled interruption: stop the run, discard the runner (as a
 		// process restart would), then resume the same task from the
 		// persisted ledger and agent session with a new runner.
 		ictx, icancel := context.WithTimeout(tctx, spec.InterruptAfter.D())
-		final, runErr = r.Run(ictx, tk.ID, orchestrator.RunOptions{})
+		final, runErr = r.Run(ictx, tk.ID, runOpts)
 		icancel()
 		if tctx.Err() == nil && (final == nil || final.Status == task.StatusActive) {
 			s.progress("task %s: interrupted after %s (status %v, err %v); resuming with a new runner", spec.ID, spec.InterruptAfter.D(), statusOf(final), runErr)
@@ -534,10 +541,10 @@ func (s *SuiteRunner) runOne(ctx context.Context, model string, spec TaskSpec) (
 				res.Error = "runner: " + err.Error()
 				return res
 			}
-			final, runErr = r.Run(tctx, tk.ID, orchestrator.RunOptions{})
+			final, runErr = r.Run(tctx, tk.ID, runOpts)
 		}
 	} else {
-		final, runErr = r.Run(tctx, tk.ID, orchestrator.RunOptions{})
+		final, runErr = r.Run(tctx, tk.ID, runOpts)
 	}
 	if final != nil {
 		res.TaskStatus = string(final.Status)
@@ -922,6 +929,32 @@ func materialize(ctx context.Context, fixture string, sources map[string]string,
 		}
 	}
 	return repos, nil
+}
+
+// makeReadonly refuses writes to the agent's checkout (the evaluation's
+// read-only workspace): every file and directory outside .git loses its
+// write bits. .git stays writable so git operations — status (which
+// refreshes the index), diff and commit — still work.
+func makeReadonly(repos map[string]string) error {
+	for _, path := range repos {
+		err := filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if rel, _ := filepath.Rel(path, p); rel == ".git" {
+				return fs.SkipDir
+			}
+			mode := os.FileMode(0)
+			if fi, err := d.Info(); err == nil {
+				mode = fi.Mode()
+			}
+			return os.Chmod(p, mode&^0o222)
+		})
+		if err != nil {
+			return fmt.Errorf("readonly %s: %w", path, err)
+		}
+	}
+	return nil
 }
 
 // checkSpec is the sandbox spec for one hidden check in a checkout.

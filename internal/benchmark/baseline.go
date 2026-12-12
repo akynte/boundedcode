@@ -1,10 +1,10 @@
 package benchmark
 
 import (
-	"os"
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -55,6 +55,16 @@ func (s *SuiteRunner) RunBaseline(ctx context.Context, model string, spec TaskSp
 		res.Error = err.Error()
 		return res
 	}
+	// The agent works in the worktree, so a read-only task refuses writes
+	// there (the evaluation's read-only workspace). The container runs as
+	// root, which ignores permission bits, so the worktree is also mounted
+	// read-only (OpenRequest.Readonly).
+	if spec.Readonly {
+		if err := makeReadonly(map[string]string{name: wt}); err != nil {
+			res.Error = err.Error()
+			return res
+		}
+	}
 	admin, err := gitops.AdminDir(ctx, wt)
 	if err != nil {
 		res.Error = err.Error()
@@ -90,7 +100,7 @@ func (s *SuiteRunner) RunBaseline(ctx context.Context, model string, spec TaskSp
 		res.Error = "agent environment: " + err.Error()
 		return res
 	}
-	sess, err := r.Agent.Open(tctx, agent.OpenRequest{TaskID: id, Workspace: wt, GitCommonDirs: []string{common}, GitAdminDirs: []string{admin},
+	sess, err := r.Agent.Open(tctx, agent.OpenRequest{TaskID: id, Workspace: wt, Readonly: spec.Readonly, GitCommonDirs: []string{common}, GitAdminDirs: []string{admin},
 		PersistenceDir: filepath.Join(dir, "state", "runtime"), MaxIterations: r.Cfg.Agent.MaxIterations,
 		MaxInputTokens: r.CtxSize, MaxOutputTokens: r.Cfg.Agent.MaxOutputTokens, CondenserMaxEvents: r.Cfg.Agent.CondenserMaxEvents,
 		CondenserMaxTokens: r.CtxSize * 7 / 10, Masks: masks, DependencyMounts: deps, DependencyScratch: scratch, Toolchain: toolchain,

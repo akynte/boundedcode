@@ -22,9 +22,13 @@ type Runtime interface {
 // OpenRequest configures a session. Paths are host paths; the runtime maps
 // them into its sandbox.
 type OpenRequest struct {
-	TaskID         string
-	SessionID      string   // empty: new session
-	Workspace      string   // agent working root: one directory per repo worktree (host path)
+	TaskID    string
+	SessionID string // empty: new session
+	Workspace string // agent working root: one directory per repo worktree (host path)
+	// Readonly mounts the workspace read-only: the agent's writes are
+	// refused (the evaluation's read-only workspace). The container runs as
+	// root, which ignores permission bits, so this is a mount-level refusal.
+	Readonly       bool
 	GitCommonDirs  []string // repository .git dirs backing the worktrees (mounted read-only)
 	GitAdminDirs   []string // per-worktree admin dirs (<common>/worktrees/<name>, mounted read-write)
 	PersistenceDir string   // runtime-owned conversation state (host path)

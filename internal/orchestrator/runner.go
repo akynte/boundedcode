@@ -92,6 +92,10 @@ type RunOptions struct {
 	UserRequestedFrontier bool
 	// Clarification answers a task blocked as materially ambiguous.
 	Clarification string
+	// Readonly mounts the agent's work root read-only: a read-only task's
+	// writes to the checkout are refused (the container would otherwise run
+	// as the invoking user and could write). See t11-read-only-notes.
+	Readonly bool
 }
 
 func (r *Runner) say(format string, args ...any) {
@@ -290,7 +294,7 @@ func (r *Runner) Run(ctx context.Context, taskID string, opt RunOptions) (*task.
 		r.prepareNav(wts)
 		defer r.releaseNav(wts)
 	}
-	openReq := agent.OpenRequest{TaskID: t.ID, SessionID: t.AgentSessionID, Workspace: r.WorkDir(t.ID), GitCommonDirs: gitDirs, GitAdminDirs: adminDirs,
+	openReq := agent.OpenRequest{TaskID: t.ID, SessionID: t.AgentSessionID, Workspace: r.WorkDir(t.ID), Readonly: opt.Readonly, GitCommonDirs: gitDirs, GitAdminDirs: adminDirs,
 		PersistenceDir: filepath.Join(r.Paths.TaskDir(t.ID), "runtime"), MaxIterations: r.Cfg.Agent.MaxIterations,
 		MaxInputTokens: r.CtxSize, MaxOutputTokens: r.Cfg.Agent.MaxOutputTokens, CondenserMaxEvents: r.Cfg.Agent.CondenserMaxEvents,
 		CondenserMaxTokens: r.CtxSize * 7 / 10, Masks: masks, DependencyMounts: deps, DependencyScratch: depScratch, Toolchain: r.agentToolchain(t.ID), OnEvent: onEvent, Gateway: gw,
@@ -590,7 +594,9 @@ func (r *Runner) Run(ctx context.Context, taskID string, opt RunOptions) (*task.
 		passed, sig, failSummary := false, "", ""
 		var fullResults map[string]verify.Result
 		var gate *compat.Report // the cross-repository gate's report, when it ran
-		if !changedAny {
+		if !changedAny && !opt.Readonly {
+			// A read-only task expects no changes (the checkout refuses
+			// writes), so "no changes" is its success, not a failure.
 			sig, failSummary = "no-changes", "the agent made no changes"
 		} else {
 			passed, sig, failSummary, _ = r.verifyAll(ctx, t, wts, verify.Targeted)
