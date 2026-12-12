@@ -15,6 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/akynte/boundedcode/internal/config"
 )
 
 // localServer is a fake llama-server: GET /props answers with template
@@ -110,7 +112,7 @@ func TestReasoningDroppedWhereNotRead(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			rc, srv := localServer(t, c.template, func(int, recorded) (int, string, http.Header) { return 200, chatAnswer("r", "c"), nil })
-			u := LocalUpstream(NewClient(srv.URL, 0), c.mode, nil)
+			u := LocalUpstream(NewClient(srv.URL, 0), c.mode, nil, config.Compat{}, 0)
 			u.Cloud = c.cloud
 			if _, _, err := u.Complete(context.Background(), agentRequest(copyMap(own))); err != nil {
 				t.Fatal(err)
@@ -141,11 +143,11 @@ func TestLocalReasoningSurvivesResume(t *testing.T) {
 		return 200, chatAnswer("kept", "call_9"), nil
 	})
 	path := filepath.Join(t.TempDir(), "local-replay.jsonl")
-	u := LocalUpstream(NewClient(srv.URL, 0), "", &FileReplay{Path: path})
+	u := LocalUpstream(NewClient(srv.URL, 0), "", &FileReplay{Path: path}, config.Compat{}, 0)
 	if _, _, err := u.Complete(context.Background(), agentRequest()); err != nil {
 		t.Fatal(err)
 	}
-	again := LocalUpstream(NewClient(srv.URL, 0), "", &FileReplay{Path: path})
+	again := LocalUpstream(NewClient(srv.URL, 0), "", &FileReplay{Path: path}, config.Compat{}, 0)
 	turn := map[string]any{"role": "assistant", "content": "", "tool_calls": []any{map[string]any{"id": "call_9", "type": "function",
 		"function": map[string]any{"name": "terminal", "arguments": `{"command":"ls"}`}}}}
 	if _, _, err := again.Complete(context.Background(), agentRequest(turn)); err != nil {
@@ -390,7 +392,7 @@ func TestStructuredOutputPerProvider(t *testing.T) {
 	}
 	t.Run("llama.cpp", func(t *testing.T) {
 		rc, srv := localServer(t, "", func(int, recorded) (int, string, http.Header) { return 200, chatAnswer("", "c"), nil })
-		if _, _, err := LocalUpstream(NewClient(srv.URL, 0), "", nil).Complete(context.Background(), withFormat()); err != nil {
+		if _, _, err := LocalUpstream(NewClient(srv.URL, 0), "", nil, config.Compat{}, 0).Complete(context.Background(), withFormat()); err != nil {
 			t.Fatal(err)
 		}
 		rf, _ := rc.last(t, "/v1/chat/completions").Body["response_format"].(map[string]any)
@@ -399,16 +401,21 @@ func TestStructuredOutputPerProvider(t *testing.T) {
 		}
 	})
 	t.Run("openai-compatible rejects it", func(t *testing.T) {
-		rc := &recorder{answer: func(n int, r recorded) (int, string, http.Header) {
+		_rc := &recorder{answer: func(n int, r recorded) (int, string, http.Header) {
+			if r.Method == http.MethodGet {
+				// The capability probe: an openai-compatible service may
+				// answer /props; here it does not.
+				return 404, `{"error":{"message":"no props"}}`, nil
+			}
 			if _, has := r.Body["response_format"]; has {
 				return 400, `{"error":{"message":"Unsupported parameter: 'response_format'","param":"response_format","code":"unsupported_parameter"}}`, nil
 			}
 			return 200, chatAnswer("", "c"), nil
 		}}
-		srv := rc.server(t)
+		srv := _rc.server(t)
 		u := &OpenAIUpstream{Client: NewClient(srv.URL, 0), Name: ProviderOpenAICompatible, Path: "/chat/completions", Cloud: true}
-		if status, _, _ := u.Complete(context.Background(), withFormat()); status != 200 || len(rc.requests) != 2 {
-			t.Fatalf("status %d after %d requests", status, len(rc.requests))
+		if status, _, _ := u.Complete(context.Background(), withFormat()); status != 200 || len(_rc.requests) != 3 {
+			t.Fatalf("status %d after %d requests (probe plus 400-drop retry)", status, len(_rc.requests))
 		}
 	})
 	t.Run("anthropic", func(t *testing.T) {

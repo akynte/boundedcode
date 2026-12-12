@@ -58,28 +58,23 @@ type serverProps struct {
 	BuildInfo string `json:"build_info"`
 }
 
-// Capabilities implements CapabilityReporter. A cloud service's are what
-// its API documents: OpenAI and OpenAI-compatible services take a JSON
-// schema (a service that rejects one is answered without it, see
-// adaptable) and never get the reasoning back unless configured. A local
-// server's are read once from GET /props: only llama.cpp answers it, and
-// another server gets the conservative defaults.
+// Capabilities implements CapabilityReporter. Callers get the provider's
+// documented capabilities first ("provider" for a cloud API, "assumed"
+// otherwise); a service that rejects a JSON schema is answered without it
+// (see adaptable), and reasoning comes back only when configured. Where
+// the server speaks llama.cpp's props format — Strata does — what it
+// reports replaces the assumptions and the source becomes "server"; the
+// props may live only at the origin, which getProps retries.
 func (u *OpenAIUpstream) Capabilities(ctx context.Context) Capabilities {
 	u.capsOnce.Do(func() {
+		source := "assumed"
 		if u.Cloud {
-			u.caps = Capabilities{Streaming: true, ToolCalls: true, StructuredOutput: true, Source: "provider",
-				ReasoningRoundTrip: u.Reasoning == ReasoningKeep}
-			return
+			source = "provider"
 		}
-		u.caps = Capabilities{Streaming: true, ToolCalls: true, StructuredOutput: true, Source: "assumed",
+		u.caps = Capabilities{Streaming: true, ToolCalls: true, StructuredOutput: true, Source: source,
 			ReasoningRoundTrip: u.Reasoning == ReasoningKeep}
-		if u.Client == nil {
-			return
-		}
-		pctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		defer cancel()
-		var p serverProps
-		if code, err := u.Client.Get(pctx, "/props", &p); err != nil || code != 200 || p.Caps == nil {
+		p, ok := u.getProps(ctx)
+		if !ok {
 			return
 		}
 		u.caps.Source, u.caps.Server = "server", p.BuildInfo
@@ -100,6 +95,42 @@ func (u *OpenAIUpstream) Capabilities(ctx context.Context) Capabilities {
 		}
 	})
 	return u.caps
+}
+
+// getProps reads the server's GET /props when it answers with a usable
+// props body: the base URL's path first, then the origin — a server such
+// as Strata serves /props at the root while its API lives under /v1.
+func (u *OpenAIUpstream) getProps(ctx context.Context) (*serverProps, bool) {
+	if u.Client == nil {
+		return nil, false
+	}
+	pctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	var p serverProps
+	if code, err := u.Client.Get(pctx, "/props", &p); err == nil && code == 200 && p.Caps != nil {
+		return &p, true
+	}
+	if root := originOf(u.Client.BaseURL); root != "" && root != u.Client.BaseURL {
+		var p2 serverProps
+		if code, err := u.Client.GetURL(pctx, root+"/props", &p2); err == nil && code == 200 && p2.Caps != nil {
+			return &p2, true
+		}
+	}
+	return nil, false
+}
+
+// originOf returns a URL's scheme://host[:port] part; the URL itself when
+// it has no path to strip.
+func originOf(raw string) string {
+	i := strings.Index(raw, "://")
+	if i < 0 {
+		return raw
+	}
+	rest := raw[i+3:]
+	if j := strings.Index(rest, "/"); j >= 0 {
+		return raw[:i+3+j]
+	}
+	return raw
 }
 
 // progress reports whether a streamed request should ask for prompt

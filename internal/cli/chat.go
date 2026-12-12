@@ -89,7 +89,9 @@ func (a *App) directEndpoint(ctx context.Context, modelOverride string) (*direct
 	return &directEndpoint{provider: inference.ProviderLocal, model: ep.Model, ctxSize: p.Server.CtxSize, thinking: p.Capabilities.Thinking,
 		pin: modelPin(p), tokenize: inference.NewClient(ep.BaseURL, timeout).Tokenize,
 		newGateway: func(id string) *inference.Gateway {
-			return &inference.Gateway{Model: ep.Model, Upstream: inference.LocalUpstream(inference.NewClient(ep.BaseURL, timeout), a.Config.Inference.ReasoningHistory, nil),
+			return &inference.Gateway{Model: ep.Model,
+				Upstream: inference.LocalUpstream(inference.NewClient(ep.BaseURL, timeout), a.Config.Inference.ReasoningHistory, nil,
+					a.Config.Inference.Compat, a.Config.Inference.ThinkingBudget),
 				DB: db, TaskID: id, Source: "direct", MaxTokens: maxTokens}
 		}}, nil
 }

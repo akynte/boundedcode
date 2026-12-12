@@ -132,7 +132,8 @@ func (a *App) buildRunnerWith(ctx context.Context, f runFlags, db *sql.DB, paths
 			// gateway keeps it per task, on disk so a resumed run has it.
 			gw.Client = inference.NewClient(ep.BaseURL, timeout)
 			gw.Upstream = inference.LocalUpstream(gw.Client, a.Config.Inference.ReasoningHistory,
-				&inference.FileReplay{Path: filepath.Join(paths.TaskDir(taskID), "local-replay.jsonl")})
+				&inference.FileReplay{Path: filepath.Join(paths.TaskDir(taskID), "local-replay.jsonl")},
+				a.Config.Inference.Compat, a.Config.Inference.ThinkingBudget)
 		}
 		return gw
 	}

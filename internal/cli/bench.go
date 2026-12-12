@@ -993,7 +993,8 @@ server; experimental).`,
 			b := &benchmark.PruneBench{Cases: cases, Budgets: budgets, Strategies: strategies,
 				Progress: func(s string) { fmt.Fprintf(app.Err, "%s %s\n", time.Now().Format("15:04:05"), s) }}
 			if modelURL != "" {
-				b.Model = benchmark.NewModelPruner(&inference.Gateway{Upstream: inference.LocalUpstream(inference.NewClient(modelURL, 15*time.Minute), "", nil), Model: "pruner"})
+				b.Model = benchmark.NewModelPruner(&inference.Gateway{Upstream: inference.LocalUpstream(inference.NewClient(modelURL, 15*time.Minute), "", nil,
+					app.Config.Inference.Compat, app.Config.Inference.ThinkingBudget), Model: "pruner"})
 			}
 			rep, err := b.Run(cmd.Context())
 			if err != nil {

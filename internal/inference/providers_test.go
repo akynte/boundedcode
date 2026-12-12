@@ -100,8 +100,19 @@ func message(t *testing.T, resp []byte) (map[string]any, string) {
 }
 
 func TestOpenAIUpstreamCloud(t *testing.T) {
-	rc := &recorder{answer: func(n int, r recorded) (int, string, http.Header) {
-		switch n {
+	var rc *recorder
+	rc = &recorder{answer: func(n int, r recorded) (int, string, http.Header) {
+		if r.Method == http.MethodGet {
+			// The capability probe: a documented API answers no /props.
+			return 404, `{"error":{"message":"no props"}}`, nil
+		}
+		chats := 0
+		for _, q := range rc.requests {
+			if q.Method == http.MethodPost {
+				chats++
+			}
+		}
+		switch chats {
 		case 1:
 			return 429, `{"error":{"message":"slow down"}}`, http.Header{"Retry-After": {"0"}}
 		case 2:
@@ -127,8 +138,8 @@ func TestOpenAIUpstreamCloud(t *testing.T) {
 			t.Errorf("%s sent to a cloud provider", k)
 		}
 	}
-	if len(rc.requests) != 3 {
-		t.Fatalf("requests = %d, want 3 (429 retried, rejected parameter dropped)", len(rc.requests))
+	if len(rc.requests) != 5 {
+		t.Fatalf("requests = %d, want 5: two capability probes plus three chat POSTs (429 retried, rejected parameter dropped)", len(rc.requests))
 	}
 	// The rejected parameter stays dropped.
 	if _, _, err := u.Complete(context.Background(), agentRequest()); err != nil {

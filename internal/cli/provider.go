@@ -60,7 +60,7 @@ func upstreamFor(provider string, p config.ProviderConfig, key string, replay in
 			c.Header = http.Header{"Authorization": {"Bearer " + key}}
 		}
 		return &openAIEffortUpstream{OpenAIUpstream: &inference.OpenAIUpstream{Client: c, Name: provider, Path: "/chat/completions",
-			Cloud: true, Retry: inference.CloudRetry}, effort: p.Effort}, nil
+			Cloud: true, Retry: inference.CloudRetry, Compat: p.Compat, ThinkingBudget: p.ThinkingBudget}, effort: p.Effort}, nil
 	}
 	return nil, fmt.Errorf("unknown provider %q", provider)
 }

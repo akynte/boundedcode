@@ -10,6 +10,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/akynte/boundedcode/internal/config"
 )
 
 // Upstream completes one OpenAI chat-completions request against a model
@@ -73,6 +75,16 @@ type OpenAIUpstream struct {
 	// Replay keeps each answer's reasoning so it can be put back into a
 	// history that dropped it (the agent runtime's does); nil = in memory.
 	Replay ReplayStore
+	// Compat decides which non-documented request fields travel: with
+	// KeepLlamaFields the llama.cpp-only fields are sent to this provider
+	// too, and with ThinkingBudget thinking_budget_tokens travels and
+	// ThinkingBudget is its default. Zero values keep the OpenAI API's
+	// documented shape (see config.Compat).
+	Compat config.Compat
+	// ThinkingBudget is the default per-response reasoning budget in
+	// tokens, sent when Compat.ThinkingBudget is set and the caller set
+	// none. 0 sends no default beyond the caller's own value.
+	ThinkingBudget int
 
 	mu      sync.Mutex
 	dropped map[string]bool // parameters the provider rejected
@@ -117,16 +129,34 @@ func (u *OpenAIUpstream) Complete(ctx context.Context, body map[string]any) (int
 }
 
 // prepare adapts a request to the provider: llama.cpp-only fields and
-// parameters it rejected before are removed, and the history's reasoning
-// is kept, restored or removed (reasoning.go).
+// parameters it rejected before are removed, the thinking budget is
+// applied, and the history's reasoning is kept, restored or removed
+// (reasoning.go).
 func (u *OpenAIUpstream) prepare(ctx context.Context, body map[string]any) {
-	if u.Cloud {
+	if u.Cloud && !u.Compat.KeepLlamaFields {
 		for _, k := range llamaOnly {
 			delete(body, k)
 		}
 	}
+	u.thinkingBudget(body)
 	u.applyDropped(body)
 	u.reasoningHistory(ctx, body)
+}
+
+// thinkingBudget applies the thinking_budget_tokens rule: the field
+// travels only to a provider that honours it, and where the caller set
+// none the configured default travels instead. A caller's own value
+// always wins over the default.
+func (u *OpenAIUpstream) thinkingBudget(body map[string]any) {
+	if _, ok := body["thinking_budget_tokens"]; !ok {
+		if u.Compat.ThinkingBudget && u.ThinkingBudget > 0 {
+			body["thinking_budget_tokens"] = u.ThinkingBudget
+		}
+		return
+	}
+	if !u.Compat.ThinkingBudget {
+		delete(body, "thinking_budget_tokens")
+	}
 }
 
 func (u *OpenAIUpstream) path() string {

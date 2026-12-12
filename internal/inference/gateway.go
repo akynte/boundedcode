@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/akynte/boundedcode/internal/config"
 	"github.com/akynte/boundedcode/internal/store"
 )
 
@@ -280,24 +281,31 @@ func (g *Gateway) upstream() Upstream {
 	g.localMu.Lock()
 	defer g.localMu.Unlock()
 	if g.local == nil || g.local.Client != g.Client {
-		g.local = LocalUpstream(g.Client, "", nil)
+		g.local = LocalUpstream(g.Client, "", nil, config.Compat{}, 0)
 	}
 	return g.local
 }
 
 // LocalUpstream is the upstream of a local server (llama.cpp's, or another
-// OpenAI-compatible one at inference.external_url): requests are
-// replayable and retried as LocalRetry says, and reasoning travels with
+// OpenAI-compatible one at inference.external_url, such as Strata): requests
+// are replayable and retried as LocalRetry says, and reasoning travels with
 // the history as reasoning says (ReasoningAuto when ""). replay may be nil
 // (in memory); a task passes a file so a resumed run keeps it.
-func LocalUpstream(c *Client, reasoning string, replay ReplayStore) *OpenAIUpstream {
+//
+// compat declares what the server honours beyond the OpenAI API's
+// documented fields (Strata honours the llama.cpp-only fields and a
+// thinking budget; probed 2026-12-12). budget is the default per-response
+// thinking budget in tokens, sent when compat.ThinkingBudget is set and the
+// caller set none (0: none). A zero compat keeps today's behaviour.
+func LocalUpstream(c *Client, reasoning string, replay ReplayStore, compat config.Compat, budget int) *OpenAIUpstream {
 	if c != nil {
 		c.Replayable = true
 	}
 	if reasoning == "" {
 		reasoning = ReasoningAuto
 	}
-	return &OpenAIUpstream{Client: c, Name: ProviderLocal, Retry: LocalRetry, Reasoning: reasoning, Replay: replay}
+	return &OpenAIUpstream{Client: c, Name: ProviderLocal, Retry: LocalRetry, Reasoning: reasoning, Replay: replay,
+		Compat: compat, ThinkingBudget: budget}
 }
 
 // Provider names the gateway's provider.

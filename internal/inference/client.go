@@ -58,6 +58,10 @@ type ChatRequest struct {
 	// ChatTemplateKwargs is forwarded to llama.cpp's Jinja templates
 	// (e.g. {"enable_thinking": false}).
 	ChatTemplateKwargs map[string]bool `json:"chat_template_kwargs,omitempty"`
+	// ThinkingBudget is the server-side reasoning budget in tokens
+	// (Strata's thinking_budget_tokens). It travels only to a provider
+	// whose Compat.ThinkingBudget is set; prepare() removes it otherwise.
+	ThinkingBudget int `json:"thinking_budget_tokens,omitempty"`
 }
 
 // Usage is OpenAI-style token accounting.
@@ -191,9 +195,17 @@ func retryAfter(v string) time.Duration {
 	return 0
 }
 
-// Get fetches path and decodes JSON into v (v may be nil).
+// Get fetches path relative to the client's base URL and decodes JSON
+// into v (v may be nil).
 func (c *Client) Get(ctx context.Context, path string, v any) (int, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+path, nil)
+	return c.GetURL(ctx, c.BaseURL+path, v)
+}
+
+// GetURL fetches an absolute URL and decodes JSON into v (v may be nil).
+// It exists for endpoints that live outside the base URL's path, such as
+// Strata's origin-rooted /props while the API lives under /v1.
+func (c *Client) GetURL(ctx context.Context, url string, v any) (int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return 0, err
 	}
@@ -209,7 +221,7 @@ func (c *Client) Get(ctx context.Context, path string, v any) (int, error) {
 	}
 	if v != nil && len(b) > 0 {
 		if err := json.Unmarshal(b, v); err != nil {
-			return resp.StatusCode, fmt.Errorf("decode %s: %w", path, err)
+			return resp.StatusCode, fmt.Errorf("decode %s: %w", url, err)
 		}
 	}
 	return resp.StatusCode, nil

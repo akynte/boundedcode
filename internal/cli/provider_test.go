@@ -282,6 +282,12 @@ func TestWorkspaceFromCurrentRepository(t *testing.T) {
 func TestOpenAIEffortOnStreamedRequests(t *testing.T) {
 	var bodies []map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			// The capability probe: this service answers no /props.
+			w.WriteHeader(http.StatusNotFound)
+			fmt.Fprint(w, `{"error":{"message":"no props"}}`)
+			return
+		}
 		var b map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&b)
 		bodies = append(bodies, b)
