@@ -42,6 +42,14 @@ COPY python/src ./src
 ENV UV_PROJECT_ENVIRONMENT=/opt/adapter/.venv UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 RUN uv sync --frozen --no-dev --no-editable && rm -rf /root/.cache
 
+# Test runners for the harness tasks and verification's python preset:
+# pytest, plus mpmath (a sympy dependency the SWE-bench check imports).
+# The agent runs in this image too, so it can run the same tests. The venv
+# is first on PATH, so the packages go there; the system interpreter gets
+# them too for commands that bypass the venv.
+RUN uv pip install --python /opt/adapter/.venv/bin/python pytest mpmath setuptools \
+ && /usr/local/bin/python3 -m pip install --no-cache-dir pytest mpmath setuptools
+
 # Go caches live under HOME (a tmpfs in the sandbox) so nothing persists
 # between tasks unless explicitly mounted.
 # Package caches likewise (CARGO_HOME, the Maven local repository and
