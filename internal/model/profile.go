@@ -112,8 +112,11 @@ type Speculative struct {
 	// Type is a llama-server --spec-type: ngram-mod, ngram-simple,
 	// ngram-map-k, ngram-cache, draft-simple or draft-mtp.
 	Type string `yaml:"type"`
-	// DraftFile is the draft model's GGUF for draft-simple; relative paths
-	// resolve like File.
+	// DraftFile is the separate model file passed as --spec-draft-model:
+	// the draft model for draft-simple, or the separately packaged MTP head
+	// for draft-mtp (Qwen4 packages its head apart from the main weights;
+	// Qwen3.6's MTP build carries the head inside the model file, so its
+	// draft-mtp has none). Relative paths resolve like File.
 	DraftFile string `yaml:"draft_file,omitempty"`
 	// DraftGPULayers offloads the draft model's layers (-ngld; 0 = the
 	// runtime default).
@@ -267,8 +270,8 @@ func (p Profile) Validate() error {
 			errs = append(errs, fmt.Errorf("server.speculative.type: %q is not one of %s", sp.Type, strings.Join(SpecTypes, ", ")))
 		case sp.Type == "draft-simple" && sp.DraftFile == "":
 			errs = append(errs, errors.New("server.speculative.draft_file: required for draft-simple"))
-		case sp.Type != "draft-simple" && sp.DraftFile != "":
-			errs = append(errs, fmt.Errorf("server.speculative.draft_file: only draft-simple uses a draft model (type %s)", sp.Type))
+		case sp.Type != "draft-simple" && sp.Type != "draft-mtp" && sp.DraftFile != "":
+			errs = append(errs, fmt.Errorf("server.speculative.draft_file: only draft-simple and draft-mtp use a separate model file (type %s)", sp.Type))
 		case len(p.Capabilities.Speculative) > 0 && !slices.Contains(p.Capabilities.Speculative, SpecMethod(sp.Type)):
 			errs = append(errs, fmt.Errorf("server.speculative.type %s needs %q, which capabilities.speculative does not list", sp.Type, SpecMethod(sp.Type)))
 		}

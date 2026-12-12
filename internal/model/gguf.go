@@ -165,7 +165,10 @@ func ggufValue(r io.Reader, typ uint32) (any, error) {
 
 // CheckDeclared compares a profile's declared capabilities with its
 // weights' metadata and returns the disagreements, one sentence each.
-func CheckDeclared(c Capabilities, m GGUFMeta) []string {
+// draftMTP is the MTP layer count of a separately packaged MTP head
+// (DraftMTPLayers): it counts toward the mtp declaration, because a
+// profile may package the head apart from the main weights (Qwen4 does).
+func CheckDeclared(c Capabilities, m GGUFMeta, draftMTP int) []string {
 	var out []string
 	if c.Tokenizer != "" && m.Tokenizer != "" && c.Tokenizer != m.Tokenizer {
 		out = append(out, fmt.Sprintf("declares tokenizer %s; the weights use %s", c.Tokenizer, m.Tokenizer))
@@ -174,11 +177,29 @@ func CheckDeclared(c Capabilities, m GGUFMeta) []string {
 		out = append(out, fmt.Sprintf("declares a %d-token context; the weights say %d", c.ContextMax, m.ContextLength))
 	}
 	hasMTP := strings.Contains(strings.Join(c.Speculative, " "), "mtp")
+	mtpLayers := m.MTPLayers + draftMTP
 	switch {
-	case hasMTP && m.MTPLayers == 0:
+	case hasMTP && mtpLayers == 0:
 		out = append(out, "declares multi-token prediction, but the weights have no MTP layers")
-	case !hasMTP && m.MTPLayers > 0:
-		out = append(out, fmt.Sprintf("the weights carry %d MTP layer(s) the profile does not declare", m.MTPLayers))
+	case !hasMTP && mtpLayers > 0:
+		out = append(out, fmt.Sprintf("the weights carry %d MTP layer(s) the profile does not declare", mtpLayers))
 	}
 	return out
+}
+
+// DraftMTPLayers reports the MTP layers of a profile's separately packaged
+// MTP head: the draft-mtp speculative model's DraftFile, resolved under
+// modelsDir like the model's own file. It is 0 when the profile has no
+// draft file or it cannot be read — Qwen4 packages its head apart from the
+// main weights, while Qwen3.6's MTP build carries the head inside the model
+// file (no draft file; its layers are in the main weights).
+func DraftMTPLayers(p Profile, modelsDir string) int {
+	if p.Server.Speculative == nil || p.Server.Speculative.DraftFile == "" {
+		return 0
+	}
+	m, err := ReadGGUFMeta(p.ResolveDraft(modelsDir))
+	if err != nil {
+		return 0
+	}
+	return m.MTPLayers
 }

@@ -72,16 +72,21 @@ func TestReadGGUFMeta(t *testing.T) {
 		t.Fatal("not GGUF accepted")
 	}
 	c := Capabilities{Tokenizer: "qwen35", ContextMax: 262144, Speculative: []string{"ngram", "draft"}}
-	if d := CheckDeclared(c, m); len(d) != 1 || !slices.ContainsFunc(d, func(s string) bool { return bytes.Contains([]byte(s), []byte("MTP layer")) }) {
+	if d := CheckDeclared(c, m, 0); len(d) != 1 || !slices.ContainsFunc(d, func(s string) bool { return bytes.Contains([]byte(s), []byte("MTP layer")) }) {
 		t.Fatalf("undeclared MTP layers not reported: %q", d)
 	}
 	c.Speculative = append(c.Speculative, "mtp")
-	if d := CheckDeclared(c, m); len(d) != 0 {
+	if d := CheckDeclared(c, m, 0); len(d) != 0 {
 		t.Fatalf("agreement reported: %q", d)
 	}
 	m.MTPLayers, c.Tokenizer = 0, "qwen2"
-	if d := CheckDeclared(c, m); len(d) != 2 {
+	if d := CheckDeclared(c, m, 0); len(d) != 2 {
 		t.Fatalf("two disagreements expected: %q", d)
+	}
+	// A separately packaged MTP head counts toward the declaration: the
+	// tokenizer mismatch remains, the MTP one is satisfied by the head.
+	if d := CheckDeclared(c, m, 1); len(d) != 1 {
+		t.Fatalf("draft-head MTP not counted: %q", d)
 	}
 }
 
@@ -105,7 +110,7 @@ func TestBuiltinProfilesMatchLocalWeights(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 			continue
 		}
-		if d := CheckDeclared(p.Capabilities, m); len(d) > 0 {
+		if d := CheckDeclared(p.Capabilities, m, DraftMTPLayers(p, DataModelsDir())); len(d) > 0 {
 			t.Errorf("%s (%s): %q", name, filepath.Base(path), d)
 		}
 	}

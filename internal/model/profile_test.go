@@ -3,6 +3,7 @@ package model
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -16,6 +17,45 @@ func TestBuiltinProfilesValid(t *testing.T) {
 	}
 	if _, err := c.Get("qwen3.6-35b-a3b"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestQwen4UncensoredProfile pins the M0 profile: it loads from the
+// embedded catalog, declares the capabilities the live Strata server shows
+// (native tool calls, toggleable thinking, the qwen4 tokenizer), and wires
+// the separately packaged MTP head as a draft-mtp speculative model.
+func TestQwen4UncensoredProfile(t *testing.T) {
+	c, err := LoadCatalog(configs.FS, "models", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := c.Get("qwen4-35b-a3b-uncensored")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if p.Capabilities.ToolCalling != "native" || p.Capabilities.Thinking != "toggle" || p.Capabilities.Tokenizer != "qwen4" {
+		t.Fatalf("capabilities %+v", p.Capabilities)
+	}
+	if p.Capabilities.ContextMax != 1048576 {
+		t.Fatalf("context_max %d; want the trained 1048576", p.Capabilities.ContextMax)
+	}
+	if !slices.Contains(p.Capabilities.Speculative, "mtp") {
+		t.Fatalf("speculative %v; want mtp listed", p.Capabilities.Speculative)
+	}
+	// The weights live outside this project's models dir: absolute paths
+	// resolve as they are.
+	if got := p.ResolveFile("/models"); got != p.File || !filepath.IsAbs(got) {
+		t.Fatalf("ResolveFile %q; want the absolute %q", got, p.File)
+	}
+	sp := p.Server.Speculative
+	if sp == nil || sp.Type != "draft-mtp" || sp.NMax != 3 || !filepath.IsAbs(sp.DraftFile) {
+		t.Fatalf("speculative %+v; want draft-mtp, n_max 3, absolute draft_file", sp)
+	}
+	if p.Sampling.Temperature != 1.0 || p.Sampling.TopP != 0.95 || p.Sampling.TopK != 20 {
+		t.Fatalf("sampling %+v; want the weights' own defaults", p.Sampling)
 	}
 }
 

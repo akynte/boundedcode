@@ -1,0 +1,86 @@
+# Qwen4-35B-A3B Uncensored: abliterated 35B MoE (~3B active) with hybrid
+# attention — 30 Gated DeltaNet linear-attention layers (constant state, no
+# per-token KV) + 10 sparse full-attention layers, an n-gram embedding table
+# (PLE) and a separate MTP head. Weights are NOT redistributed by this
+# project; the base model is Qwen/Qwen4-35B-A3B (Apache-2.0) and published
+# uncensored quants live at AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF. The
+# GGUF below is the local Q4_K_M build (2026-12-12) the `qwen4 unc` Strata
+# preset serves (~98 tok/s on the reference machine), identified by size and
+# sha256; `file` is absolute because the weights live outside this project's
+# models dir. Catalog research: docs/design/model-catalog-research-2026-10.md.
+name: qwen4-35b-a3b-uncensored
+display_name: Qwen4-35B-A3B Uncensored (Q4_K_M GGUF)
+description: "Uncensored 35B MoE with hybrid linear attention: the fastest decoder in the catalog. Experimental — not yet benchmarked by BoundedCode."
+status: experimental
+capabilities:
+  tool_calling: native
+  structured_output: json_schema
+  thinking: toggle
+  # The trained context (Qwen4-35B-A3B model card); the Strata preset serves
+  # 262144 of it, and the reference launcher serves 65536 (below).
+  context_max: 1048576
+  tokenizer: qwen4
+  # The MTP head is packaged separately (mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M
+  # .gguf); server.speculative below wires it as a draft-mtp model.
+  speculative: [ngram, mtp]
+  limitations:
+    - "Hybrid attention with recurrent (Gated DeltaNet) layers: a cached prompt prefix is reused only up to a context checkpoint."
+    - "Thinks by default: a request with a small max_tokens can end inside the thinking, with no answer, unless it sets enable_thinking false."
+file: /home/ali/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
+source:
+  repo: Qwen/Qwen4-35B-A3B
+  base_model: Qwen/Qwen4-35B-A3B
+  # The base model's Hugging Face repository was created then: nothing
+  # published later can be in its training data.
+  published: 2026-12-03
+  license: apache-2.0
+  license_url: https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/LICENSE
+  size_bytes: 36007915296
+  sha256: 15de1f950864ffa55ab2dcfe1da06addb69cff87e83538afed2165024d329e05
+architecture:
+  moe: true
+  total_params_b: 35
+  active_params_b: 3
+  # 10 full-attention layers x 2 KV heads x 256 head dim x 2 (K, V) x 2
+  # bytes (f16) = 20 KiB per token; 1280 MiB at the 64K ctx below. The 30
+  # Gated DeltaNet layers keep a constant state per sequence instead.
+  kv_mib: 1280
+# Server flags: the reference launcher's tuned defaults for the reference
+# machine (RTX 4060 Laptop 8 GB, 64 GB RAM) — all 40 MoE layers' experts in
+# system RAM, f16 KV at 64K, MTP speculative decoding with n_max 3. BoundedCode
+# has not measured this profile yet (bench models): treat as experimental.
+server:
+  ctx_size: 65536
+  gpu_layers: 99
+  n_cpu_moe: 40
+  flash_attn: on
+  cache_type_k: f16
+  cache_type_v: f16
+  batch_size: 1024
+  ubatch_size: 1024
+  threads: 6
+  parallel: 1
+  jinja: true
+  # Cap thinking per response; see model.ServerFlags.ReasoningBudget.
+  reasoning_budget: 4096
+  reasoning_budget_message: "\n\nI have reasoned enough. I will now act on my best plan.\n"
+  speculative:
+    type: draft-mtp
+    # The MTP head of the same uncensored build, packaged separately
+    # (1288913056 bytes, 2026-12-12).
+    draft_file: /home/ali/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
+    n_max: 3
+  extra_args:
+    - "--fit"
+    - "off"
+    - "--predict"
+    - "8192"
+    - "--reasoning-effort"
+    - "high"
+# The weights' own sampling defaults (GGUF general.sampling.*); the Strata
+# preset serves the same values.
+sampling:
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0

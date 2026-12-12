@@ -115,7 +115,7 @@ func (b *ModelProbe) probe(ctx context.Context, p model.Profile, machine hw.Snap
 	}
 	if m, err := model.ReadGGUFMeta(path); err == nil {
 		res.Weights = &m
-		res.Disagreements = model.CheckDeclared(p.Capabilities, m)
+		res.Disagreements = model.CheckDeclared(p.Capabilities, m, model.DraftMTPLayers(p, b.Mgr.ModelsDir))
 	}
 	_ = b.Mgr.Stop(ctx)
 	load, err := b.Mgr.Start(ctx, p, b.Mgr.ServerArgs(p, path))
