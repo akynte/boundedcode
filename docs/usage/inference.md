@@ -16,11 +16,43 @@ a feature.
 | Provider | Where the capabilities come from | Streaming | Reasoning back to the model | Structured output | Prompt progress |
 |---|---|---|---|---|---|
 | Local llama.cpp | Read once from the server's `GET /props`: the chat template and its capability flags | yes | where the template renders `reasoning_content` | yes (`response_format`, a grammar) | yes |
-| Another local OpenAI-compatible server (`external_url` without `/props`) | Assumed | yes | no (`reasoning_history: keep` turns it on) | yes; dropped if the server rejects it | no |
+| Another local OpenAI-compatible server (`external_url`) | Read from the server's `GET /props` when it answers one (the origin is retried when the API lives under a path); assumed otherwise | yes | where the template renders `reasoning_content` | yes; dropped if the server rejects it | yes when `/props` reports it |
 | OpenAI | The API's documentation | yes | no | yes (`response_format`, strict) | no |
-| OpenAI-compatible | The API's documentation | yes | no (`keep` turns it on) | yes; dropped if the service rejects it | no |
+| OpenAI-compatible | The API's documentation — replaced by what the server's `GET /props` reports when it answers one (Strata does) | yes | where the probed template renders `reasoning_content` (Strata's does); otherwise `keep` turns it on | yes; dropped if the service rejects it | yes when `/props` reports it |
 | Anthropic | The API's documentation | yes | thinking blocks, replayed verbatim | yes (`output_config.format`); dropped if the model rejects it | no |
 | Gemini | The API's documentation | yes | thought signatures, replayed verbatim | yes (`responseJsonSchema`); dropped if the model rejects it | no |
+
+## Provider compat flags
+
+An OpenAI-compatible server can honour fields the OpenAI API's documentation
+does not cover. A compat declaration says which, so the request carries
+eactly what the server understands — no provider-name conditionals, and a
+zero value keeps the documented shape (ADR-0013).
+
+| Key | Effect |
+|---|---|
+| `compat.keep_llama_fields` | Sends the llama.cpp-only request fields the documented shape strips for cloud providers: `chat_template_kwargs`, `cache_prompt`, `ignore_eos`, `top_k`, `min_p`, `repeat_penalty`, `timings_per_token`, `id_slot`. Strata honours them; OpenAI's own API rejects unknown fields |
+| `compat.thinking_budget` | Sends `thinking_budget_tokens`, the server-side reasoning budget (Strata's field; verified honoured 2026-12-12: a small budget truncates the reasoning and the answer is still produced). A caller-set budget is stripped for providers that do not declare it |
+| `thinking_budget` (provider) | The per-response reasoning budget default for this provider, sent only when `compat.thinking_budget` is set and the caller set none |
+
+The same flags exist on the local path (`inference.compat`,
+`inference.thinking_budget`) for an external llama.cpp-compatible server
+reached by `external_url`.
+
+Strata as an openai-compatible provider:
+
+```yaml
+inference:
+  provider: openai-compatible
+  providers:
+    openai-compatible:
+      base_url: http://127.0.0.1:8080/v1
+      model: qwen4-35b-a3b-uncensored-q4_k_m
+      context_window: 262144
+      compat:
+        keep_llama_fields: true
+        thinking_budget: true
+```
 
 ## Reasoning in the history
 
@@ -48,7 +80,9 @@ call depends on the provider:
     know, so the gateway restores it from a per-task file
     (`local-replay.jsonl` in the task directory), and a resumed run keeps it.
 - **OpenAI and OpenAI-compatible services** never get it back unless
-  `reasoning_history: keep` says so. Some services ask for
+  `reasoning_history: keep` says so — unless the server answers `GET /props`
+  and its template renders `reasoning_content` (Strata's does): then `auto`
+  keeps it, exactly as for a local server. Some services ask for
   `reasoning_content` in tool-call turns; their documentation says so.
 
 Reasoning is never sent to a provider other than the one that wrote it: an

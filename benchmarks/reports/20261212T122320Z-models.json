@@ -1,0 +1,75 @@
+{
+  "started": "2026-12-12T12:23:21.287083375Z",
+  "runtime": "0.5.0-dev (build 11146, commit 7fe450e19)",
+  "machine": {
+    "time": "2026-12-12T12:23:21.287083607Z",
+    "os": "linux",
+    "arch": "amd64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "logical_cpus": 16,
+    "mem_total_mib": 62741,
+    "mem_available_mib": 12914,
+    "swap_used_mib": 8809,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "compute_cap": "8.9",
+        "driver": "595.112.07",
+        "mem_total_mib": 8188,
+        "mem_used_mib": 7503,
+        "util_pct": 2,
+        "temp_c": 58,
+        "power_w": 16.26,
+        "power_limit_w": 115,
+        "sm_clock_mhz": 2010,
+        "throttle": "0x0000000000000001"
+      }
+    ],
+    "accelerator": {
+      "kind": "cuda",
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "memory_mib": 8188
+    }
+  },
+  "profiles": [
+    {
+      "profile": "qwen4-35b-a3b-uncensored",
+      "file": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+      "fit": {
+        "profile": "qwen4-35b-a3b-uncensored",
+        "fit": "offload",
+        "need_mib": 36643,
+        "detail": "needs about 35.8 GB: attention on the 8.0 GB GPU, experts in system RAM"
+      },
+      "declared": {
+        "ToolCalling": "native",
+        "StructuredOutput": "json_schema",
+        "Thinking": "toggle",
+        "ContextMax": 1048576,
+        "Tokenizer": "qwen4",
+        "Speculative": [
+          "ngram",
+          "mtp"
+        ],
+        "Limitations": [
+          "Hybrid attention with recurrent (Gated DeltaNet) layers: a cached prompt prefix is reused only up to a context checkpoint.",
+          "Thinks by default: a request with a small max_tokens can end inside the thinking, with no answer, unless it sets enable_thinking false."
+        ]
+      },
+      "weights": {
+        "architecture": "qwen4exp",
+        "name": "Qwen4-35B-A3B-Uncensored",
+        "tokenizer": "qwen4",
+        "context_length": 1048576,
+        "blocks": 40,
+        "experts": 256,
+        "mtp_layers": 0,
+        "tensors": 882
+      },
+      "load_seconds": 0,
+      "checks": null,
+      "error": "load: llama-server exited: model failed to load (file or llama.cpp version incompatible): exit status 1\n--- log tail ---\n0.00.000.290 I srv  llama_server: initializing ...\n0.00.050.292 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n0.00.050.472 I srv  init_listene: The UI is disabled\n0.00.050.473 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable\n0.00.050.518 W srv  llama_server: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\n0.00.052.001 I srv    load_model: loading model '/home/ali/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf'\n0.00.290.723 E llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'\n0.00.290.727 E llama_model_load_from_file_impl: failed to load model\n0.00.290.730 E cmn  common_init_: failed to load model '/home/ali/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf'\n0.00.290.734 E srv    load_model: failed to load model, '/home/ali/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf'\n0.00.290.736 I srv    operator(): operator(): cleaning up before exit...\n0.00.291.160 E srv  llama_server: exiting due to model loading error"
+    }
+  ]
+}
