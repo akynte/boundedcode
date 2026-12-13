@@ -442,7 +442,7 @@ func (s *session) Send(ctx context.Context, message string) (agent.Result, error
 	defer cancel()
 	if err := s.Interrupt(ictx); err == nil {
 		select {
-		case <-done: //nolint:errcheck // the reply is drained; Send returns ctx's error
+		case <-done: //nolint:errcheck // the reply is drained; ctx's error is returned
 			return res, ctx.Err()
 		case <-ictx.Done():
 		}
