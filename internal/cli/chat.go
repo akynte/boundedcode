@@ -432,7 +432,7 @@ Examples:
 			r.Asker = func(context.Context, string, []string) (string, error) { return "", nil }
 			defer r.Close()
 			if app.jsonOut {
-				return app.printJSON(map[string]any{"direct": r.Capabilities(), "deferred_mcp": r.DeferredTools(), "bounded": capability.BoundedTools})
+				return app.printJSON(map[string]any{"direct": r.Capabilities(), "deferred_mcp": r.DeferredTools(), "bounded": capability.ToolsFor(app.Config.Agent.Runtime)})
 			}
 			caps := r.Capabilities()
 			for i, t := range r.Tools() {
@@ -466,8 +466,9 @@ Examples:
 			for _, l := range r.MCPStatus() {
 				app.printf("mcp %s\n", l)
 			}
-			app.printf("\nbounded mode (OpenHands tools, in the task's container):\n")
-			for _, d := range capability.BoundedTools {
+			agentRT := app.Config.Agent.Runtime
+			app.printf("\nbounded mode (%s tools, in the task's sandbox):\n", agentRT)
+			for _, d := range capability.ToolsFor(agentRT) {
 				app.printf("  %-22s %-24s %s\n", d.Name, d.Effects, d.Enforced)
 			}
 			return nil

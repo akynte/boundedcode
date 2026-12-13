@@ -1,0 +1,118 @@
+{
+  "task": "swe-scikit-learn-11310",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 0
+  },
+  "seconds": {
+    "agent": 26.257432559,
+    "inference": 4.796154215,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …a refit actually occurs. / Always set refit_time_ after fit, even without refit.",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 53.12109375,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 846.29,
+    "cpu_percent_peak": 103.94772603989499,
+    "samples": 26
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    ""
+  ],
+  "notes": "stalls: blocked: …a refit actually occurs. / Always set refit_time_ after fit, even without refit.",
+  "detail": {
+    "id": "swe-scikit-learn-11310",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 26.257432559,
+    "failed_checks": [
+      "scikit-learn: python3 -m pytest sklearn/model_selection/tests/test_search.py -q: …eck_build.pyx\nE   __pycache__\nE   ___________________________________________________________________________\nE   It seems that scikit-learn has not been built correctly.\nE   \nE   If you have installed scikit-learn from source, please do not forget\nE   to build the package before using it: run `python setup.py install` or\nE   `make` in the source directory.\nE   \nE   If you have used an installer, please check that it is suited for your\nE   Python version, your operating system and your platform.\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!\n2 errors in 0.08s\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-959c6c",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-scikit-learn-11310-1797128769804996160/state",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "python",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 4.796154215,
+      "prefill_seconds": 2.004,
+      "decode_seconds": 2.7808,
+      "reasoning_tokens": 0,
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 561,
+      "prompt_tokens": 1385,
+      "peak_call": 0,
+      "generated_tokens": 295
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …a refit actually occurs. / Always set refit_time_ after fit, even without refit."
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 53.12109375,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 846.29,
+      "cpu_percent_peak": 103.94772603989499,
+      "samples": 26
+    }
+  }
+}

@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/akynte/boundedcode/internal/execbox"
 	"github.com/akynte/boundedcode/internal/pathutil"
 )
 
@@ -45,9 +46,23 @@ type Spec struct {
 	// Masks are paths inside the sandbox hidden behind empty read-only
 	// mounts (secret files and directories inside mounted trees).
 	Masks []string
+	// Hosts may be reached through the network proxy (execbox containment).
+	Hosts []string
+	// Tunnel is a host-side Unix socket exposed to the command: the
+	// sandbox's bridge listens on Port inside the sandbox and forwards each
+	// connection to the socket. Ignored without isolation.
+	Tunnel *Tunnel
+	// OnNet reports proxy decisions (execbox containment) for audit.
+	OnNet func(execbox.NetEvent)
 	// Name labels the container (sanitized). The container commands give an
 	// unnamed spec a unique bc-v-<random> name so it can be stopped on cancel.
 	Name string
+}
+
+// Tunnel is one host-side Unix socket exposed to a contained command.
+type Tunnel struct {
+	Socket string // host-side Unix socket path
+	Port   string // TCP port the bridge listens on inside the sandbox
 }
 
 // Sandbox builds commands that run inside an isolation boundary.

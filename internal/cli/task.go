@@ -17,6 +17,7 @@ import (
 
 	"github.com/akynte/boundedcode/internal/agent"
 	"github.com/akynte/boundedcode/internal/agent/openhands"
+	"github.com/akynte/boundedcode/internal/agent/pi"
 	"github.com/akynte/boundedcode/internal/config"
 	"github.com/akynte/boundedcode/internal/frontier"
 	"github.com/akynte/boundedcode/internal/gitops"
@@ -41,14 +42,31 @@ type runFlags struct {
 
 func (a *App) sandbox(allowNone bool) (sandbox.Sandbox, error) {
 	c := a.Config.Sandbox
-	if c.Kind == "none" {
+	switch c.Kind {
+	case "none":
 		if !allowNone {
 			return nil, errors.New("sandbox.kind is none: refusing to run an autonomous agent unsandboxed (pass --unsafe-no-sandbox to override)")
 		}
 		return sandbox.None{}, nil
+	case "execbox":
+		// Operating-system containment (bwrap on Linux). The pi runtime
+		// builds the box at Open time — only there is the workspace known —
+		// and carries its policy on the sandbox. The OpenHands adapter needs
+		// its image's toolchain, so it stays on docker.
+		if a.Config.Agent.Runtime == "pi" {
+			return sandbox.Execbox{AllowHosts: c.AllowHosts, Registries: true}, nil
+		}
+		return a.dockerSandbox(), nil
+	default: // "docker" or unset
+		return a.dockerSandbox(), nil
 	}
+}
+
+// dockerSandbox is the docker containment (the agent's image).
+func (a *App) dockerSandbox() sandbox.Sandbox {
+	c := a.Config.Sandbox
 	return &sandbox.Container{Engine: c.Engine, Image: a.Config.Agent.Image, Network: c.Network, Memory: c.Memory, CPUs: c.CPUs,
-		PIDs: 4096, UID: sandboxUID(), GID: sandboxGID()}, nil
+		PIDs: 4096, UID: sandboxUID(), GID: sandboxGID()}
 }
 
 func (a *App) adapterArgv(sb sandbox.Sandbox) ([]string, error) {
@@ -95,9 +113,14 @@ func (a *App) buildRunnerWith(ctx context.Context, f runFlags, db *sql.DB, paths
 			return nil, nil, err
 		}
 	}
-	argv, err := a.adapterArgv(sb)
-	if err != nil {
-		return nil, nil, err
+	// The adapter argv is OpenHands-specific; the pi runtime resolves its
+	// own binary (config agent.binary, else PATH).
+	var argv []string
+	if a.Config.Agent.Runtime == "openhands" {
+		argv, err = a.adapterArgv(sb)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
 	timeout := a.Config.Inference.RequestTimeout.D()
 	// Inference endpoint.
@@ -141,6 +164,10 @@ func (a *App) buildRunnerWith(ctx context.Context, f runFlags, db *sql.DB, paths
 	switch a.Config.Agent.Runtime {
 	case "openhands":
 		rt = &openhands.Runtime{Sandbox: sb, Argv: argv, Log: a.Log,
+			Gateway: func(taskID string) *inference.Gateway { return newGW(taskID, 0) }}
+	case "pi":
+		rt = &pi.Runtime{Sandbox: sb, Binary: a.Config.Agent.Binary, Thinking: a.Config.Agent.Thinking,
+			NodeDir: nodeDir(), Log: a.Log,
 			Gateway: func(taskID string) *inference.Gateway { return newGW(taskID, 0) }}
 	default:
 		return nil, nil, fmt.Errorf("agent runtime %q cannot run tasks from the CLI", a.Config.Agent.Runtime)
@@ -346,8 +373,8 @@ func newTaskCmd(app *App) *cobra.Command {
 				app.printf("  criterion: %s\n", c)
 			}
 			b := t.Budget
-			app.printf("attempts %d/%d  local tokens %d/%d  escalations %d/%d  wall %.0fs  condensations %d  resumes %d  resets %d\n",
-				t.AttemptCount, b.MaxAttempts, b.UsedLocalTokens, b.MaxLocalTokens, b.UsedEscalations, b.MaxEscalations, b.UsedWallClockS,
+			app.printf("attempts %d/%d  local tokens %d/%d  cached %d  escalations %d/%d  wall %.0fs  condensations %d  resumes %d  resets %d\n",
+				t.AttemptCount, b.MaxAttempts, b.UsedLocalTokens, b.MaxLocalTokens, b.CachedTokens, b.UsedEscalations, b.MaxEscalations, b.UsedWallClockS,
 				b.Condensations, b.SessionsResumed, b.ContextResets)
 			app.printf("agent: %s session %s (model %s)\n", t.AgentRuntime, t.AgentSessionID, t.ModelProfile)
 			for _, w := range wts {
@@ -535,8 +562,25 @@ func (a *App) taskRunner(ctx context.Context, f runFlags, willRun bool) (*orches
 		}
 		modelName = p.Name
 	}
+	// The placeholder is never Open()ed (create without --run); it only has
+	// to be the configured runtime so Name() and friends behave.
+	var placeholder agent.Runtime = &openhands.Runtime{}
+	if a.Config.Agent.Runtime == "pi" {
+		placeholder = &pi.Runtime{}
+	}
 	return &orchestrator.Runner{DB: s.DB, Ledger: task.Ledger{DB: s.DB}, WS: ws, Rec: telemetry.New(s.DB, a.Log),
-		Agent: &openhands.Runtime{}, Cfg: a.Config, Paths: a.Paths, Model: modelName, Log: a.Log, Out: a.Err}, func() {}, nil
+		Agent: placeholder, Cfg: a.Config, Paths: a.Paths, Model: modelName, Log: a.Log, Out: a.Err}, func() {}, nil
+}
+
+// nodeDir is the directory holding the node executable this process can
+// see. It is prepended to the Pi child's PATH so Pi's node shebang and its
+// bash tool resolve node even when the parent shell found it through a
+// version manager.
+func nodeDir() string {
+	if p, err := exec.LookPath("node"); err == nil {
+		return filepath.Dir(p)
+	}
+	return ""
 }
 
 func runAndReport(ctx context.Context, app *App, r *orchestrator.Runner, id string, opt orchestrator.RunOptions) error {

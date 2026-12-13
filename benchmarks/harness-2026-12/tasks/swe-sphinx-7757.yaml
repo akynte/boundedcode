@@ -1,0 +1,73 @@
+# SWE-bench Verified instance (Category A): positional-only argument defaults
+# vanish in py:function. Hidden acceptance is the dataset's test patch; never
+# shown to the agent.
+id: swe-sphinx-7757
+category: swe-bench
+language: python
+sources:
+  sphinx: git:https://github.com/sphinx-doc/sphinx@212fd67b9f0b4fae6a7c3501fdf1a9a5b2801329
+repos: [sphinx]
+setup:
+  - repo: sphinx
+    file: .boundedcode/verification.yaml
+    new: |
+      stages:
+        - name: python-test
+          run: [sh, -c, "python3 -m pytest tests/test_util_inspect.py -q"]
+          timeout: 5m
+          tests: true
+# Verification is scoped to the test module the dataset's test patch touches.
+request: >-
+  You are working in a checkout of the repository sphinx-doc/sphinx. Fix
+  the issue below by editing the source code.
+  
+  The default value for a positional-only argument has vanished in a
+  py:function directive: ".. py:function:: foo(a, b=0, /, c=1)" renders
+  without b's default. signature_from_str('(a, b=0, /, c=1)') must keep
+  b POSITIONAL_ONLY with its default, and c POSITIONAL_OR_KEYWORD with
+  its default.
+  
+  Rules: explore the code, then make a minimal, correct fix in the
+  library source. Do NOT edit or add tests. Do NOT run git commit. Do
+  NOT create new top-level files. You may run small snippets or the
+  inspect tests (python3 -m pytest tests/test_util_inspect.py -q) to
+  check your work. When done, stop.
+criteria:
+  - signature_from_str('(a, b=0, /, c=1)') keeps b POSITIONAL_ONLY with default '0' and c POSITIONAL_OR_KEYWORD with default '1' (test_signature_from_str_positionaly_only_args passes)
+  - The rest of tests/test_util_inspect.py still passes
+hidden:
+  - repo: sphinx
+    patch: |
+      diff --git a/tests/test_util_inspect.py b/tests/test_util_inspect.py
+      --- a/tests/test_util_inspect.py
+      +++ b/tests/test_util_inspect.py
+      @@ -335,10 +335,14 @@ def test_signature_from_str_kwonly_args():
+       @pytest.mark.skipif(sys.version_info < (3, 8),
+                           reason='python-3.8 or above is required')
+       def test_signature_from_str_positionaly_only_args():
+      -    sig = inspect.signature_from_str('(a, /, b)')
+      -    assert list(sig.parameters.keys()) == ['a', 'b']
+      +    sig = inspect.signature_from_str('(a, b=0, /, c=1)')
+      +    assert list(sig.parameters.keys()) == ['a', 'b', 'c']
+           assert sig.parameters['a'].kind == Parameter.POSITIONAL_ONLY
+      -    assert sig.parameters['b'].kind == Parameter.POSITIONAL_OR_KEYWORD
+      +    assert sig.parameters['a'].default == Parameter.empty
+      +    assert sig.parameters['b'].kind == Parameter.POSITIONAL_ONLY
+      +    assert sig.parameters['b'].default == '0'
+      +    assert sig.parameters['c'].kind == Parameter.POSITIONAL_OR_KEYWORD
+      +    assert sig.parameters['c'].default == '1'
+       
+       
+       def test_signature_from_str_invalid():
+
+checks:
+  - repo: sphinx
+    run: [python3, -m, pytest, tests/test_util_inspect.py, -q]
+timeout: 45m
+group: swe
+capability: bug-fix
+split: dev
+provenance:
+  kind: real
+  upstream: swe-bench/SWE-bench_Verified#sphinx-doc__sphinx-7757
+  issue_date: "2026-12-12"

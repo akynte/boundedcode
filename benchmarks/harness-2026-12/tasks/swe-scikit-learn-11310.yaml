@@ -1,0 +1,74 @@
+# SWE-bench Verified instance (Category A): BaseSearchCV does not record the
+# refit time. Hidden acceptance is the dataset's test patch; never shown to
+# the agent.
+id: swe-scikit-learn-11310
+category: swe-bench
+language: python
+sources:
+  scikit-learn: git:https://github.com/scikit-learn/scikit-learn@553b5fb8f84ba05c8397f26dd079deece2b05029
+repos: [scikit-learn]
+setup:
+  - repo: scikit-learn
+    file: .boundedcode/verification.yaml
+    new: |
+      stages:
+        - name: python-test
+          run: [sh, -c, "python3 -m pytest sklearn/model_selection/tests/test_search.py -q"]
+          timeout: 10m
+          tests: true
+# Verification is scoped to the test module the dataset's test patch touches.
+request: >-
+  You are working in a checkout of the repository
+  scikit-learn/scikit-learn. Fix the issue below by editing the source
+  code.
+  
+  BaseSearchCV does not record how long the refit of the best estimator
+  took. Add a refit_time_ attribute holding the refit time, available
+  after fit: a float >= 0.
+  
+  Rules: explore the code, then make a minimal, correct fix in the
+  library source. Do NOT edit or add tests. Do NOT run git commit. Do
+  NOT create new top-level files. You may run small snippets or the
+  search tests (python3 -m pytest
+  sklearn/model_selection/tests/test_search.py -q) to check your work.
+  When done, stop.
+criteria:
+  - "After fit, GridSearchCV exposes refit_time_: a float >= 0 (test_search_cv_timing passes)"
+  - The rest of sklearn/model_selection/tests/test_search.py still passes
+hidden:
+  - repo: scikit-learn
+    patch: |
+      diff --git a/sklearn/model_selection/tests/test_search.py b/sklearn/model_selection/tests/test_search.py
+      --- a/sklearn/model_selection/tests/test_search.py
+      +++ b/sklearn/model_selection/tests/test_search.py
+      @@ -26,6 +26,7 @@
+       from sklearn.utils.testing import assert_array_equal
+       from sklearn.utils.testing import assert_array_almost_equal
+       from sklearn.utils.testing import assert_almost_equal
+      +from sklearn.utils.testing import assert_greater_equal
+       from sklearn.utils.testing import ignore_warnings
+       from sklearn.utils.mocking import CheckingClassifier, MockDataFrame
+       
+      @@ -1172,6 +1173,10 @@ def test_search_cv_timing():
+                   assert_true(search.cv_results_[key][0] == 0.0)
+                   assert_true(np.all(search.cv_results_[key] < 1))
+       
+      +        assert_true(hasattr(search, "refit_time_"))
+      +        assert_true(isinstance(search.refit_time_, float))
+      +        assert_greater_equal(search.refit_time_, 0)
+      +
+       
+       def test_grid_search_correct_score_results():
+           # test that correct scores are used
+
+checks:
+  - repo: scikit-learn
+    run: [python3, -m, pytest, sklearn/model_selection/tests/test_search.py, -q]
+timeout: 45m
+group: swe
+capability: bug-fix
+split: dev
+provenance:
+  kind: real
+  upstream: swe-bench/SWE-bench_Verified#scikit-learn__scikit-learn-11310
+  issue_date: "2026-12-12"

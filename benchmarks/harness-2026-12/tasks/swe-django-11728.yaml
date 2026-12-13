@@ -1,0 +1,75 @@
+# SWE-bench Verified instance (Category A): replace_named_groups() does not
+# replace trailing groups. Hidden acceptance is the dataset's test patch;
+# never shown to the agent.
+id: swe-django-11728
+category: swe-bench
+language: python
+sources:
+  django: git:https://github.com/django/django@05457817647368be4b019314fcc655445a5b4c0c
+repos: [django]
+setup:
+  - repo: django
+    file: .boundedcode/verification.yaml
+    new: |
+      stages:
+        - name: python-test
+          run: [sh, -c, "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 admin_docs.test_views"]
+          timeout: 10m
+          tests: true
+# Verification is scoped to the whole admin_docs.test_views module (Django's
+# own runner, which sets up the test database).
+request: >-
+  You are working in a checkout of the repository django/django. Fix the
+  issue below by editing the source code.
+  
+  replace_named_groups() fails to replace the final named group when the
+  URL pattern has no trailing '/'. For example, with input
+  entries/(?P<pk>[^/.]+)/relationships/(?P<related_field>\w+), the
+  "related_field" group is not replaced. Trailing named groups must be
+  replaced too.
+  
+  Rules: explore the code, then make a minimal, correct fix in the
+  library source. Do NOT edit or add tests. Do NOT run git commit. Do
+  NOT create new top-level files. You may run small snippets or the
+  admin_docs tests (PYTHONPATH=. python3 tests/runtests.py
+  --settings=test_sqlite admin_docs.test_views) to check your work. When
+  done, stop.
+criteria:
+  - replace_named_groups replaces trailing named groups when the pattern has no trailing '/' (test_simplify_regex passes)
+  - The rest of tests/admin_docs/test_views.py still passes
+hidden:
+  - repo: django
+    patch: |
+      diff --git a/tests/admin_docs/test_views.py b/tests/admin_docs/test_views.py
+      --- a/tests/admin_docs/test_views.py
+      +++ b/tests/admin_docs/test_views.py
+      @@ -348,9 +348,13 @@ def test_simplify_regex(self):
+                   (r'^a', '/a'),
+                   (r'^(?P<a>\w+)/b/(?P<c>\w+)/$', '/<a>/b/<c>/'),
+                   (r'^(?P<a>\w+)/b/(?P<c>\w+)$', '/<a>/b/<c>'),
+      +            (r'^(?P<a>\w+)/b/(?P<c>\w+)', '/<a>/b/<c>'),
+                   (r'^(?P<a>\w+)/b/(\w+)$', '/<a>/b/<var>'),
+      +            (r'^(?P<a>\w+)/b/(\w+)', '/<a>/b/<var>'),
+                   (r'^(?P<a>\w+)/b/((x|y)\w+)$', '/<a>/b/<var>'),
+      +            (r'^(?P<a>\w+)/b/((x|y)\w+)', '/<a>/b/<var>'),
+                   (r'^(?P<a>(x|y))/b/(?P<c>\w+)$', '/<a>/b/<c>'),
+      +            (r'^(?P<a>(x|y))/b/(?P<c>\w+)', '/<a>/b/<c>'),
+                   (r'^(?P<a>(x|y))/b/(?P<c>\w+)ab', '/<a>/b/<c>ab'),
+                   (r'^(?P<a>(x|y)(\(|\)))/b/(?P<c>\w+)ab', '/<a>/b/<c>ab'),
+                   (r'^a/?$', '/a/'),
+
+checks:
+  - repo: django
+    run: [
+      sh,
+      -c,
+      "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 admin_docs.test_views",
+    ]
+timeout: 45m
+group: swe
+capability: bug-fix
+split: dev
+provenance:
+  kind: real
+  upstream: swe-bench/SWE-bench_Verified#django__django-11728
+  issue_date: "2026-12-12"

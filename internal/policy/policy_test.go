@@ -165,11 +165,12 @@ func TestFindSecretPathsDescendsIntoCodePackages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The code package is walked file by file; a directory with no source
+	// Code packages are walked file by file, including strong secret
+	// directories: the build needs the code, so it stays visible and only
+	// the non-code files beside it are masked. A directory with no source
 	// code is still masked as a whole.
-	want := "[credentials/prod.json credentials/testdata secrets]"
-	// (auth/credentials holds code only in a subdirectory and stays visible;
-	// code in secrets/ does not unmask it.)
+	want := "[credentials/prod.json credentials/testdata secrets/db.yaml secrets/nested]"
+	// (auth/credentials holds code only in a subdirectory and stays visible.)
 	if fmt.Sprint(got) != want {
 		t.Fatalf("got %v, want %s", got, want)
 	}

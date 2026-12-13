@@ -185,6 +185,49 @@ func (g *Gateway) ForwardFor(ctx context.Context, purpose, path string, body map
 	return g.account(ctx, status, resp, CallStat{TotalMS: ms(total), Purpose: purpose, Messages: n, Changed: changed}), g.decode(resp), nil
 }
 
+// StreamFor is ForwardFor for streaming callers: the upstream completion is
+// streamed and onDelta fires per delta as it is generated, so the agent sees
+// text live and an abort reaches the server mid-generation. The returned
+// body is the folded complete answer (chat.completions shape), so budget,
+// history and accounting behave exactly as for ForwardFor.
+func (g *Gateway) StreamFor(ctx context.Context, purpose, path string, body map[string]any, onDelta func(Delta)) (int, any, error) {
+	if purpose != "" && !validPurpose(purpose) {
+		purpose = "other"
+	}
+	if path != "/v1/chat/completions" && path != "/chat/completions" {
+		return http.StatusNotFound, map[string]any{"error": map[string]any{"message": "unsupported path " + path}}, nil
+	}
+	g.mu.Lock()
+	over := g.MaxTokens > 0 && g.used >= g.MaxTokens
+	g.mu.Unlock()
+	if over {
+		return http.StatusTooManyRequests, map[string]any{"error": map[string]any{"message": ErrBudgetExhausted.Error(), "type": "budget"}}, ErrBudgetExhausted
+	}
+	body["model"] = g.Model
+	n, changed := g.history(purpose, body)
+	start := time.Now()
+	status, resp, err := g.stream(ctx, body, onDelta)
+	total := time.Since(start)
+	if err != nil {
+		g.record(ctx, CallStat{TotalMS: ms(total), Status: "transport_error", Purpose: purpose, Messages: n, Changed: changed})
+		return http.StatusBadGateway, map[string]any{"error": map[string]any{"message": err.Error()}}, nil //nolint:nilerr // see ForwardFor
+	}
+	status, resp = normalize(status, resp)
+	return g.account(ctx, status, resp, CallStat{TotalMS: ms(total), Purpose: purpose, Messages: n, Changed: changed}), g.decode(resp), nil
+}
+
+// stream runs one upstream completion, streaming when the upstream is a
+// Streamer. Without streaming it folds the answer like ForwardFor.
+func (g *Gateway) stream(ctx context.Context, body map[string]any, onDelta func(Delta)) (int, []byte, error) {
+	if st, ok := g.upstream().(Streamer); ok {
+		return st.Stream(ctx, body, onDelta)
+	}
+	delete(body, "stream")
+	delete(body, "stream_options")
+	status, resp, err := g.upstream().Complete(ctx, body)
+	return status, resp, err
+}
+
 // validPurpose accepts a short lowercase word: the purpose comes from the
 // sandboxed adapter and ends up in the ledger.
 func validPurpose(p string) bool {

@@ -1,0 +1,118 @@
+{
+  "task": "swe-astropy-14369",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 0
+  },
+  "seconds": {
+    "agent": 30.952852619,
+    "inference": 5.856332719,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …t must have same multiplicative order but may differ in formatting (e.g. spaces)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 52.26953125,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 229.1,
+    "cpu_percent_peak": 100.08682562148712,
+    "samples": 31
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    ""
+  ],
+  "notes": "stalls: blocked: …t must have same multiplicative order but may differ in formatting (e.g. spaces)",
+  "detail": {
+    "id": "swe-astropy-14369",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 30.952852619,
+    "failed_checks": [
+      "astropy: python3 -m pytest astropy/units/tests/test_format.py -q: …e 12, in \u003cmodule\u003e\n    from .version import version as __version__\n  File \"/home/ali/.cache/boundedcode/bench-harness/swe-astropy-14369-1797110457466862011/grade/astropy/astropy/version.py\", line 12, in \u003cmodule\u003e\n    warnings.warn(\n    ~~~~~~~~~~~~~^\n        f'could not determine {__name__.split(\".\")[0]} package version; '\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        \"this indicates a broken installation\"\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\nUserWarning: could not determine astropy package version; this indicates a broken installation\n\n\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261212-c6719e",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-astropy-14369-1797110457466862011/state",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "python",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 5.856332719,
+      "prefill_seconds": 2.0078,
+      "decode_seconds": 3.8242000000000003,
+      "reasoning_tokens": 0,
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 592,
+      "prompt_tokens": 1446,
+      "peak_call": 0,
+      "generated_tokens": 382
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …t must have same multiplicative order but may differ in formatting (e.g. spaces)"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 52.26953125,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 229.1,
+      "cpu_percent_peak": 100.08682562148712,
+      "samples": 31
+    }
+  }
+}

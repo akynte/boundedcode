@@ -1,0 +1,118 @@
+{
+  "task": "swe-sympy-14248",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 0
+  },
+  "seconds": {
+    "agent": 44.695227068,
+    "inference": 5.316300924,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …ay (show -B not (-1)*B) / Also reorder terms to match standard expression output",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 52.13671875,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 1531.4199999999998,
+    "cpu_percent_peak": 103.02683890364175,
+    "samples": 45
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    ""
+  ],
+  "notes": "stalls: blocked: …ay (show -B not (-1)*B) / Also reorder terms to match standard expression output",
+  "detail": {
+    "id": "swe-sympy-14248",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 44.695227068,
+    "failed_checks": [
+      "sympy: python3 -m pytest sympy/printing/pretty/tests/test_pretty.py sympy/printing/tests/test_ccode.py sympy/printing/tests/test_fcode.py sympy/printing/tests/test_jscode.py sympy/printing/tests/test_julia.py sympy/printing/tests/test_latex.py sympy/printing/tests/test_octave.py sympy/printing/tests/test_rcode.py sympy/printing/tests/test_str.py -q: ImportError while loading conftest '/home/ali/.cache/boundedcode/bench-harness/swe-sympy-14248-1797132302485686209/grade/sympy/sympy/conftest.py'.\nsympy/__init__.py:57: in \u003cmodule\u003e\n    from .core import *\nsympy/core/__init__.py:6: in \u003cmodule\u003e\n    from .basic import Basic, Atom, preorder_traversal\nsympy/core/basic.py:3: in \u003cmodule\u003e\n    from collections import Mapping, defaultdict\nE   ImportError: cannot import name 'Mapping' from 'collections' (/usr/local/lib/python3.13/collections/__init__.py)\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-6d8bf6",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-sympy-14248-1797132302485686209/state",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "python",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 5.316300924,
+      "prefill_seconds": 2.1702,
+      "decode_seconds": 3.1341,
+      "reasoning_tokens": 0,
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 613,
+      "prompt_tokens": 1504,
+      "peak_call": 0,
+      "generated_tokens": 302
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …ay (show -B not (-1)*B) / Also reorder terms to match standard expression output"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 52.13671875,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 1531.4199999999998,
+      "cpu_percent_peak": 103.02683890364175,
+      "samples": 45
+    }
+  }
+}

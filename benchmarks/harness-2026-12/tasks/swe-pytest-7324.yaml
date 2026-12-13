@@ -1,0 +1,64 @@
+# SWE-bench Verified instance (Category A): the mark-expression parser crashes
+# a debug CPython build. Hidden acceptance is the dataset's test patch; never
+# shown to the agent.
+id: swe-pytest-7324
+category: swe-bench
+language: python
+sources:
+  pytest: git:https://github.com/pytest-dev/pytest@19ad5889353c7f5f2b65cc2acd346b7a9e95dfcd
+repos: [pytest]
+setup:
+  - repo: pytest
+    file: .boundedcode/verification.yaml
+    new: |
+      stages:
+        - name: python-test
+          run: [sh, -c, "python3 -m pytest testing/test_mark_expression.py -q"]
+          timeout: 5m
+          tests: true
+# Verification is scoped to the test module the dataset's test patch touches.
+request: >-
+  You are working in a checkout of the repository pytest-dev/pytest. Fix
+  the issue below by editing the source code.
+  
+  On a debug build of CPython 3.8+, Expression.compile("False") aborts
+  the interpreter: an assertion in compiler_nameop rejects the names
+  None, True and False. The mark-expression parser must accept "None" as
+  a valid identifier (like "True" and "False") without crashing the
+  debug build.
+  
+  Rules: explore the code, then make a minimal, correct fix in the
+  library source. Do NOT edit or add tests. Do NOT run git commit. Do
+  NOT create new top-level files. You may run small snippets or the
+  mark-expression tests (python3 -m pytest
+  testing/test_mark_expression.py -q) to check your work. When done,
+  stop.
+criteria:
+  - "\"None\" is a valid identifier in mark expressions (test_valid_idents[None] passes)"
+  - The rest of testing/test_mark_expression.py still passes
+hidden:
+  - repo: pytest
+    patch: |
+      diff --git a/testing/test_mark_expression.py b/testing/test_mark_expression.py
+      --- a/testing/test_mark_expression.py
+      +++ b/testing/test_mark_expression.py
+      @@ -130,6 +130,7 @@ def test_syntax_errors(expr: str, column: int, message: str) -> None:
+               "123.232",
+               "True",
+               "False",
+      +        "None",
+               "if",
+               "else",
+               "while",
+
+checks:
+  - repo: pytest
+    run: [python3, -m, pytest, testing/test_mark_expression.py, -q]
+timeout: 45m
+group: swe
+capability: bug-fix
+split: dev
+provenance:
+  kind: real
+  upstream: swe-bench/SWE-bench_Verified#pytest-dev__pytest-7324
+  issue_date: "2026-12-12"

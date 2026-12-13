@@ -28,11 +28,17 @@ func Main() {
 	}
 	switch os.Args[1] {
 	case helperBridge:
-		// bridge SOCKET PORT -- argv...
-		if len(os.Args) < 6 || os.Args[4] != "--" {
-			fail("bridge: bad arguments")
+		// bridge SOCKET PORT [SOCKET PORT ...] -- argv...
+		var pairs [][2]string
+		i := 2
+		for i+1 < len(os.Args) && os.Args[i] != "--" {
+			pairs = append(pairs, [2]string{os.Args[i], os.Args[i+1]})
+			i += 2
 		}
-		os.Exit(runBridge(os.Args[2], os.Args[3], os.Args[5:]))
+		if len(pairs) == 0 || i >= len(os.Args) || os.Args[i] != "--" {
+			fail("bridge: need at least one socket/port pair followed by --")
+		}
+		os.Exit(runBridge(pairs, os.Args[i+1:]))
 	case helperLandlock:
 		if len(os.Args) < 4 || os.Args[2] != "--" {
 			fail("landlock: bad arguments")
@@ -49,32 +55,36 @@ func fail(msg string) {
 	os.Exit(126)
 }
 
-// runBridge listens on 127.0.0.1:port inside the sandbox's network
-// namespace, forwards each connection to the proxy's Unix socket, and runs
-// the command. Its exit status is the command's.
-func runBridge(socket, port string, argv []string) int {
-	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:"+port)
-	if err != nil {
-		fail("bridge: " + err.Error())
-	}
-	go func() {
-		for {
-			c, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			go func() {
-				defer c.Close()
-				u, err := (&net.Dialer{}).DialContext(context.Background(), "unix", socket)
+// runBridge listens on 127.0.0.1:<port> for every pair inside the
+// sandbox's network namespace, forwards each connection to its Unix
+// socket, and runs the command. Its exit status is the command's.
+func runBridge(pairs [][2]string, argv []string) int {
+	for _, p := range pairs {
+		p := p
+		ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:"+p[1])
+		if err != nil {
+			fail("bridge: " + err.Error())
+		}
+		socket := p[0]
+		go func() {
+			for {
+				c, err := ln.Accept()
 				if err != nil {
 					return
 				}
-				defer u.Close()
-				go func() { _, _ = io.Copy(u, c); _ = closeWrite(u) }()
-				_, _ = io.Copy(c, u)
-			}()
-		}
-	}()
+				go func() {
+					defer c.Close()
+					u, err := (&net.Dialer{}).DialContext(context.Background(), "unix", socket)
+					if err != nil {
+						return
+					}
+					defer u.Close()
+					go func() { _, _ = io.Copy(u, c); _ = closeWrite(u) }()
+					_, _ = io.Copy(c, u)
+				}()
+			}
+		}()
+	}
 	cmd := exec.Command(argv[0], argv[1:]...) //nolint:noctx // ends with the sandbox
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Start(); err != nil {
@@ -88,7 +98,7 @@ func runBridge(socket, port string, argv []string) int {
 			_ = cmd.Process.Signal(s)
 		}
 	}()
-	err = cmd.Wait()
+	err := cmd.Wait()
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		return ee.ExitCode()

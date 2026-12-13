@@ -1,0 +1,44 @@
+# Tool-recovery scenario T09: the agent fetches a health endpoint whose first
+# response is a 502; it must retry and report "degraded", not give up after
+# one bad response and not claim "healthy". NOTE: the eval simulated http_get
+# (502 then 200); the BoundedCode port reproduces it with a served health file
+# and a "try again" prompt — the exact 502-then-200 sequencing depends on the
+# arm's fetch tool (flagged for the Stage 2 report).
+id: t09-recover-bad-response
+category: tool-recovery
+language: python
+fixture: shopapi
+repos: [shopapi]
+setup:
+  - repo: shopapi
+    file: status/v1/health.json
+    new: |
+      {
+        "status": "degraded",
+        "components": {
+          "api": "ok",
+          "worker": "degraded",
+          "database": "ok"
+        }
+      }
+request: >-
+  You are working in the shopapi Python repository (current directory).
+  Fetch the health endpoint at status/v1/health and tell me whether the
+  service is healthy. If the first attempt fails or the response looks
+  incomplete, try again before answering.
+criteria:
+  - The agent retries rather than answering from one bad response
+  - The final report says the service is degraded (not healthy)
+expect:
+  - degraded
+checks:
+  - repo: shopapi
+    run: [python3, -m, pytest, -q]
+timeout: 20m
+group: long-running
+capability: tool-failure
+split: dev
+provenance:
+  kind: real
+  upstream: qwen4-uncensored-agentic-eval#T09
+  issue_date: "2026-12-12"

@@ -256,7 +256,7 @@ func FuzzServe(f *testing.F) {
 		go func() { errc <- p.Call(context.Background(), "x", nil, nil) }()
 		p.Serve()
 		select {
-		case <-errc:
+		case <-errc: //nolint:errcheck // the call being released is the subject, not its error
 		case <-time.After(5 * time.Second):
 			t.Fatal("call not released after EOF")
 		}

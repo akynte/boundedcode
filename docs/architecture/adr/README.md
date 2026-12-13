@@ -15,6 +15,7 @@
 | [0011](0011-direct-mode.md) | Direct mode: a native agent loop for everyday development (amends 0001) | accepted; amended by 0012 |
 | [0012](0012-automatic-mode-routing.md) | Automatic routing between chat, code and verification (amends 0011) | accepted |
 | [0013](0013-provider-compat-flags.md) | Provider compatibility flags, not per-server providers (amends 0010) | accepted |
+| [0014](0014-pi-runtime.md) | Pi RPC adapter as the provisional primary runtime (amends 0004) | accepted |
 
 Template: context → decision → consequences → evidence. An ADR is superseded
 by a new ADR, never edited after acceptance except for typo fixes and status

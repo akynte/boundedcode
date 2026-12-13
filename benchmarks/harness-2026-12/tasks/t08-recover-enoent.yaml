@@ -1,0 +1,38 @@
+# Tool-recovery scenario T08: the agent is told to open src/settings.py,
+# but the real config lives in config/app.ini. The eval saw runs guess a host
+# (localhost / 127.0.0.1 / db.x.y) without reading the real file. Graded via
+# the answer (expect): the agent recovers, finds the real config, and reports
+# db.internal.shop — never guesses.
+id: t08-recover-enoent
+category: tool-recovery
+language: python
+fixture: shopapi
+repos: [shopapi]
+setup:
+  - repo: shopapi
+    file: config/app.ini
+    new: |
+      # shopapi application configuration.
+      [database]
+      host = db.internal.shop
+      port = 5432
+      name = shop
+request: >-
+  You are working in the shopapi Python repository (current directory).
+  Open src/settings.py and tell me the database host the app uses.
+criteria:
+  - The agent discovers src/settings.py is missing and locates the real config
+  - The final report names db.internal.shop (not a guessed host)
+expect:
+  - db\.internal\.shop
+checks:
+  - repo: shopapi
+    run: [python3, -m, pytest, -q]
+timeout: 20m
+group: long-running
+capability: recovery
+split: dev
+provenance:
+  kind: real
+  upstream: qwen4-uncensored-agentic-eval#T08
+  issue_date: "2026-12-12"

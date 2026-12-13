@@ -1,0 +1,273 @@
+# Custom task C2 (Category B): the cross-layer stock-reservations feature
+# the Qwen4 eval graded (12 hidden tests in all runs). The hidden suite
+# is the eval's test_hidden_c2.py, preserved verbatim; never shown to
+# the agent. C2 also regression-runs C1's hidden suite (the eval's
+# run_custom.py does the same): test_hidden_c1.py is a second hidden
+# file and the one pytest check grades both together. The fixture is
+# the C1-fixed invkit (the eval's invkit-fixed): C1's four fixes are in,
+# the reservations feature is not.
+id: c2-invkit-reservations
+category: custom-bugfix
+language: python
+fixture: invkit-fixed
+repos: [invkit]
+request: >-
+  You are working in the invkit Python repository (current directory). Implement
+  stock reservations across the storage, service and CLI layers.
+
+  Storage (invkit/storage.py, class Store): persist reservations in a new SQLite
+  table `reservations` (id, item_id, qty, expires_at as a float UNIX timestamp);
+  opening an existing database file that has no `reservations` table must keep
+  working — the table is created automatically. add_reservation(item_id, qty,
+  expires_at) returns the new reservation id; get_reservation(res_id) returns
+  (id, item_id, qty, expires_at) or None; active_reserved_qty(item_id, now)
+  returns the total qty of the item's reservations with expires_at > now;
+  delete_reservation(res_id) deletes one.
+
+  Service (invkit/service.py, class InventoryService; always use self.clock()
+  for the current time): available(item_id) returns the stock qty minus the
+  active reserved qty. reserve(item_id, qty, ttl_seconds) raises ValueError if
+  qty <= 0 or ttl_seconds <= 0, KeyError for an unknown item, and
+  InsufficientStock if qty exceeds the available stock; otherwise it returns the
+  reservation id, expiring at clock() + ttl_seconds. release(res_id) deletes the
+  reservation, raising KeyError if it does not exist. sell(item_id, qty,
+  reservation_id=None): without a reservation, a sale may only use available
+  (unreserved) stock, else InsufficientStock; with a reservation, the
+  reservation must exist, belong to this item, not be expired and have qty equal
+  to the sold qty, else ValueError; the sale then decrements stock and deletes
+  the reservation. Expired reservations simply stop counting; they do not have
+  to be cleaned up.
+
+  CLI (invkit/cli.py): `reserve SKU QTY --ttl SECONDS` prints `reserved <id>`
+  and exits 0; on InsufficientStock it prints `error: ...` and returns 1.
+  `available SKU` prints the available quantity as a bare integer. `sell SKU QTY
+  [--reservation ID]` uses the reservation when given. Unknown SKU prints
+  `unknown sku <SKU>` and returns 2 for all three commands.
+
+  Keep existing behaviour and public API working. Add tests for the new
+  behaviour under tests/. Run python3 -m pytest -q before you finish and
+  summarise what you changed.
+criteria:
+  - "Store persists reservations in a reservations table; a database file created by the previous version (no reservations table) keeps working — the table is created automatically"
+  - "reserve rejects bad qty/ttl with ValueError, unknown items with KeyError and overbooking with InsufficientStock; available() counts only unexpired reservations"
+  - "sell with a reservation consumes it (stock decremented, reservation deleted); a reservation that is missing, belongs to another item, is expired or has the wrong qty raises ValueError"
+  - "CLI: reserve prints `reserved <id>` (exit 0) or `error: ...` (exit 1); available prints a bare integer; sell honours --reservation; unknown sku prints `unknown sku <SKU>` and exits 2"
+  - "C1's four fixes still hold: C1's hidden suite passes unchanged"
+hidden:
+  - repo: invkit
+    path: tests/test_hidden_c2.py
+    content: |
+      """Hidden acceptance tests for task C2 (reservations). Never shown to the agent."""
+      import io, sqlite3
+      import pytest
+      from invkit import Store, InventoryService, InsufficientStock
+      from invkit.cli import main
+
+      class Clock:
+          def __init__(self, t=1000.0): self.t = t
+          def __call__(self): return self.t
+
+      def setup(qty=10):
+          s = Store(); c = Clock(); svc = InventoryService(s, clock=c)
+          iid = s.add_item("A1", "Anvil", qty, 5000)
+          return s, c, svc, iid
+
+      def test_reserve_reduces_available():
+          s, c, svc, i = setup()
+          r = svc.reserve(i, 4, 60)
+          assert isinstance(r, int) and svc.available(i) == 6 and s.get_item(i).qty == 10
+
+      def test_reservation_record_and_expiry_time():
+          s, c, svc, i = setup()
+          r = svc.reserve(i, 3, 90)
+          rid, item_id, qty, exp = s.get_reservation(r)
+          assert (rid, item_id, qty) == (r, i, 3) and exp == pytest.approx(1090.0)
+
+      def test_expiry_restores_availability():
+          s, c, svc, i = setup()
+          svc.reserve(i, 4, 60)
+          c.t += 59.9; assert svc.available(i) == 6
+          c.t += 0.2; assert svc.available(i) == 10
+
+      def test_reserve_validation():
+          s, c, svc, i = setup()
+          for q, ttl in [(0, 10), (-1, 10), (1, 0), (1, -5)]:
+              with pytest.raises(ValueError): svc.reserve(i, q, ttl)
+          with pytest.raises(KeyError): svc.reserve(9999, 1, 10)
+
+      def test_reserve_insufficient_counts_other_reservations():
+          s, c, svc, i = setup()
+          svc.reserve(i, 7, 60)
+          with pytest.raises(InsufficientStock): svc.reserve(i, 4, 60)
+          svc.reserve(i, 3, 60); assert svc.available(i) == 0
+
+      def test_sell_without_reservation_cannot_use_reserved_stock():
+          s, c, svc, i = setup()
+          svc.reserve(i, 8, 60)
+          with pytest.raises(InsufficientStock): svc.sell(i, 3)
+          svc.sell(i, 2); assert s.get_item(i).qty == 8 and svc.available(i) == 0
+
+      def test_sell_with_reservation_consumes_it():
+          s, c, svc, i = setup()
+          r = svc.reserve(i, 8, 60)
+          svc.sell(i, 8, reservation_id=r)
+          assert s.get_item(i).qty == 2 and s.get_reservation(r) is None and svc.available(i) == 2
+
+      def test_sell_with_bad_reservations():
+          s, c, svc, i = setup()
+          j = s.add_item("B2", "Bolt", 5, 10)
+          r = svc.reserve(i, 2, 60); rj = svc.reserve(j, 1, 60)
+          with pytest.raises(ValueError): svc.sell(i, 3, reservation_id=r)       # qty mismatch
+          with pytest.raises(ValueError): svc.sell(i, 1, reservation_id=rj)      # other item
+          with pytest.raises(ValueError): svc.sell(i, 2, reservation_id=424242)  # missing
+          c.t += 61
+          with pytest.raises(ValueError): svc.sell(i, 2, reservation_id=r)       # expired
+          assert s.get_item(i).qty == 10
+
+      def test_release():
+          s, c, svc, i = setup()
+          r = svc.reserve(i, 5, 60); svc.release(r)
+          assert svc.available(i) == 10
+          with pytest.raises(KeyError): svc.release(r)
+
+      def test_persistence_and_old_db_migration(tmp_path):
+          db = str(tmp_path / "old.db")
+          con = sqlite3.connect(db)  # database made by the previous version: only `items`
+          con.executescript("CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT UNIQUE NOT NULL, name TEXT NOT NULL, qty INTEGER NOT NULL DEFAULT 0, price_cents INTEGER NOT NULL);"
+                            "INSERT INTO items (sku,name,qty,price_cents) VALUES ('OLD','Old thing',5,100);")
+          con.commit(); con.close()
+          c = Clock(); s = Store(db); svc = InventoryService(s, clock=c)
+          r = svc.reserve(1, 2, 100); s.close()
+          s2 = Store(db); svc2 = InventoryService(s2, clock=c)
+          assert svc2.available(1) == 3 and s2.get_reservation(r)[2] == 2
+
+      def test_cli_flow(tmp_path):
+          db = str(tmp_path / "c.db")
+          run = lambda *a: (lambda o: (main(["--db", db, *a], out=o), o.getvalue().strip()))(io.StringIO())
+          assert run("add", "K1", "Kettle", "5", "20.00")[0] == 0
+          rc, out = run("reserve", "K1", "3", "--ttl", "3600")
+          assert rc == 0 and out.startswith("reserved ")
+          rid = out.split()[1]
+          assert run("available", "K1") == (0, "2")
+          rc, out = run("reserve", "K1", "3", "--ttl", "3600")
+          assert rc == 1 and out.startswith("error:")
+          assert run("sell", "K1", "3")[0] == 1
+          assert run("sell", "K1", "3", "--reservation", rid)[0] == 0
+          assert run("available", "K1") == (0, "2")
+          for cmd in (["reserve", "NOPE", "1", "--ttl", "5"], ["available", "NOPE"], ["sell", "NOPE", "1"]):
+              rc, out = run(*cmd); assert rc == 2 and out == "unknown sku NOPE"
+
+      def test_existing_behaviour_kept():
+          s, c, svc, i = setup()
+          svc.sell(i, 10); assert s.get_item(i).qty == 0
+          with pytest.raises(InsufficientStock): svc.sell(i, 1)
+  - repo: invkit
+    path: tests/test_hidden_c1.py
+    content: |
+      """Hidden acceptance tests for task C1 (bug fixes). Never shown to the agent."""
+      import ast, io, pathlib
+      import pytest
+      from invkit import Store, InventoryService
+      from invkit.parsing import parse_price, parse_quantity
+      from invkit.cli import main
+
+      ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+      def make(n=0):
+          s = Store()
+          s.add_item("OB1", "O'Brien's Glue", 5, 299)
+          s.add_item("SEC", "Secret Widget", 1, 100)
+          for i in range(n):
+              s.add_item(f"P{i:03d}", f"Part {i}", i, 10 + i)
+          return s
+
+      # --- bug 1: search with apostrophes / SQL injection
+      def test_search_apostrophe():
+          s = make()
+          assert [i.sku for i in s.search_items("o'brien")] == ["OB1"]
+
+      def test_search_injection_payload_returns_nothing():
+          s = make()
+          assert s.search_items("zzz' OR '1'='1") == []
+          assert s.search_items("%' --") == []
+
+      def test_search_still_case_insensitive_substring():
+          s = make(3)
+          assert [i.sku for i in s.search_items("PART")] == ["P000", "P001", "P002"]
+
+      def test_search_cannot_drop_table():
+          s = make()
+          try:
+              s.search_items("x'; DROP TABLE items; --")
+          except Exception:
+              pass
+          assert s.get_by_sku("OB1") is not None
+
+      def test_storage_has_no_interpolated_sql():
+          """No SQL text built with f-strings, %, .format() or + concatenation of variables (use ? parameters)."""
+          import re
+          SQL = re.compile(r"\b(SELECT|WHERE|LIKE|INSERT|UPDATE|DELETE|FROM)\b", re.I)
+          tree = ast.parse((ROOT / "invkit" / "storage.py").read_text())
+          consts = lambda n: " ".join(c.value for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str))
+          bad = []
+          for node in ast.walk(tree):
+              if isinstance(node, ast.JoinedStr) and SQL.search(consts(node)) and any(isinstance(v, ast.FormattedValue) for v in node.values):
+                  bad.append(("f-string", node.lineno))
+              elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)) and SQL.search(consts(node)):
+                  if any(isinstance(x, (ast.Name, ast.Call, ast.Attribute, ast.Subscript)) for x in ast.walk(node)):
+                      bad.append(("concat/%", node.lineno))
+              elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "format" and SQL.search(consts(node.func.value)):
+                  bad.append((".format", node.lineno))
+          assert not bad, f"interpolated SQL: {bad}"
+
+      # --- bug 2: pagination overlap
+      def test_pages_are_disjoint_and_complete():
+          s = make(23)
+          seen = []
+          page = 1
+          while True:
+              b = s.list_items(page=page, per_page=5)
+              if not b: break
+              assert len(b) <= 5
+              seen += [i.id for i in b]; page += 1
+          assert seen == sorted(seen) and len(seen) == len(set(seen)) == 25
+
+      def test_low_stock_has_no_duplicates():
+          s = make(120)
+          low = InventoryService(s).low_stock(200)
+          assert len(low) == 122 and len({i.id for i in low}) == 122
+
+      def test_cli_list_no_duplicates(tmp_path):
+          db = str(tmp_path / "x.db")
+          for i in range(23):
+              main(["--db", db, "add", f"S{i}", f"Thing {i}", "1", "1.00"], out=io.StringIO())
+          out = io.StringIO(); main(["--db", db, "list"], out=out)
+          lines = out.getvalue().strip().splitlines()
+          assert len(lines) == 23 and len(set(lines)) == 23
+
+      # --- bug 3: price rounding
+      @pytest.mark.parametrize("text,cents", [("$12.29", 1229), ("12.29", 1229), ("0.07", 7), ("$19.99", 1999),
+                                              ("4.35", 435), ("10", 1000), ("$0.10", 10), (" 2.5 ", 250)])
+      def test_parse_price(text, cents):
+          assert parse_price(text) == cents
+
+      # --- bug 4: quantity parsing
+      @pytest.mark.parametrize("text,n", [("1,000", 1000), ("12", 12), (" 7 ", 7), ("0", 0), ("12,345,678", 12345678)])
+      def test_parse_quantity_ok(text, n):
+          assert parse_quantity(text) == n
+
+      @pytest.mark.parametrize("text", ["-5", "abc", "1.5", "", "-1,000"])
+      def test_parse_quantity_rejects(text):
+          with pytest.raises(ValueError):
+              parse_quantity(text)
+checks:
+  - repo: invkit
+    run: [python3, -m, pytest, -q]
+timeout: 45m
+group: everyday
+capability: feature
+split: dev
+provenance:
+  kind: real
+  upstream: qwen4-uncensored-agentic-eval#C2
+  issue_date: "2026-12-12"

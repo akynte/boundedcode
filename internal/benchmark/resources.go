@@ -147,9 +147,11 @@ func sampleResourcesEx(ctx context.Context, containers bool, pids func() []strin
 	go loop(procInterval, sampleProc)
 	go loop(slowInterval, sampleSlow)
 	return func() ResourcePeaks {
-		sampleProc()
+		// Stop the sampling loops first, then take the final sample:
+		// sampleProc touches lastTicks/lastAt, which the loops also write.
 		cancel()
 		wg.Wait()
+		sampleProc()
 		mu.Lock()
 		defer mu.Unlock()
 		return p

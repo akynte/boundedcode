@@ -1,0 +1,100 @@
+{
+  "task": "swe-matplotlib-23314",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 31849,
+    "cached": 886440,
+    "output": 12010,
+    "reasoning": 8005
+  },
+  "seconds": {
+    "agent": 266.137643064,
+    "inference": 0,
+    "tools": 96.609,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 41,
+    "errors": 4,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 36,
+      "edit": 1,
+      "grep": 1,
+      "read": 3
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 40.4765625,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 370.2,
+    "child_rss_mib": 154.46875,
+    "cpu_percent_peak": 28.010254974499993,
+    "samples": 268
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/lib/mpl_toolkits/mplot3d/axes3d.py b/lib/mpl_toolkits/mplot3d/axes3d.py\nindex 9db44b7..5479bc1 100644\n--- a/lib/mpl_toolkits/mplot3d/axes3d.py\n+++ b/lib/mpl_toolkits/mplot3d/axes3d.py\n@@ -387,6 +387,8 @@ class Axes3D(Axes):\n \n     @martist.allow_rasterization\n     def draw(self, renderer):\n+        if not self.get_visible():\n+            return\n         self._unstale_viewLim()\n \n         # draw the background patch\n",
+  "detail": {
+    "llm_calls": 81,
+    "tool_calls": 41,
+    "tools": {
+      "bash": 36,
+      "edit": 1,
+      "grep": 1,
+      "read": 3
+    },
+    "tool_errors": 4,
+    "tool_ms": 96609,
+    "invalid_tool_names": 0,
+    "empty_responses": 35,
+    "in_tok": 31849,
+    "out_tok": 12010,
+    "cache_read": 886440,
+    "reasoning_tok": 8005,
+    "stop": {
+      "stop": 1,
+      "toolUse": 37
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "Same 85 failures/31 passes before and after the fix — those are pre-existing environment issues (Python 3.14 incompatibilities, e.g. `Path.__deepcopy__` recursion), not caused by the change.\n\n**Fix:** In `lib/mpl_toolkits/mplot3d/axes3d.py`, `Axes3D.draw()` overrode `_AxesBase.draw()` (which starts with a visibility check) but omitted that check, so an invisible 3D axes was still drawn. Added the guard, matching upstream PR #23314:\n\n```python\n@martist.allow_rasterization\ndef draw(self, renderer):\n    if not self.get_visible():\n        return\n    self._unstale_viewLim()\n    ...\n```\n\nVerified: the `test_invisible_axes`-style test (`check_figures_equal` with `projection='3d'` + `set_visible(False)`) fails without the fix and passes with it.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-swe-matplotlib-23314-1797121645968265730/events.jsonl",
+    "wall_seconds": 266.137643064,
+    "success": false,
+    "failed_checks": [
+      "python3 -m pytest lib/matplotlib/tests/test_axes.py lib/mpl_toolkits/tests/test_mplot3d.py -q: …undedcode/bench-harness/pi-swe-matplotlib-23314-1797121645968265730/grade/matplotlib/lib/matplotlib/tests/conftest.py'.\nlib/matplotlib/__init__.py:113: in \u003cmodule\u003e\n    from . import _api, _version, cbook, _docstring, rcsetup\nlib/matplotlib/cbook/__init__.py:31: in \u003cmodule\u003e\n    from matplotlib import _api, _c_internal_utils\nE   ImportError: cannot import name '_c_internal_utils' from partially initialized module 'matplotlib' (most likely due to a circular import) (/home/ali/.cache/boundedcode/bench-harness/pi-swe-matplotlib-23314-1797121645968265730/grade/matplotlib/lib/matplotlib/__init__.py)\n"
+    ],
+    "agent_patch": "diff --git a/lib/mpl_toolkits/mplot3d/axes3d.py b/lib/mpl_toolkits/mplot3d/axes3d.py\nindex 9db44b7..5479bc1 100644\n--- a/lib/mpl_toolkits/mplot3d/axes3d.py\n+++ b/lib/mpl_toolkits/mplot3d/axes3d.py\n@@ -387,6 +387,8 @@ class Axes3D(Axes):\n \n     @martist.allow_rasterization\n     def draw(self, renderer):\n+        if not self.get_visible():\n+            return\n         self._unstale_viewLim()\n \n         # draw the background patch\n",
+    "files_changed": [
+      "lib/mpl_toolkits/mplot3d/axes3d.py"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 40.4765625,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 370.2,
+      "child_rss_mib": 154.46875,
+      "cpu_percent_peak": 28.010254974499993,
+      "samples": 268
+    },
+    "pi_version": "1.9.1"
+  }
+}

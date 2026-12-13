@@ -1,0 +1,100 @@
+{
+  "task": "c3-go-workspace-refactor",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 7168,
+    "cached": 104425,
+    "output": 6204,
+    "reasoning": 1183
+  },
+  "seconds": {
+    "agent": 80.233694655,
+    "inference": 0,
+    "tools": 8.55,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 18,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 10,
+      "edit": 5,
+      "ls": 1,
+      "read": 1,
+      "write": 1
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 40.17578125,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 138.68359375,
+    "cpu_percent_peak": 27.90727047516144,
+    "samples": 82
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "detail": {
+    "llm_calls": 36,
+    "tool_calls": 18,
+    "tools": {
+      "bash": 10,
+      "edit": 5,
+      "ls": 1,
+      "read": 1,
+      "write": 1
+    },
+    "tool_errors": 1,
+    "tool_ms": 8550,
+    "invalid_tool_names": 0,
+    "empty_responses": 11,
+    "in_tok": 7168,
+    "out_tok": 6204,
+    "cache_read": 104425,
+    "reasoning_tok": 1183,
+    "stop": {
+      "stop": 1,
+      "toolUse": 15
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "## Report\n\n**Inventory (before editing):**\n\n*Implementations of `Publish`:*\n- `kafkax/kafkax.go` — `MemProducer.Publish` (the only implementation; the interface itself lives there too)\n\n*Callers of `Publish`:*\n- `payment-service/internal/payments/service.go:13` — passed `userID` (string)\n- `auth-service/internal/auth/service.go:54` (`Register`) — passed `u.ID` (string)\n- `auth-service/internal/auth/service.go:71` (`Login`) — passed `u.ID` (string)\n\n`audit-service` and `notification-service` only use `kafkax.Consumer`/`Handler`, and `events` has no Publish references — none affected.\n\n**Changes:**\n1. **`kafkax/kafkax.go`** — interface method is now `Publish(ctx context.Context, topic string, key []byte, v any) error`.\n2. **`MemProducer`** — added exported `Keys map[string][][]byte` (per topic, publish order, parallel to `Sent`), with a `sync.Mutex` making it safe for concurrent use. Keys are copied on publish (nil recorded as nil, empty as empty); failed marshals record nothing. `NewMemProducer()` initializes both maps; `Sent` unchanged.\n3. **Callers** — all three now pass `[]byte(userID)` / `[]byte(u.ID)`.\n4. **New tests** — `kafkax/kafkax_test.go` with 8 tests: value recording, key recording \u0026 parallelism with Sent, key-copy independence, nil key, empty key, marshal-error leaves maps untouched, per-topic ordering, and a 32-goroutine concurrent publish test under `-race` (post-publish mutation of caller slices verified not to corrupt recorded keys; nondeterministic cross-goroutine ordering handled by multiset comparison).\n\n**Verification** (all six modules):\n\n| Module | build | vet | test -race |\n|---|---|---|---|\n| audit-service | OK | OK | (no test files) |\n| auth-service | OK | OK | ok (1.0s) |\n| events | OK | OK | (no test files) |\n| kafkax | OK | OK | ok (1.0s) |\n| notification-service | OK | OK | ok (1.0s) |\n| payment-service | OK | OK | (no test files) |\n\nOne note: my first run had a failure in my own new concurrency test (it assumed deterministic publish order across goroutines); fixed the assertion and everything passes cleanly.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-c3-go-workspace-refactor-1797108658349719886/events.jsonl",
+    "wall_seconds": 80.233694655,
+    "success": false,
+    "failed_checks": [
+      "sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: # github.com/acme/audit-service\n# [github.com/acme/audit-service]\nvet: ./zz_hidden_mem_test.go:51:7: undefined: Producer\n",
+      "auth-service: repo not in task",
+      "events: repo not in task",
+      "kafkax: repo not in task",
+      "notification-service: repo not in task",
+      "payment-service: repo not in task"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 40.17578125,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 138.68359375,
+      "cpu_percent_peak": 27.90727047516144,
+      "samples": 82
+    },
+    "pi_version": "1.9.1"
+  }
+}

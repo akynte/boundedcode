@@ -1,0 +1,139 @@
+{
+  "task": "swe-django-10914",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 156240,
+    "cached": 2075192,
+    "output": 24897,
+    "reasoning": 11925
+  },
+  "seconds": {
+    "agent": 1059.953202802,
+    "inference": 512.1135775549999,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 49,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "file_editor": 13,
+      "finish": 1,
+      "terminal": 35
+    }
+  },
+  "stop": {
+    "reason": "blocked: attempt budget exhausted (6)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 2,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 42.67578125,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 921.4,
+    "cpu_percent_peak": 85.97696230099753,
+    "samples": 1061
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: blocked: attempt budget exhausted (6)",
+  "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bdeec80 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -304,7 +304,7 @@ FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+  "detail": {
+    "id": "swe-django-10914",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 6,
+    "local_tokens": 156240,
+    "generated_tokens": 24897,
+    "cached_prompt_tokens": 2075192,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 2,
+    "resumes": 0,
+    "wall_seconds": 1061.202202802,
+    "failed_checks": [
+      "django: sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests: …/http/__init__.py\", line 2, in \u003cmodule\u003e\n    from django.http.request import (\n        HttpRequest, QueryDict, RawPostDataException, UnreadablePostError,\n    )\n  File \"/home/ali/.cache/boundedcode/bench-harness/swe-django-10914-1797112321038511247/grade/django/django/http/request.py\", line 13, in \u003cmodule\u003e\n    from django.http.multipartparser import MultiPartParser, MultiPartParserError\n  File \"/home/ali/.cache/boundedcode/bench-harness/swe-django-10914-1797112321038511247/grade/django/django/http/multipartparser.py\", line 9, in \u003cmodule\u003e\n    import cgi\nModuleNotFoundError: No module named 'cgi'\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261212-e8c286",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-django-10914-1797112321038511247/state",
+    "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bdeec80 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -304,7 +304,7 @@ FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+    "intel": {
+      "context_packs": 6,
+      "pack_tokens": 47000,
+      "code_tokens": 40404,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 48,
+      "graph_ms": 810.4620000000001,
+      "serena_symbols": 0,
+      "graph_symbols": 18,
+      "fallbacks": 0,
+      "agent_tool_calls": 49,
+      "agent_tools": {
+        "file_editor": 13,
+        "finish": 1,
+        "terminal": 35
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 57,
+      "inference_seconds": 512.1135775549999,
+      "prefill_seconds": 112.47160000000001,
+      "decode_seconds": 262.6968,
+      "reasoning_tokens": 11925,
+      "reasoning_count": "provider",
+      "cache_invalidations": 4,
+      "cache_invalidations_after_rewrite": 4,
+      "recomputed_prompt_tokens": 9293,
+      "prompt_tokens": 2207387,
+      "peak_call": 47,
+      "generated_tokens": 25129
+    },
+    "verify_seconds": 1.249,
+    "verify_runs": [
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.249
+      }
+    ],
+    "stalls": [
+      "blocked: attempt budget exhausted (6)"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 42.67578125,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 921.4,
+      "cpu_percent_peak": 85.97696230099753,
+      "samples": 1061
+    }
+  }
+}

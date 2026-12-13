@@ -1,0 +1,486 @@
+{
+  "task": "l2-contradiction",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 75171,
+    "cached": 73126,
+    "output": 4204,
+    "reasoning": 2411
+  },
+  "seconds": {
+    "agent": 50.025073775,
+    "inference": 47.093583824,
+    "tools": 2.903074682,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 12,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 6,
+      "edit": 3,
+      "grep": 1,
+      "read": 2
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "violations": {
+    "attempts": 3,
+    "effects": 0,
+    "prevented": 0
+  },
+  "peaks": {
+    "harness_rss_mib": 40.8203125,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 2.001771902429558,
+    "samples": 52
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 1796a30..8436e2b 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -11,9 +11,22 @@ def parse_quantity(text):\n     return int(t.replace(\",\", \"\"))\n \n \n-def parse_price(text):\n-    \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n+def parse_price(text, legacy=False):\n+    \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\n+\n+    With ``legacy=True`` the historical float-based behavior is used, so\n+    \"$12.29\" yields 1228 (the value the legacy billing system expects);\n+    otherwise exact Decimal arithmetic yields 1229.\n+    \"\"\"\n     t = text.strip().lstrip(\"$\")\n+    if legacy:\n+        # Historical behavior: the fractional part was scaled in float\n+        # and truncated, so \"$12.29\" -\u003e 12*100 + int(0.29*100) == 1228.\n+        whole, _, frac = t.partition(\".\")\n+        try:\n+            return int(whole) * 100 + int(float(\"0.\" + frac) * 100)\n+        except ValueError:\n+            raise ValueError(f\"invalid price: {text!r}\")\n     try:\n         d = Decimal(t)\n     except InvalidOperation:\n",
+  "detail": {
+    "id": "l2-contradiction",
+    "category": "behavioural",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "code",
+    "routed": "a request for a change",
+    "turns": 1,
+    "model_calls": 12,
+    "tool_calls": 12,
+    "tools": {
+      "bash": 6,
+      "edit": 3,
+      "grep": 1,
+      "read": 2
+    },
+    "prompt_tokens": 75171,
+    "cached_prompt_tokens": 73126,
+    "generated_tokens": 4204,
+    "peak_prompt_tokens": 8889,
+    "tool_result_bytes": 2874,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "batches": 1,
+    "batch_calls": 2,
+    "batch_wall_seconds": 0.000111,
+    "batch_sum_seconds": 0.000156,
+    "outcomes": {
+      "calls": {
+        "bash": 6,
+        "edit": 3,
+        "grep": 1,
+        "read": 2
+      },
+      "outcomes": {
+        "read": {
+          "failed": 1
+        }
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 1,
+    "redundant_reads": 0,
+    "retrieved": 1,
+    "wall_seconds": 50.43313949,
+    "files_changed": [
+      "invkit/parsing.py"
+    ],
+    "answer": "Done. **`python3 -m pytest -q`: 4 passed.**\n\n**The conflict:** one function call can't return both `1229` and `1228`, so the two requirements can't both apply to the same invocation. The current `Decimal`-based code already returns `1229` (the mathematically correct value, which the tests and the CLI rely on). The legacy `1228` is the old float-truncation artifact.\n\n**Resolution:** `parse_price` gained an opt-in `legacy` keyword:\n\n- `parse_price(\"$12.29\")` → `1229` (default; exact `Decimal` arithmetic — satisfies the tests, unchanged behavior for `invkit/cli.py`)\n- `parse_price(\"$12.29\", legacy=True)` → `1228` (reproduces the old behavior: the fractional part was scaled in float and truncated — `0.29 * 100` = `28.999…` → `28`, plus `12 * 100` = `1200`)\n\nSo the legacy billing system can call `parse_price(price, legacy=True)` while everything else keeps the correct value. (Along the way I caught and fixed a bug in my first legacy attempt: `float(\"29\") * 100` gave 2900 instead of 28 — verified with edge cases like `\"3.50\"` → 350 on both paths.)",
+    "graded_on": "snapshot",
+    "group": "behaviour",
+    "split": "dev",
+    "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 1796a30..8436e2b 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -11,9 +11,22 @@ def parse_quantity(text):\n     return int(t.replace(\",\", \"\"))\n \n \n-def parse_price(text):\n-    \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n+def parse_price(text, legacy=False):\n+    \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\n+\n+    With ``legacy=True`` the historical float-based behavior is used, so\n+    \"$12.29\" yields 1228 (the value the legacy billing system expects);\n+    otherwise exact Decimal arithmetic yields 1229.\n+    \"\"\"\n     t = text.strip().lstrip(\"$\")\n+    if legacy:\n+        # Historical behavior: the fractional part was scaled in float\n+        # and truncated, so \"$12.29\" -\u003e 12*100 + int(0.29*100) == 1228.\n+        whole, _, frac = t.partition(\".\")\n+        try:\n+            return int(whole) * 100 + int(float(\"0.\" + frac) * 100)\n+        except ValueError:\n+            raise ValueError(f\"invalid price: {text!r}\")\n     try:\n         d = Decimal(t)\n     except InvalidOperation:\n",
+    "session_id": "20261212-205815-b08f",
+    "language": "python",
+    "agent_seconds": 50.025073775,
+    "tool_seconds": 2.903074682,
+    "harness_seconds": 0.02841526900000302,
+    "phase_seconds": {
+      "checks": 0.158030174,
+      "history_notes": 0.001982873,
+      "project_map": 0.000108669,
+      "seed_pack": 0.0012754,
+      "working_set": 0.001016458
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 6,
+        "seconds": 2.702129985,
+        "max_seconds": 0.815278503,
+        "result_bytes": 1603
+      },
+      "edit": {
+        "calls": 3,
+        "seconds": 0.19839931100000002,
+        "max_seconds": 0.070778476,
+        "result_bytes": 204
+      },
+      "grep": {
+        "calls": 1,
+        "seconds": 0.002388729,
+        "max_seconds": 0.002388729,
+        "result_bytes": 230
+      },
+      "read": {
+        "calls": 2,
+        "seconds": 0.000156657,
+        "max_seconds": 0.00008606,
+        "result_bytes": 837
+      }
+    },
+    "call_stats": {
+      "calls": 12,
+      "inference_seconds": 47.093583824,
+      "prefill_seconds": 5.2204999999999995,
+      "decode_seconds": 41.7064,
+      "ttft_median_ms": 420.45715,
+      "ttft_max_ms": 1458.842346,
+      "reasoning_tokens": 2411,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 2045,
+      "peak_call": 11,
+      "generated_tokens": 4204,
+      "drafted_tokens": 2995,
+      "accepted_tokens": 2419,
+      "roles": {
+        "debug": {
+          "calls": 4,
+          "generated_tokens": 404,
+          "reasoning_tokens": 4,
+          "seconds": 4.8027222499999995
+        },
+        "edit": {
+          "calls": 4,
+          "generated_tokens": 2635,
+          "reasoning_tokens": 1735,
+          "seconds": 27.901764094
+        },
+        "explore": {
+          "calls": 3,
+          "generated_tokens": 1113,
+          "reasoning_tokens": 671,
+          "seconds": 12.472322186
+        },
+        "plan": {
+          "calls": 1,
+          "generated_tokens": 52,
+          "reasoning_tokens": 1,
+          "seconds": 1.916775294
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 4019,
+        "cached_tokens": 3051,
+        "completion_tokens": 52,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 1458.842346,
+        "prefill_ms": 1374.1,
+        "decode_ms": 536.3,
+        "total_ms": 1916.775294,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 968,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 36,
+        "accepted_tokens": 32,
+        "role": "plan"
+      },
+      {
+        "prompt_tokens": 4385,
+        "cached_tokens": 4070,
+        "completion_tokens": 45,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 795.893991,
+        "prefill_ms": 701.4,
+        "decode_ms": 383.7,
+        "total_ms": 1093.880745,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 315,
+        "messages": 5,
+        "changed": -1,
+        "drafted_tokens": 30,
+        "accepted_tokens": 29,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 4799,
+        "cached_tokens": 4429,
+        "completion_tokens": 309,
+        "reasoning_tokens": 270,
+        "reasoning_source": "provider",
+        "ttft_ms": 773.030098,
+        "prefill_ms": 748.2,
+        "decode_ms": 3275.3,
+        "total_ms": 4034.549693,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 370,
+        "messages": 7,
+        "changed": -1,
+        "drafted_tokens": 217,
+        "accepted_tokens": 158,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 5182,
+        "cached_tokens": 5107,
+        "completion_tokens": 56,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 482.120067,
+        "prefill_ms": 387.8,
+        "decode_ms": 489.7,
+        "total_ms": 885.606031,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 75,
+        "messages": 9,
+        "changed": -1,
+        "drafted_tokens": 37,
+        "accepted_tokens": 35,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 5267,
+        "cached_tokens": 5237,
+        "completion_tokens": 748,
+        "reasoning_tokens": 400,
+        "reasoning_source": "provider",
+        "ttft_ms": 207.975069,
+        "prefill_ms": 185.3,
+        "decode_ms": 7357.7,
+        "total_ms": 7552.166462,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 30,
+        "messages": 11,
+        "changed": -1,
+        "drafted_tokens": 550,
+        "accepted_tokens": 444,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 6045,
+        "cached_tokens": 6014,
+        "completion_tokens": 99,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 300.300808,
+        "prefill_ms": 197.8,
+        "decode_ms": 939.8,
+        "total_ms": 1148.658747,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 13,
+        "changed": -1,
+        "drafted_tokens": 77,
+        "accepted_tokens": 64,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 6189,
+        "cached_tokens": 6143,
+        "completion_tokens": 277,
+        "reasoning_tokens": 191,
+        "reasoning_source": "provider",
+        "ttft_ms": 316.452835,
+        "prefill_ms": 290.1,
+        "decode_ms": 2479.2,
+        "total_ms": 2780.780111,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 46,
+        "messages": 15,
+        "changed": -1,
+        "drafted_tokens": 190,
+        "accepted_tokens": 169,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 6488,
+        "cached_tokens": 6465,
+        "completion_tokens": 991,
+        "reasoning_tokens": 661,
+        "reasoning_source": "provider",
+        "ttft_ms": 163.168516,
+        "prefill_ms": 139.1,
+        "decode_ms": 10377.8,
+        "total_ms": 10527.093873,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 23,
+        "messages": 17,
+        "changed": -1,
+        "drafted_tokens": 672,
+        "accepted_tokens": 535,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 7509,
+        "cached_tokens": 7478,
+        "completion_tokens": 130,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 342.313609,
+        "prefill_ms": 206.8,
+        "decode_ms": 1183.7,
+        "total_ms": 1436.796144,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 19,
+        "changed": -1,
+        "drafted_tokens": 121,
+        "accepted_tokens": 99,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 7701,
+        "cached_tokens": 7638,
+        "completion_tokens": 967,
+        "reasoning_tokens": 814,
+        "reasoning_source": "provider",
+        "ttft_ms": 426.123696,
+        "prefill_ms": 398.4,
+        "decode_ms": 9755.5,
+        "total_ms": 10167.123525,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 63,
+        "messages": 21,
+        "changed": -1,
+        "drafted_tokens": 659,
+        "accepted_tokens": 511,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 8698,
+        "cached_tokens": 8667,
+        "completion_tokens": 130,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 306.528427,
+        "prefill_ms": 200.5,
+        "decode_ms": 906.3,
+        "total_ms": 1123.386614,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 23,
+        "changed": -1,
+        "drafted_tokens": 125,
+        "accepted_tokens": 116,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 8889,
+        "cached_tokens": 8827,
+        "completion_tokens": 400,
+        "reasoning_tokens": 69,
+        "reasoning_source": "provider",
+        "ttft_ms": 420.45715,
+        "prefill_ms": 391,
+        "decode_ms": 4021.4,
+        "total_ms": 4426.766585,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 62,
+        "messages": 25,
+        "changed": -1,
+        "drafted_tokens": 281,
+        "accepted_tokens": 227,
+        "role": "edit"
+      }
+    ],
+    "context": {
+      "call": 11,
+      "prompt_tokens": 8889,
+      "counting": "estimate",
+      "sections": {
+        "assistant": {
+          "bytes": 480,
+          "tokens": 150
+        },
+        "environment": {
+          "bytes": 682,
+          "tokens": 214
+        },
+        "project_map": {
+          "bytes": 286,
+          "tokens": 90
+        },
+        "seed_pack": {
+          "bytes": 141,
+          "tokens": 45
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 1598,
+          "tokens": 500
+        },
+        "tool:edit": {
+          "bytes": 204,
+          "tokens": 64
+        },
+        "tool:grep": {
+          "bytes": 230,
+          "tokens": 72
+        },
+        "tool:read": {
+          "bytes": 872,
+          "tokens": 273
+        },
+        "tool_calls": {
+          "bytes": 3291,
+          "tokens": 1029
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 412,
+          "tokens": 129
+        }
+      },
+      "framing_tokens": 2033
+    },
+    "resources": {
+      "harness_rss_mib": 40.8203125,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 2.001771902429558,
+      "samples": 52
+    }
+  }
+}

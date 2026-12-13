@@ -910,7 +910,9 @@ func TestChatFollowUpStartsFromCompletedTask(t *testing.T) {
 	hn.be.setStatus("t-0009", task.StatusCompleted)
 	hn.run(hn.m.chat.loadTask(hn.m, "t-0009"))
 	hn.run(hn.m.chat.loadDiff(hn.m, "t-0009", false))
-	hn.mustSee("✔ Done", "1 file(s) changed", "/apply")
+	// Completed but not independently verified: issue 4 says it must not
+	// read as verified completion — it is a candidate awaiting review.
+	hn.mustSee("◐ Awaiting review", "1 file(s) changed", "/apply")
 	hn.say("also log each retry")
 	if len(hn.be.created) != 2 || hn.be.created[1].FromTask != "t-0009" {
 		t.Fatalf("created = %+v", hn.be.created)

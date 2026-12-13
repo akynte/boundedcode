@@ -1,6 +1,6 @@
 # Tool capabilities in direct and bounded mode
 
-Status: 2026-10-29. This page compares what the two execution modes give
+Status: 2026-10-29, revised 2026-12-13 (Pi runtime, ADR-0014). This page compares what the two execution modes give
 the agent, and describes what they share and what they keep apart on
 purpose. Measured in the [orchestration benchmark](../benchmarks/orchestration-2026-10.md).
 
@@ -9,9 +9,10 @@ executor:
 - **Direct mode** (`internal/direct`) runs its own agent loop in the
   user's checkout. Every tool call passes the runner's checks, and
   commands run in the command sandbox (`internal/execbox`).
-- **Bounded mode** (`internal/orchestrator`) runs an OpenHands agent
-  (`adapters/openhands`) in a container, on a worktree. The container is
-  the boundary. The task is then verified on the host.
+- **Bounded mode** (`internal/orchestrator`) runs an agent runtime on a
+  worktree: the OpenHands adapter (`adapters/openhands`) in a container, or
+  the Pi worker (`agent/pi`, ADR-0014) in an execbox/bubblewrap sandbox.
+  The sandbox is the boundary. The task is then verified on the host.
 
 Forcing both through one implementation would either weaken bounded
 mode's isolation, by running tools on the host, or remove direct mode's
@@ -23,7 +24,7 @@ the gateway and the accounting.
 
 | | Direct mode | Bounded mode |
 |---|---|---|
-| **Tools** | 27 built-in tools (`internal/direct/tools*.go`), skills, custom commands, sub-agents (`task`), and MCP servers (`mcp__server__tool`, or behind `mcp_search` and `mcp_call`) | OpenHands SDK built-ins: `terminal`, `file_editor`, `task_tracker`, `think`, `finish`. BoundedCode adds none, and there is no MCP |
+| **Tools** | 27 built-in tools (`internal/direct/tools*.go`), skills, custom commands, sub-agents (`task`), and MCP servers (`mcp__server__tool`, or behind `mcp_search` and `mcp_call`) | OpenHands SDK built-ins: `terminal`, `file_editor`, `task_tracker`, `think`, `finish`, or — runtime `pi` — Pi's own tools (`bash`, `read`, `edit`, `write`, `find`, `grep`, `ls`, classified by `capability.PiTools`). BoundedCode adds none, and there is no MCP |
 | **Tool registration and discovery** | `Runner.buildTools`, filtered for sub-agents (`tools:`); `bcode chat tools` lists them | The adapter registers the SDK tools by name (`adapters/openhands/.../main.py`) |
 | **Tool schemas** | JSON Schema on each `Tool`, sent as OpenAI tools; the gateway translates them per provider | The SDK's own schemas; the gateway passes them through unchanged |
 | **Permissions and approval** | Per call, in this order: precheck, the user's deny rules, plan mode, the risky-path hand-off, `pre_tool` hooks, the guard (sensitive categories: credentials, network, installs, instruction files, git hooks, privileges), then the approval mode (`ask`, `edits`, `auto`) | None per call. The container is the boundary: no network by default, capabilities dropped, secret paths masked, the user's UID. Verification refuses protected and secret paths in the diff afterwards. The only human approval is for frontier escalation |
@@ -127,8 +128,12 @@ would change the system prompt the server renders them into.
   the order of their events and results depend on timing. Not measured.
 - **Agent teams.** No evidence that they improve outcomes here. `task`
   runs one sub-agent to completion inside the turn.
-- **Replacing OpenHands in bounded mode.** No measured reason to. Its
-  tools, container and condenser are kept.
+- **Replacing OpenHands in bounded mode.** Done provisionally: the Pi RPC
+  adapter (ADR-0014) is the provisional primary runtime. The Stage 2
+  comparative run measured pi 48% (11/23), direct 43% (10/23) and
+  OpenHands-bounded 30% (7/23 — 9 blocked on the spec gate, 5 timeouts).
+  OpenHands' tools, container and condenser are kept until the replacement
+  is operational, then retired.
 - **One event type for both modes.** The TUI streams direct events and
   polls bounded ones from the ledger, and each carries what its consumer
   needs. The shared vocabulary (tool, effects, outcome code) is what the

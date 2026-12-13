@@ -442,14 +442,14 @@ func (s *session) Send(ctx context.Context, message string) (agent.Result, error
 	defer cancel()
 	if err := s.Interrupt(ictx); err == nil {
 		select {
-		case <-done:
+		case <-done: //nolint:errcheck // the reply is drained; Send returns ctx's error
 			return res, ctx.Err()
 		case <-ictx.Done():
 		}
 	}
 	s.kill()
 	stop()
-	<-done
+	<-done //nolint:errcheck // the interrupted run's reply; Send returns ctx's error
 	return agent.Result{}, ctx.Err()
 }
 

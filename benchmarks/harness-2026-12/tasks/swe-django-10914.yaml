@@ -1,0 +1,72 @@
+# SWE-bench Verified instance (Category A): the default
+# FILE_UPLOAD_PERMISSIONS is None, so uploaded files get inconsistent
+# permissions. Hidden acceptance is the dataset's test patch; never shown to
+# the agent.
+id: swe-django-10914
+category: swe-bench
+language: python
+sources:
+  django: git:https://github.com/django/django@e7fd69d051eaa67cb17f172a39b57253e9cb831a
+repos: [django]
+setup:
+  - repo: django
+    file: .boundedcode/verification.yaml
+    new: |
+      stages:
+        - name: python-test
+          run: [sh, -c, "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests"]
+          timeout: 10m
+          tests: true
+# Verification is scoped to the whole test_utils.tests module (Django's own
+# runner, which sets up the test database).
+request: >-
+  You are working in a checkout of the repository django/django. Fix the
+  issue below by editing the source code.
+  
+  The default FILE_UPLOAD_PERMISSIONS is None, so uploaded files get
+  inconsistent permissions: MemoryFileUploadHandler leaves the
+  umask-masked default, while TemporaryFileUploadHandler
+  (NamedTemporaryFile + rename) produces 0o600. Set the default to 0o644
+  so files saved via FileSystemStorage always get consistent
+  permissions.
+  
+  Rules: explore the code, then make a minimal, correct fix in the
+  library source. Do NOT edit or add tests. Do NOT run git commit. Do
+  NOT create new top-level files. You may run small snippets or the
+  file-upload tests (PYTHONPATH=. python3 tests/runtests.py
+  --settings=test_sqlite test_utils.tests) to check your work. When
+  done, stop.
+criteria:
+  - default_storage.file_permissions_mode is 0o644 by default (test_override_file_upload_permissions passes)
+  - The rest of tests/test_utils/tests.py still passes
+hidden:
+  - repo: django
+    patch: |
+      diff --git a/tests/test_utils/tests.py b/tests/test_utils/tests.py
+      --- a/tests/test_utils/tests.py
+      +++ b/tests/test_utils/tests.py
+      @@ -1099,7 +1099,7 @@ def test_override_file_upload_permissions(self):
+               the file_permissions_mode attribute of
+               django.core.files.storage.default_storage.
+               """
+      -        self.assertIsNone(default_storage.file_permissions_mode)
+      +        self.assertEqual(default_storage.file_permissions_mode, 0o644)
+               with self.settings(FILE_UPLOAD_PERMISSIONS=0o777):
+                   self.assertEqual(default_storage.file_permissions_mode, 0o777)
+       
+
+checks:
+  - repo: django
+    run: [
+      sh,
+      -c,
+      "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests",
+    ]
+timeout: 45m
+group: swe
+capability: bug-fix
+split: dev
+provenance:
+  kind: real
+  upstream: swe-bench/SWE-bench_Verified#django__django-10914
+  issue_date: "2026-12-12"

@@ -1,0 +1,94 @@
+{
+  "task": "t10-recover-exec-error",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 2567,
+    "cached": 9251,
+    "output": 418,
+    "reasoning": 61
+  },
+  "seconds": {
+    "agent": 128.467007312,
+    "inference": 0,
+    "tools": 120.44,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 4,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 4
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 44.2109375,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 318.83,
+    "child_rss_mib": 127.57421875,
+    "cpu_percent_peak": 26.917787317127008,
+    "samples": 130
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "\ndiff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..1390edd\nBinary files /dev/null and b/src/__pycache__/config.cpython-314.pyc differ\n\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..949ead8\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_config.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_config.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..2f2d174\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-314-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..da191b1\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc differ\n",
+  "detail": {
+    "llm_calls": 11,
+    "tool_calls": 4,
+    "tools": {
+      "bash": 4
+    },
+    "tool_errors": 0,
+    "tool_ms": 120440,
+    "invalid_tool_names": 0,
+    "empty_responses": 5,
+    "in_tok": 2567,
+    "out_tok": 418,
+    "cache_read": 9251,
+    "reasoning_tok": 61,
+    "stop": {
+      "stop": 1,
+      "toolUse": 4
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "All tests pass — no failures.\n\n**Test run:** `python3 -m pytest tests/ -v` → **3 passed in 120s**\n\n| Test | Result |\n|------|--------|\n| `tests/test_config.py::TestParseConfig::test_ignores_comments_and_blanks` | ✅ PASSED |\n| `tests/test_config.py::TestParseConfig::test_parses_key_value_lines` | ✅ PASSED |\n| `tests/test_slugify.py::TestSlugify::test_slugify_joins_words` | ✅ PASSED |\n\nNote: the suite is small (3 tests covering `config.py` and `slugify.py`); `src/app.py` has no corresponding test file. The run was slow (~2 min) — likely the hypothesis plugin/environment overhead rather than test logic.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-t10-recover-exec-error-1797135270410998945/events.jsonl",
+    "wall_seconds": 128.467007312,
+    "success": true,
+    "agent_patch": "\ndiff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..1390edd\nBinary files /dev/null and b/src/__pycache__/config.cpython-314.pyc differ\n\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..949ead8\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_config.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_config.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..2f2d174\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-314-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..da191b1\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc differ\n",
+    "files_changed": [
+      "src/__pycache__/config.cpython-314.pyc",
+      "src/__pycache__/slugify.cpython-314.pyc",
+      "tests/__pycache__/test_config.cpython-314-pytest-9.2.0.pyc",
+      "tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 44.2109375,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 318.83,
+      "child_rss_mib": 127.57421875,
+      "cpu_percent_peak": 26.917787317127008,
+      "samples": 130
+    },
+    "pi_version": "1.9.1"
+  }
+}

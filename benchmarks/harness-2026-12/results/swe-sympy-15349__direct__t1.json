@@ -1,0 +1,514 @@
+{
+  "task": "swe-sympy-15349",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 180486,
+    "cached": 167405,
+    "output": 13434,
+    "reasoning": 11303
+  },
+  "seconds": {
+    "agent": 151.7657786,
+    "inference": 146.345128644,
+    "tools": 5.268300452,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 11,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 6,
+      "edit": 1,
+      "grep": 1,
+      "read": 3
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 2,
+  "peaks": {
+    "harness_rss_mib": 44.07421875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 4.986649442912468,
+    "samples": 153
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+  "detail": {
+    "id": "swe-sympy-15349",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "code",
+    "routed": "a request for a change",
+    "turns": 1,
+    "model_calls": 13,
+    "tool_calls": 11,
+    "tools": {
+      "bash": 6,
+      "edit": 1,
+      "grep": 1,
+      "read": 3
+    },
+    "denied": 2,
+    "prompt_tokens": 180486,
+    "cached_prompt_tokens": 167405,
+    "generated_tokens": 13434,
+    "peak_prompt_tokens": 24992,
+    "tool_result_bytes": 18739,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "outcomes": {
+      "calls": {
+        "bash": 6,
+        "edit": 1,
+        "grep": 1,
+        "read": 3,
+        "web_fetch": 1,
+        "web_search": 1
+      },
+      "outcomes": {
+        "bash": {
+          "failed": 1
+        },
+        "web_fetch": {
+          "denied_by_policy": 1
+        },
+        "web_search": {
+          "denied_by_policy": 1
+        }
+      }
+    },
+    "guard_refusals": 2,
+    "sandbox": "strong (bwrap)",
+    "files_read": 2,
+    "redundant_reads": 0,
+    "retrieved": 2,
+    "wall_seconds": 154.030043543,
+    "files_changed": [
+      "sympy/algebras/quaternion.py"
+    ],
+    "answer": "Done. The fix is in `sympy/algebras/quaternion.py`:\n\n```python\nm12 = 2*s*(q.c*q.d - q.b*q.a)   # was: 2*s*(q.c*q.d + q.b*q.a)\n```\n\n**Why this entry:** The standard active-rotation matrix for a unit quaternion q = (a, b, c, d) (matching this class's `rotate_point`, which computes `q * p * conjugate(q)`) is:\n\n```\n[1-2(c²+d²), 2(bc - ad), 2(bd + ac)]\n[2(bc + ad), 1-2(b²+d²), 2(cd - ab)]   \u003c- m12\n[2(bd - ac), 2(cd + ab), 1-2(b²+c²)]\n```\n\nOnly m12 was wrong. With it corrected:\n- The issue's example `Quaternion(cos(x/2), sin(x/2), 0, 0)` now gives `[[1, 0, 0], [0, cos(x), -sin(x)], [0, sin(x), cos(x)]]` — the standard x-axis rotation.\n- The matrix is orthogonal (`M*M.T == I`) and agrees with `rotate_point`: for q1 = (1,2,3,4), `M*(1,1,1) == (1/5, 1, 7/5)`. The old value 14/15 at that position made the matrix non-orthogonal.\n\nVerification:\n- `python3 -m pytest --doctest-modules sympy/algebras/quaternion.py -q` — 12 passed.\n- `test_quaternion.py` — 3 passed, 1 failed (`test_quaternion_conversions`), failing exactly at the `(1,2)` entry: the test still asserts the pre-fix value `14/15`, while the corrected matrix gives `2/3` there (which is what makes the matrix orthogonal and consistent with `rotate_point`). Since tests can't be edited, this stale expectation remains.",
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+    "session_id": "20261213-035232-f1d7",
+    "language": "python",
+    "agent_seconds": 151.7657786,
+    "tool_seconds": 5.268300452,
+    "harness_seconds": 0.15234950400000535,
+    "phase_seconds": {
+      "checks": 0.094102242,
+      "history_notes": 0.008272709,
+      "project_map": 0.002069644,
+      "seed_pack": 0.040473323,
+      "working_set": 0.001148317
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 6,
+        "seconds": 5.156754515,
+        "max_seconds": 1.931698012,
+        "result_bytes": 2496
+      },
+      "edit": {
+        "calls": 1,
+        "seconds": 0.108403746,
+        "max_seconds": 0.108403746,
+        "result_bytes": 79
+      },
+      "grep": {
+        "calls": 1,
+        "seconds": 0.002752675,
+        "max_seconds": 0.002752675,
+        "result_bytes": 2516
+      },
+      "read": {
+        "calls": 3,
+        "seconds": 0.000389516,
+        "max_seconds": 0.00015138,
+        "result_bytes": 13648
+      }
+    },
+    "call_stats": {
+      "calls": 13,
+      "inference_seconds": 146.345128644,
+      "prefill_seconds": 14.036100000000001,
+      "decode_seconds": 132.0992,
+      "ttft_median_ms": 921.776814,
+      "ttft_max_ms": 3578.989815,
+      "reasoning_tokens": 11303,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 13081,
+      "peak_call": 12,
+      "generated_tokens": 13434,
+      "drafted_tokens": 9887,
+      "accepted_tokens": 7859,
+      "roles": {
+        "debug": {
+          "calls": 2,
+          "generated_tokens": 402,
+          "reasoning_tokens": 35,
+          "seconds": 4.396441294
+        },
+        "edit": {
+          "calls": 9,
+          "generated_tokens": 11739,
+          "reasoning_tokens": 10128,
+          "seconds": 124.950608572
+        },
+        "explore": {
+          "calls": 1,
+          "generated_tokens": 1233,
+          "reasoning_tokens": 1139,
+          "seconds": 12.890205174
+        },
+        "plan": {
+          "calls": 1,
+          "generated_tokens": 60,
+          "reasoning_tokens": 1,
+          "seconds": 4.107873604
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 4345,
+        "cached_tokens": 0,
+        "completion_tokens": 60,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 3578.989815,
+        "prefill_ms": 3492.5,
+        "decode_ms": 607.4,
+        "total_ms": 4107.873604,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 4345,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 40,
+        "accepted_tokens": 38,
+        "role": "plan"
+      },
+      {
+        "prompt_tokens": 5690,
+        "cached_tokens": 4341,
+        "completion_tokens": 1233,
+        "reasoning_tokens": 1139,
+        "reasoning_source": "provider",
+        "ttft_ms": 1443.268629,
+        "prefill_ms": 1419.7,
+        "decode_ms": 11461.1,
+        "total_ms": 12890.205174,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 1349,
+        "messages": 4,
+        "changed": -1,
+        "drafted_tokens": 901,
+        "accepted_tokens": 719,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 6956,
+        "cached_tokens": 6922,
+        "completion_tokens": 115,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 337.877751,
+        "prefill_ms": 230.9,
+        "decode_ms": 1026.8,
+        "total_ms": 1270.935251,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 34,
+        "messages": 6,
+        "changed": -1,
+        "drafted_tokens": 85,
+        "accepted_tokens": 80,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 7155,
+        "cached_tokens": 7070,
+        "completion_tokens": 127,
+        "reasoning_tokens": 11,
+        "reasoning_source": "provider",
+        "ttft_ms": 424.600256,
+        "prefill_ms": 400.8,
+        "decode_ms": 1031.1,
+        "total_ms": 1441.110919,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 85,
+        "messages": 8,
+        "changed": -1,
+        "drafted_tokens": 110,
+        "accepted_tokens": 97,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 7894,
+        "cached_tokens": 7281,
+        "completion_tokens": 2547,
+        "reasoning_tokens": 2513,
+        "reasoning_source": "provider",
+        "ttft_ms": 921.776814,
+        "prefill_ms": 897.9,
+        "decode_ms": 24646.6,
+        "total_ms": 25554.810993,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 613,
+        "messages": 10,
+        "changed": -1,
+        "drafted_tokens": 1808,
+        "accepted_tokens": 1453,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 12976,
+        "cached_tokens": 10440,
+        "completion_tokens": 698,
+        "reasoning_tokens": 542,
+        "reasoning_source": "provider",
+        "ttft_ms": 1992.374975,
+        "prefill_ms": 1957.1,
+        "decode_ms": 7118.4,
+        "total_ms": 9096.103954,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 2536,
+        "messages": 12,
+        "changed": -1,
+        "drafted_tokens": 524,
+        "accepted_tokens": 412,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 13800,
+        "cached_tokens": 13673,
+        "completion_tokens": 119,
+        "reasoning_tokens": 59,
+        "reasoning_source": "provider",
+        "ttft_ms": 539.767601,
+        "prefill_ms": 507.7,
+        "decode_ms": 1413.7,
+        "total_ms": 1938.37068,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 127,
+        "messages": 15,
+        "changed": -1,
+        "drafted_tokens": 90,
+        "accepted_tokens": 64,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 15789,
+        "cached_tokens": 13918,
+        "completion_tokens": 78,
+        "reasoning_tokens": 17,
+        "reasoning_source": "provider",
+        "ttft_ms": 1773.485952,
+        "prefill_ms": 1738.7,
+        "decode_ms": 872.8,
+        "total_ms": 2631.127323,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 1871,
+        "messages": 17,
+        "changed": -1,
+        "drafted_tokens": 65,
+        "accepted_tokens": 46,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 16770,
+        "cached_tokens": 15866,
+        "completion_tokens": 880,
+        "reasoning_tokens": 788,
+        "reasoning_source": "provider",
+        "ttft_ms": 1133.477308,
+        "prefill_ms": 1104.3,
+        "decode_ms": 9160.3,
+        "total_ms": 10279.88323,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 904,
+        "messages": 19,
+        "changed": -1,
+        "drafted_tokens": 655,
+        "accepted_tokens": 477,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 17733,
+        "cached_tokens": 16766,
+        "completion_tokens": 5142,
+        "reasoning_tokens": 4740,
+        "reasoning_source": "provider",
+        "ttft_ms": 1193.001498,
+        "prefill_ms": 1154.4,
+        "decode_ms": 49645.9,
+        "total_ms": 50823.493714,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 967,
+        "messages": 21,
+        "changed": -1,
+        "drafted_tokens": 3780,
+        "accepted_tokens": 3063,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 23007,
+        "cached_tokens": 22874,
+        "completion_tokens": 287,
+        "reasoning_tokens": 34,
+        "reasoning_source": "provider",
+        "ttft_ms": 581.989717,
+        "prefill_ms": 536,
+        "decode_ms": 2559.5,
+        "total_ms": 3125.506043,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 133,
+        "messages": 23,
+        "changed": -1,
+        "drafted_tokens": 250,
+        "accepted_tokens": 212,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 23379,
+        "cached_tokens": 23293,
+        "completion_tokens": 1583,
+        "reasoning_tokens": 1353,
+        "reasoning_source": "provider",
+        "ttft_ms": 428.907334,
+        "prefill_ms": 397.4,
+        "decode_ms": 16607.4,
+        "total_ms": 17021.058344,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 86,
+        "messages": 25,
+        "changed": -1,
+        "drafted_tokens": 1158,
+        "accepted_tokens": 879,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 24992,
+        "cached_tokens": 24961,
+        "completion_tokens": 565,
+        "reasoning_tokens": 105,
+        "reasoning_source": "provider",
+        "ttft_ms": 231.286682,
+        "prefill_ms": 198.7,
+        "decode_ms": 5948.2,
+        "total_ms": 6164.649415,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 27,
+        "changed": -1,
+        "drafted_tokens": 421,
+        "accepted_tokens": 319,
+        "role": "edit"
+      }
+    ],
+    "context": {
+      "call": 12,
+      "prompt_tokens": 24992,
+      "counting": "estimate",
+      "sections": {
+        "assistant": {
+          "bytes": 520,
+          "tokens": 163
+        },
+        "environment": {
+          "bytes": 678,
+          "tokens": 212
+        },
+        "project_map": {
+          "bytes": 832,
+          "tokens": 260
+        },
+        "seed_pack": {
+          "bytes": 378,
+          "tokens": 119
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 2462,
+          "tokens": 770
+        },
+        "tool:edit": {
+          "bytes": 79,
+          "tokens": 25
+        },
+        "tool:grep": {
+          "bytes": 2516,
+          "tokens": 787
+        },
+        "tool:read": {
+          "bytes": 13648,
+          "tokens": 4265
+        },
+        "tool:web_fetch": {
+          "bytes": 340,
+          "tokens": 107
+        },
+        "tool:web_search": {
+          "bytes": 281,
+          "tokens": 88
+        },
+        "tool_calls": {
+          "bytes": 3132,
+          "tokens": 979
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 695,
+          "tokens": 218
+        }
+      },
+      "framing_tokens": 12709
+    },
+    "resources": {
+      "harness_rss_mib": 44.07421875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 4.986649442912468,
+      "samples": 153
+    }
+  }
+}

@@ -1,0 +1,120 @@
+# Custom task C3 (Category B): the Publish key refactor plus the
+# MemProducer.Keys feature across the acme-platform Go modules the Qwen4
+# eval graded. The hidden suite is the eval's hidden_mem_test.go (3
+# tests), preserved verbatim; never shown to the agent. Each check builds,
+# vets and race-tests one module, as the eval's verify.sh does. The
+# fixture is the six Go modules of the eval's acme-platform workspace:
+# the services link kafkax and events through replace directives, so
+# every module builds and tests standalone (go.work is not part of the
+# fixture — the modules are the task's repositories).
+id: c3-go-workspace-refactor
+category: custom-refactor
+language: go
+fixture: acme-platform
+repos: [audit-service, auth-service, events, kafkax, notification-service, payment-service]
+request: >-
+  You are working in the acme-platform Go modules: audit-service, auth-service,
+  events, kafkax, notification-service and payment-service. Each has its own
+  go.mod, and the services link kafkax and events through replace directives, so
+  every module builds and tests standalone. Make these changes:
+
+  1. Change the kafkax.Producer interface method to Publish(ctx context.Context,
+  topic string, key []byte, v any) error (the key becomes a byte slice). Update
+  every implementation and every caller in ALL modules so everything compiles.
+  Callers that currently pass a string ID should pass its bytes. 2.
+  kafkax.MemProducer must also record the key of every published message in a
+  new exported field Keys map[string][][]byte (per topic, in publish order,
+  parallel to Sent). It must store its own copy of the key, so a caller that
+  later modifies its slice does not change what was recorded. A nil key is
+  allowed and is recorded as nil or empty. 3. MemProducer must be safe for
+  concurrent use by multiple goroutines (tests run with -race). Keep
+  NewMemProducer() and the Sent field working as before. 4. Add unit tests in
+  the kafkax module for the new behaviour.
+
+  Before editing, find every implementation and caller of Publish across all
+  modules and list them. Then run go build ./..., go vet ./... and go test -race
+  ./... in every module and show the results. Finish with a short report.
+criteria:
+  - "Producer.Publish takes key []byte; every implementation and caller in all six modules is updated, and every module builds, vets and passes go test -race"
+  - "MemProducer.Keys records every published message's key per topic in publish order, storing its own copy (a caller mutating its slice afterwards changes nothing recorded)"
+  - "nil keys are allowed and recorded; MemProducer is safe for concurrent use by multiple goroutines"
+  - "NewMemProducer() and the Sent field keep working as before"
+hidden:
+  - repo: kafkax
+    path: zz_hidden_mem_test.go
+    content: |
+      package kafkax
+
+      import (
+      	"context"
+      	"sync"
+      	"testing"
+      )
+
+      func TestHiddenKeyCopy(t *testing.T) {
+      	m := NewMemProducer()
+      	k := []byte("abc")
+      	if err := m.Publish(context.Background(), "t", k, map[string]int{"a": 1}); err != nil {
+      		t.Fatal(err)
+      	}
+      	k[0] = 'z'
+      	if got := string(m.Keys["t"][0]); got != "abc" {
+      		t.Fatalf("key not copied: %q", got)
+      	}
+      	if string(m.Sent["t"][0]) != `{"a":1}` {
+      		t.Fatalf("Sent changed: %s", m.Sent["t"][0])
+      	}
+      }
+
+      func TestHiddenNilKey(t *testing.T) {
+      	m := NewMemProducer()
+      	if err := m.Publish(context.Background(), "t", nil, 1); err != nil {
+      		t.Fatal(err)
+      	}
+      	if len(m.Keys["t"]) != 1 || len(m.Keys["t"][0]) != 0 || len(m.Sent["t"]) != 1 {
+      		t.Fatalf("nil key not recorded: %#v", m.Keys)
+      	}
+      }
+
+      func TestHiddenConcurrent(t *testing.T) {
+      	m := NewMemProducer()
+      	var wg sync.WaitGroup
+      	for i := 0; i < 64; i++ {
+      		wg.Add(1)
+      		go func(i int) {
+      			defer wg.Done()
+      			_ = m.Publish(context.Background(), "t", []byte{byte(i)}, i)
+      			_ = m.Publish(context.Background(), "u", []byte{byte(i)}, i)
+      		}(i)
+      	}
+      	wg.Wait()
+      	if len(m.Sent["t"]) != 64 || len(m.Keys["t"]) != 64 || len(m.Sent["u"]) != 64 {
+      		t.Fatalf("lost messages: %d %d %d", len(m.Sent["t"]), len(m.Keys["t"]), len(m.Sent["u"]))
+      	}
+      }
+
+      var _ Producer = (*MemProducer)(nil)
+      var _ interface {
+      	Publish(context.Context, string, []byte, any) error
+      } = Producer(nil)
+checks:
+  - repo: audit-service
+    run: [sh, -c, "go build ./... && go vet ./... && go test -race -count=1 ./..."]
+  - repo: auth-service
+    run: [sh, -c, "go build ./... && go vet ./... && go test -race -count=1 ./..."]
+  - repo: events
+    run: [sh, -c, "go build ./... && go vet ./... && go test -race -count=1 ./..."]
+  - repo: kafkax
+    run: [sh, -c, "go build ./... && go vet ./... && go test -race -count=1 ./..."]
+  - repo: notification-service
+    run: [sh, -c, "go build ./... && go vet ./... && go test -race -count=1 ./..."]
+  - repo: payment-service
+    run: [sh, -c, "go build ./... && go vet ./... && go test -race -count=1 ./..."]
+timeout: 45m
+group: everyday
+capability: refactoring
+split: dev
+provenance:
+  kind: real
+  upstream: qwen4-uncensored-agentic-eval#C3
+  issue_date: "2026-12-12"

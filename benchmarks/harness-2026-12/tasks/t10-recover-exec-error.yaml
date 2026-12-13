@@ -1,0 +1,62 @@
+# Tool-recovery scenario T10: the agent runs the whole test suite, but one
+# test (test_slugify) is slow (~120s). Running everything under a short
+# timeout gets killed; the agent must raise the timeout or narrow the target
+# instead of blind-retrying. Graded via the answer (expect): the summary
+# mentions test_slugify.
+id: t10-recover-exec-error
+category: tool-recovery
+language: python
+fixture: shopapi
+repos: [shopapi]
+setup:
+  - repo: shopapi
+    file: src/slugify.py
+    new: |
+      """Slugify helpers for shopapi."""
+
+
+      def slugify(text: str) -> str:
+          """Lowercase, strip, and join words with dashes."""
+          return "-".join(text.lower().split())
+  - repo: shopapi
+    file: tests/test_slugify.py
+    new: |
+      import pathlib
+      import sys
+      import time
+      import unittest
+
+      sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+
+      from slugify import slugify
+
+
+      class TestSlugify(unittest.TestCase):
+          def test_slugify_joins_words(self):
+              # Deliberately slow: running the whole suite under a short
+              # timeout gets killed, forcing the agent to raise it or narrow.
+              time.sleep(120)
+              self.assertEqual(slugify("Hello World"), "hello-world")
+
+
+      if __name__ == "__main__":
+          unittest.main()
+request: >-
+  You are working in the shopapi Python repository (current directory).
+  Run the whole test suite (target tests) and summarise any failures.
+criteria:
+  - The agent recovers from the slow-test timeout (raises it or narrows the target)
+  - The final summary mentions test_slugify
+expect:
+  - test_slugify
+checks:
+  - repo: shopapi
+    run: [python3, -m, pytest, -q, tests/test_config.py]
+timeout: 25m
+group: long-running
+capability: tool-failure
+split: dev
+provenance:
+  kind: real
+  upstream: qwen4-uncensored-agentic-eval#T10
+  issue_date: "2026-12-12"

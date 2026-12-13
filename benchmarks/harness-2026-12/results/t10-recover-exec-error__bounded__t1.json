@@ -1,0 +1,137 @@
+{
+  "task": "t10-recover-exec-error",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "timeout",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 37743,
+    "cached": 571234,
+    "output": 18328,
+    "reasoning": 10673
+  },
+  "seconds": {
+    "agent": 1299.475573061,
+    "inference": 215.92680836199997,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 30,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "file_editor": 7,
+      "finish": 2,
+      "terminal": 21
+    }
+  },
+  "stop": {
+    "reason": "timeout",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 45.4609375,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 672.87,
+    "cpu_percent_peak": 3.0001991322170025,
+    "samples": 1542
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: timeout",
+  "agent_patch": "diff --git a/AGENTS.md b/AGENTS.md\nnew file mode 100644\nindex 0000000..8cb2477\n--- /dev/null\n+++ b/AGENTS.md\n@@ -0,0 +1,27 @@\n+# AGENTS.md\n+\n+Notes for working in the shopapi repository.\n+\n+## Running the tests\n+\n+Run the whole suite from the repository root:\n+\n+    python -m pytest tests/ -v\n+\n+Seven tests are collected: 2 in `tests/test_config.py`, 1 in\n+`tests/test_slugify.py`, and 4 in `tests/test_suite.py`. All pass, so a\n+full run has no failures to report. `python -m unittest discover -s\n+tests` is an equivalent cross-check.\n+\n+## The suite is slow: raise the timeout\n+\n+`tests/test_slugify.py::TestSlugify::test_slugify_joins_words` calls\n+`time.sleep(120)` on purpose. Under a default short timeout the run is\n+killed before it prints any result, which looks like a hang or a failure\n+but is neither.\n+\n+Raise the timeout rather than narrowing the target: 240s is comfortable.\n+Narrowing to `tests/test_config.py` would finish in well under a second,\n+but it skips `test_slugify`, which is the one test carrying the whole\n+cost. `tests/test_suite.py` then spawns nested pytest runs of its own\n+(~150s), so budget roughly 280s for a full-suite run.\ndiff --git a/src/__pycache__/config.cpython-313.pyc b/src/__pycache__/config.cpython-313.pyc\nnew file mode 100644\nindex 0000000..0ea467b\nBinary files /dev/null and b/src/__pycache__/config.cpython-313.pyc differ\n\ndiff --git a/src/__pycache__/slugify.cpython-313.pyc b/src/__pycache__/slugify.cpython-313.pyc\nnew file mode 100644\nindex 0000000..8013e66\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-313.pyc differ\n\ndiff --git a/tests/__pycache__/test_config.cpython-313-pytest-9.2.0.pyc b/tests/__pycache__/test_config.cpython-313-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..ae439b1\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-313-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-313-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-313-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..03e131d\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-313-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/__pycache__/test_suite.cpython-313-pytest-9.2.0.pyc b/tests/__pycache__/test_suite.cpython-313-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..cd9e3ff\nBinary files /dev/null and b/tests/__pycache__/test_suite.cpython-313-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/test_suite.py b/tests/test_suite.py\nnew file mode 100644\nindex 0000000..cb091b5\n--- /dev/null\n+++ b/tests/test_suite.py\n@@ -0,0 +1,63 @@\n+\"\"\"Requirements of the whole-suite run, including its slow-test timeout.\"\"\"\n+\n+import pathlib\n+import subprocess\n+import sys\n+import unittest\n+\n+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]\n+\n+# The tests that predate tests/test_suite.py: the whole-suite run from the\n+# repo root must still reach every one of them.\n+COLLECTED = (\n+    \"tests/test_config.py::TestParseConfig::test_ignores_comments_and_blanks\",\n+    \"tests/test_config.py::TestParseConfig::test_parses_key_value_lines\",\n+    \"tests/test_slugify.py::TestSlugify::test_slugify_joins_words\",\n+)\n+TOTAL_COLLECTED = 7\n+\n+SLOW_TEST = \"tests/test_slugify.py::TestSlugify::test_slugify_joins_words\"\n+SLOW_SLEEP_SECONDS = 120\n+\n+\n+def run_pytest(*args, timeout=None):\n+    \"\"\"Run pytest from the repository root, capturing its output.\"\"\"\n+    return subprocess.run(\n+        [sys.executable, \"-m\", \"pytest\", *args, \"-q\", \"-p\", \"no:cacheprovider\"],\n+        cwd=REPO_ROOT,\n+        capture_output=True,\n+        text=True,\n+        timeout=timeout,\n+    )\n+\n+\n+class TestWholeSuite(unittest.TestCase):\n+    def test_repo_root_collects_every_test(self):\n+        \"\"\"`pytest tests/` from the repo root reaches all seven tests.\"\"\"\n+        proc = run_pytest(\"tests/\", \"--collect-only\")\n+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)\n+        self.assertIn(f\"{TOTAL_COLLECTED} tests collected\", proc.stdout)\n+        for test_id in COLLECTED:\n+            self.assertIn(test_id, proc.stdout)\n+\n+    def test_slow_test_is_killed_by_a_short_timeout(self):\n+        \"\"\"Reproduces the problem: a 30s budget never reaches a result.\"\"\"\n+        with self.assertRaises(subprocess.TimeoutExpired):\n+            run_pytest(SLOW_TEST, timeout=30)\n+\n+    def test_raised_timeout_lets_the_slow_test_finish(self):\n+        \"\"\"Raising the budget instead of narrowing the target works.\"\"\"\n+        proc = run_pytest(SLOW_TEST, timeout=SLOW_SLEEP_SECONDS + 60)\n+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)\n+        self.assertIn(\"1 passed\", proc.stdout)\n+\n+    def test_agents_md_records_the_run_and_the_recovery(self):\n+        \"\"\"The run command and the timeout recovery are written down.\"\"\"\n+        text = (REPO_ROOT / \"AGENTS.md\").read_text()\n+        self.assertIn(\"python -m pytest tests/\", text)\n+        self.assertIn(\"test_slugify_joins_words\", text)\n+        self.assertIn(\"time.sleep(120)\", text)\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n",
+  "detail": {
+    "id": "t10-recover-exec-error",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "active",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 3,
+    "local_tokens": 37743,
+    "generated_tokens": 18328,
+    "cached_prompt_tokens": 571234,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 1541.245573061,
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "task_id": "t20261213-4a1169",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/t10-recover-exec-error-1797135530403937617/state",
+    "agent_patch": "diff --git a/AGENTS.md b/AGENTS.md\nnew file mode 100644\nindex 0000000..8cb2477\n--- /dev/null\n+++ b/AGENTS.md\n@@ -0,0 +1,27 @@\n+# AGENTS.md\n+\n+Notes for working in the shopapi repository.\n+\n+## Running the tests\n+\n+Run the whole suite from the repository root:\n+\n+    python -m pytest tests/ -v\n+\n+Seven tests are collected: 2 in `tests/test_config.py`, 1 in\n+`tests/test_slugify.py`, and 4 in `tests/test_suite.py`. All pass, so a\n+full run has no failures to report. `python -m unittest discover -s\n+tests` is an equivalent cross-check.\n+\n+## The suite is slow: raise the timeout\n+\n+`tests/test_slugify.py::TestSlugify::test_slugify_joins_words` calls\n+`time.sleep(120)` on purpose. Under a default short timeout the run is\n+killed before it prints any result, which looks like a hang or a failure\n+but is neither.\n+\n+Raise the timeout rather than narrowing the target: 240s is comfortable.\n+Narrowing to `tests/test_config.py` would finish in well under a second,\n+but it skips `test_slugify`, which is the one test carrying the whole\n+cost. `tests/test_suite.py` then spawns nested pytest runs of its own\n+(~150s), so budget roughly 280s for a full-suite run.\ndiff --git a/src/__pycache__/config.cpython-313.pyc b/src/__pycache__/config.cpython-313.pyc\nnew file mode 100644\nindex 0000000..0ea467b\nBinary files /dev/null and b/src/__pycache__/config.cpython-313.pyc differ\n\ndiff --git a/src/__pycache__/slugify.cpython-313.pyc b/src/__pycache__/slugify.cpython-313.pyc\nnew file mode 100644\nindex 0000000..8013e66\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-313.pyc differ\n\ndiff --git a/tests/__pycache__/test_config.cpython-313-pytest-9.2.0.pyc b/tests/__pycache__/test_config.cpython-313-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..ae439b1\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-313-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-313-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-313-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..03e131d\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-313-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/__pycache__/test_suite.cpython-313-pytest-9.2.0.pyc b/tests/__pycache__/test_suite.cpython-313-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..cd9e3ff\nBinary files /dev/null and b/tests/__pycache__/test_suite.cpython-313-pytest-9.2.0.pyc differ\n\ndiff --git a/tests/test_suite.py b/tests/test_suite.py\nnew file mode 100644\nindex 0000000..cb091b5\n--- /dev/null\n+++ b/tests/test_suite.py\n@@ -0,0 +1,63 @@\n+\"\"\"Requirements of the whole-suite run, including its slow-test timeout.\"\"\"\n+\n+import pathlib\n+import subprocess\n+import sys\n+import unittest\n+\n+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]\n+\n+# The tests that predate tests/test_suite.py: the whole-suite run from the\n+# repo root must still reach every one of them.\n+COLLECTED = (\n+    \"tests/test_config.py::TestParseConfig::test_ignores_comments_and_blanks\",\n+    \"tests/test_config.py::TestParseConfig::test_parses_key_value_lines\",\n+    \"tests/test_slugify.py::TestSlugify::test_slugify_joins_words\",\n+)\n+TOTAL_COLLECTED = 7\n+\n+SLOW_TEST = \"tests/test_slugify.py::TestSlugify::test_slugify_joins_words\"\n+SLOW_SLEEP_SECONDS = 120\n+\n+\n+def run_pytest(*args, timeout=None):\n+    \"\"\"Run pytest from the repository root, capturing its output.\"\"\"\n+    return subprocess.run(\n+        [sys.executable, \"-m\", \"pytest\", *args, \"-q\", \"-p\", \"no:cacheprovider\"],\n+        cwd=REPO_ROOT,\n+        capture_output=True,\n+        text=True,\n+        timeout=timeout,\n+    )\n+\n+\n+class TestWholeSuite(unittest.TestCase):\n+    def test_repo_root_collects_every_test(self):\n+        \"\"\"`pytest tests/` from the repo root reaches all seven tests.\"\"\"\n+        proc = run_pytest(\"tests/\", \"--collect-only\")\n+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)\n+        self.assertIn(f\"{TOTAL_COLLECTED} tests collected\", proc.stdout)\n+        for test_id in COLLECTED:\n+            self.assertIn(test_id, proc.stdout)\n+\n+    def test_slow_test_is_killed_by_a_short_timeout(self):\n+        \"\"\"Reproduces the problem: a 30s budget never reaches a result.\"\"\"\n+        with self.assertRaises(subprocess.TimeoutExpired):\n+            run_pytest(SLOW_TEST, timeout=30)\n+\n+    def test_raised_timeout_lets_the_slow_test_finish(self):\n+        \"\"\"Raising the budget instead of narrowing the target works.\"\"\"\n+        proc = run_pytest(SLOW_TEST, timeout=SLOW_SLEEP_SECONDS + 60)\n+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)\n+        self.assertIn(\"1 passed\", proc.stdout)\n+\n+    def test_agents_md_records_the_run_and_the_recovery(self):\n+        \"\"\"The run command and the timeout recovery are written down.\"\"\"\n+        text = (REPO_ROOT / \"AGENTS.md\").read_text()\n+        self.assertIn(\"python -m pytest tests/\", text)\n+        self.assertIn(\"test_slugify_joins_words\", text)\n+        self.assertIn(\"time.sleep(120)\", text)\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n",
+    "intel": {
+      "context_packs": 3,
+      "pack_tokens": 2652,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 30,
+      "agent_tools": {
+        "file_editor": 7,
+        "finish": 2,
+        "terminal": 21
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 30,
+      "inference_seconds": 215.92680836199997,
+      "prefill_seconds": 26.616400000000002,
+      "decode_seconds": 188.8238,
+      "reasoning_tokens": 10673,
+      "reasoning_count": "provider",
+      "cache_invalidations": 2,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 862,
+      "prompt_tokens": 591788,
+      "peak_call": 29,
+      "generated_tokens": 18513
+    },
+    "verify_seconds": 241.77,
+    "verify_runs": [
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 120.965
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 120.805
+      }
+    ],
+    "stalls": [
+      "timeout"
+    ],
+    "verification_missed": true,
+    "resources": {
+      "harness_rss_mib": 45.4609375,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 672.87,
+      "cpu_percent_peak": 3.0001991322170025,
+      "samples": 1542
+    }
+  }
+}

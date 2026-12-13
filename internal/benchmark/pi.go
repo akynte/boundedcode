@@ -193,7 +193,7 @@ func (p *PiRunner) RunOne(ctx context.Context, model string, spec TaskSpec) (res
 		argv = append(argv, "--thinking", p.Options.Thinking)
 	}
 	argv = append(argv, spec.Request)
-	cmd := exec.Command(p.Options.Binary, argv...)
+	cmd := exec.CommandContext(tctx, p.Options.Binary, argv...)
 	cmd.Dir = root
 	cmd.Env = p.env()
 	ef, err := os.Create(eventsPath)

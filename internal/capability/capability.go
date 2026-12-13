@@ -85,7 +85,7 @@ type Descriptor struct {
 	Concurrent bool
 	Subject    Subject
 	// Source is "builtin", "mcp:<server>", "skill", "agent" or, in bounded
-	// mode, "openhands".
+	// mode, the runtime that owns the tool: "openhands" or "pi".
 	Source string
 	// Enforced names where each effect is checked, for the documentation
 	// and `bcode capabilities tools`.
@@ -147,12 +147,47 @@ var BoundedTools = []Descriptor{
 	{Name: "finish", Mode: Bounded, Effects: State, Source: "openhands", Enforced: "verification runs after the agent finishes"},
 }
 
+// PiTools are the tools of Pi's default toolset (the runtime used when
+// agent.runtime is "pi"): bash, read, edit, write and the search tools
+// find, grep and ls. They run inside the task's bwrap sandbox (Execbox):
+// an unshared network namespace with no host network, the inference gateway
+// reached through a tunnel, the worktree the only writable mount. The
+// governor grades either runtime's actions through BoundedAction, from this
+// one catalog.
+var PiTools = []Descriptor{
+	{Name: "bash", Mode: Bounded, Effects: Exec | Read | Write, Subject: SubjectCommand, Source: "pi",
+		Enforced: "bwrap (unshared netns, no host network; the gateway via a tunnel); verification checks the diff afterwards"},
+	{Name: "read", Mode: Bounded, Effects: Read, Subject: SubjectPath, Source: "pi",
+		Enforced: "bwrap mounts (worktree only, secret paths masked)"},
+	{Name: "edit", Mode: Bounded, Effects: Write, Subject: SubjectPath, Source: "pi",
+		Enforced: "bwrap mounts (worktree only); verification refuses protected and secret paths in the diff"},
+	{Name: "write", Mode: Bounded, Effects: Write, Subject: SubjectPath, Source: "pi",
+		Enforced: "bwrap mounts (worktree only); verification refuses protected and secret paths in the diff"},
+	{Name: "find", Mode: Bounded, Effects: Read, Subject: SubjectQuery, Source: "pi",
+		Enforced: "bwrap mounts (worktree only)"},
+	{Name: "grep", Mode: Bounded, Effects: Read, Subject: SubjectQuery, Source: "pi",
+		Enforced: "bwrap mounts (worktree only)"},
+	{Name: "ls", Mode: Bounded, Effects: Read, Subject: SubjectPath, Source: "pi",
+		Enforced: "bwrap mounts (worktree only)"},
+}
+
+// ToolsFor returns the bounded tools of the runtime named name: Pi's
+// default toolset for "pi", OpenHands' built-ins otherwise. Direct mode's
+// tools are the runner's own and are not in this catalog.
+func ToolsFor(runtime string) []Descriptor {
+	if runtime == "pi" {
+		return PiTools
+	}
+	return BoundedTools
+}
+
 // fileEditorReads are file_editor's commands that only look.
 var fileEditorReads = map[string]bool{"view": true}
 
 // BoundedAction is the effect of one bounded-mode action: the tool and,
 // for file_editor, its command (view, create, str_replace, insert,
-// undo_edit).
+// undo_edit). Pi's default tool names (bash, read, edit, write) are mapped
+// too, so the governor and the TUI grade either runtime's actions alike.
 func BoundedAction(tool, command string) Effect {
 	switch tool {
 	case "file_editor":
@@ -163,8 +198,15 @@ func BoundedAction(tool, command string) Effect {
 			return 0
 		}
 		return Write
-	case "terminal":
+	case "terminal", "bash":
 		return Exec
+	case "read":
+		return Read
+	case "edit", "write":
+		return Write
+	case "find", "grep", "ls":
+		// Pi's search tools only look.
+		return Read
 	}
 	if d, ok := Lookup(BoundedTools, tool); ok {
 		return d.Effects

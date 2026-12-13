@@ -29,8 +29,9 @@ var secretGlobs = []string{
 // sourceExts are source-code files. They are code, not secret stores, so a
 // secret-sounding name (credentials.go, kubeconfig.go, a "credentials"
 // package) does not make them secret; literal secrets inside code are the
-// secret scanner's job. Under a strongSecretDir (secrets/, .ssh/, .aws/, ...)
-// they stay secret.
+// secret scanner's job. Under a strongSecretDir (secrets/, .ssh/, .aws/,
+// …) they are secret for the symbol context, but the sandbox mask keeps
+// them visible: the build needs the code.
 var sourceExts = map[string]bool{
 	".go": true, ".ts": true, ".tsx": true, ".js": true, ".jsx": true, ".mjs": true, ".cjs": true,
 	".py": true, ".rb": true, ".java": true, ".kt": true, ".scala": true, ".rs": true, ".c": true,
@@ -129,9 +130,16 @@ func FindSecretPaths(root string, limit int) ([]string, error) {
 		}
 		if IsSecretPath(rel) {
 			// A secret-named directory holding source code (a Go package
-			// named "credentials") is walked file by file: its code stays
-			// visible, its other files are masked individually.
-			if d.IsDir() && !strongSecretDir(d.Name()) && !strings.HasPrefix(d.Name(), ".") && containsSource(p) {
+			// named "credentials", or internal/secrets) is walked file by
+			// file: its code stays visible in the sandbox (the build needs
+			// it), its other files are masked individually.
+			if d.IsDir() && !strings.HasPrefix(d.Name(), ".") && containsSource(p) {
+				return nil
+			}
+			// Source code is never masked: the build needs it, even under a
+			// secret directory. Only the non-code files beside it (values,
+			// keys, credentials) are hidden.
+			if !d.IsDir() && isSourceFile(path.Base(rel)) {
 				return nil
 			}
 			if len(out) >= limit {

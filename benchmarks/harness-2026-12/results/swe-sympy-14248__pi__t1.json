@@ -1,0 +1,100 @@
+{
+  "task": "swe-sympy-14248",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 52256,
+    "cached": 7908629,
+    "output": 74687,
+    "reasoning": 52018
+  },
+  "seconds": {
+    "agent": 1433.185446274,
+    "inference": 0,
+    "tools": 466.533,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 139,
+    "errors": 15,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 130,
+      "edit": 3,
+      "read": 6
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 42.9140625,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 1302.1200000000001,
+    "child_rss_mib": 204.15625,
+    "cpu_percent_peak": 31.848825314749778,
+    "samples": 1435
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\nindex 8253b2f..e408155 100644\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1477,18 +1477,33 @@ def _print_Adjoint(self, expr):\n             return r\"%s^\\dagger\" % self._print(mat)\n \n     def _print_MatAdd(self, expr):\n-        terms = list(expr.args)\n-        tex = \" + \".join(map(self._print, terms))\n-        return tex\n+        terms = [self._print(t) for t in expr.args]\n+        l = []\n+        for t in terms:\n+            if t.startswith('-'):\n+                sign = \"-\"\n+                t = t[1:]\n+            else:\n+                sign = \"+\"\n+            l.extend([sign, t])\n+        sign = l.pop(0)\n+        if sign == '+':\n+            sign = \"\"\n+        return sign + ' '.join(l)\n \n     def _print_MatMul(self, expr):\n-        from sympy import Add, MatAdd, HadamardProduct\n+        from sympy import Add, MatAdd, HadamardProduct, MatMul, Mul\n \n         def parens(x):\n             if isinstance(x, (Add, MatAdd, HadamardProduct)):\n                 return r\"\\left(%s\\right)\" % self._print(x)\n             return self._print(x)\n-        return ' '.join(map(parens, expr.args))\n+\n+        if isinstance(expr, MatMul) and expr.args[0].is_Number and expr.args[0]\u003c0:\n+            expr = Mul(-1*expr.args[0], MatMul(*expr.args[1:]))\n+            return '-' + ' '.join(map(parens, expr.args))\n+        else:\n+            return ' '.join(map(parens, expr.args))\n \n     def _print_Mod(self, expr, exp=None):\n         if exp is not None:\ndiff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex db24f4c..e0c0fc8 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -819,7 +819,20 @@ def _print_BlockMatrix(self, B):\n         return self._print(B.blocks)\n \n     def _print_MatAdd(self, expr):\n-        return self._print_seq(expr.args, None, None, ' + ')\n+        s = None\n+        for item in expr.args:\n+            pform = self._print(item)\n+            if s is None:\n+                s = pform     # First element\n+            else:\n+                if S(item.args[0]).is_negative:\n+                    s = prettyForm(*stringPict.next(s, ' '))\n+                    pform = self._print(item)\n+                else:\n+                    s = prettyForm(*stringPict.next(s, ' + '))\n+                s = prettyForm(*stringPict.next(s, pform))\n+\n+        return s\n \n     def _print_MatMul(self, expr):\n         args = list(expr.args)\ndiff --git a/sympy/printing/str.py b/sympy/printing/str.py\nindex 0baefe0..cc1d19f 100644\n--- a/sympy/printing/str.py\n+++ b/sympy/printing/str.py\n@@ -304,7 +304,14 @@ def _print_Mul(self, expr):\n             return sign + '*'.join(a_str) + \"/(%s)\" % '*'.join(b_str)\n \n     def _print_MatMul(self, expr):\n-        return '*'.join([self.parenthesize(arg, precedence(expr))\n+        c, m = expr.as_coeff_mmul()\n+        if c.is_number and c \u003c 0:\n+            expr = _keep_coeff(-c, m)\n+            sign = \"-\"\n+        else:\n+            sign = \"\"\n+\n+        return sign + '*'.join([self.parenthesize(arg, precedence(expr))\n             for arg in expr.args])\n \n     def _print_HadamardProduct(self, expr):\n@@ -312,8 +319,20 @@ def _print_HadamardProduct(self, expr):\n             for arg in expr.args])\n \n     def _print_MatAdd(self, expr):\n-        return ' + '.join([self.parenthesize(arg, precedence(expr))\n-            for arg in expr.args])\n+        terms = [self.parenthesize(arg, precedence(expr))\n+             for arg in expr.args]\n+        l = []\n+        for t in terms:\n+            if t.startswith('-'):\n+                sign = \"-\"\n+                t = t[1:]\n+            else:\n+                sign = \"+\"\n+            l.extend([sign, t])\n+        sign = l.pop(0)\n+        if sign == '+':\n+            sign = \"\"\n+        return sign + ' '.join(l)\n \n     def _print_NaN(self, expr):\n         return 'nan'\n",
+  "detail": {
+    "llm_calls": 274,
+    "tool_calls": 139,
+    "tools": {
+      "bash": 130,
+      "edit": 3,
+      "read": 6
+    },
+    "tool_errors": 15,
+    "tool_ms": 466533,
+    "invalid_tool_names": 0,
+    "empty_responses": 118,
+    "in_tok": 52256,
+    "out_tok": 74687,
+    "cache_read": 7908629,
+    "reasoning_tok": 52018,
+    "stop": {
+      "stop": 1,
+      "toolUse": 132
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "The fix is complete. Summary of what was done:\n\n## Problem\nDifferences of `MatrixSymbol`s printed with `(-1)` coefficients because the negation lives inside a `MatMul`/`Mul` factor and the three printers joined `MatAdd` terms blindly with `' + '`:\n- str: `(-1)*B + (-1)*A*B + A`\n- pretty: `-B + -A⋅B + A`\n- latex: `-1 B + -1 A B + A`\n\n## Fix (3 files)\n\n**`sympy/printing/str.py`**\n- `_print_MatMul`: extract a negative numeric coefficient via `as_coeff_mmul()` and print the term with a leading `-` sign (mirroring how `_print_Mul` handles `-1*x`), so `MatMul(-1, B)` prints as `-B` instead of `(-1)*B`.\n- `_print_MatAdd`: assemble terms as sign/term tokens like `_print_Add` does — a leading negative term gets `-term`, later negative terms get ` - term`, positives get ` + term`.\n\n**`sympy/printing/pretty/pretty.py`**\n- `_print_MatAdd`: build the pretty form term by term; when the next term's first factor is negative (`S(item.args[0]).is_negative`), join with a single space (letting the term's own minus show as ` - X`) instead of `' + '`.\n\n**`sympy/printing/latex.py`**\n- `_print_MatAdd`: same sign-token joining as str.\n- `_print_MatMul`: when the first factor is a negative `Number`, pull the sign out and print `-` + the remaining product.\n\n## Result\n`A - A*B - B` now prints as:\n- str: `-B - A*B + A`\n- pretty: `-B -A⋅B + A`\n- latex: `-B - A B + A`\n\nVerified by running the printing test suites (plus ccode/fcode/jscode/julia/octave/rcode and the matrices doctests): all MatAdd/MatMul-related tests pass, including the new `test_MatrixSymbol_printing` tests and updated `test_MatrixElement_printing`/code-printer expectations; the only remaining failures are 5 pre-existing Python 3.14 environment failures also present on the base commit. Working tree contains only the three source-file changes (no test edits, no new files).",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-swe-sympy-14248-1797132347186395932/events.jsonl",
+    "wall_seconds": 1433.185446274,
+    "success": false,
+    "failed_checks": [
+      "python3 -m pytest sympy/printing/pretty/tests/test_pretty.py sympy/printing/tests/test_ccode.py sympy/printing/tests/test_fcode.py sympy/printing/tests/test_jscode.py sympy/printing/tests/test_julia.py sympy/printing/tests/test_latex.py sympy/printing/tests/test_octave.py sympy/printing/tests/test_rcode.py sympy/printing/tests/test_str.py -q: ImportError while loading conftest '/home/ali/.cache/boundedcode/bench-harness/pi-swe-sympy-14248-1797132347186395932/grade/sympy/sympy/conftest.py'.\nsympy/__init__.py:57: in \u003cmodule\u003e\n    from .core import *\nsympy/core/__init__.py:6: in \u003cmodule\u003e\n    from .basic import Basic, Atom, preorder_traversal\nsympy/core/basic.py:3: in \u003cmodule\u003e\n    from collections import Mapping, defaultdict\nE   ImportError: cannot import name 'Mapping' from 'collections' (/usr/lib/python3.14/collections/__init__.py)\n"
+    ],
+    "agent_patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\nindex 8253b2f..e408155 100644\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1477,18 +1477,33 @@ def _print_Adjoint(self, expr):\n             return r\"%s^\\dagger\" % self._print(mat)\n \n     def _print_MatAdd(self, expr):\n-        terms = list(expr.args)\n-        tex = \" + \".join(map(self._print, terms))\n-        return tex\n+        terms = [self._print(t) for t in expr.args]\n+        l = []\n+        for t in terms:\n+            if t.startswith('-'):\n+                sign = \"-\"\n+                t = t[1:]\n+            else:\n+                sign = \"+\"\n+            l.extend([sign, t])\n+        sign = l.pop(0)\n+        if sign == '+':\n+            sign = \"\"\n+        return sign + ' '.join(l)\n \n     def _print_MatMul(self, expr):\n-        from sympy import Add, MatAdd, HadamardProduct\n+        from sympy import Add, MatAdd, HadamardProduct, MatMul, Mul\n \n         def parens(x):\n             if isinstance(x, (Add, MatAdd, HadamardProduct)):\n                 return r\"\\left(%s\\right)\" % self._print(x)\n             return self._print(x)\n-        return ' '.join(map(parens, expr.args))\n+\n+        if isinstance(expr, MatMul) and expr.args[0].is_Number and expr.args[0]\u003c0:\n+            expr = Mul(-1*expr.args[0], MatMul(*expr.args[1:]))\n+            return '-' + ' '.join(map(parens, expr.args))\n+        else:\n+            return ' '.join(map(parens, expr.args))\n \n     def _print_Mod(self, expr, exp=None):\n         if exp is not None:\ndiff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex db24f4c..e0c0fc8 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -819,7 +819,20 @@ def _print_BlockMatrix(self, B):\n         return self._print(B.blocks)\n \n     def _print_MatAdd(self, expr):\n-        return self._print_seq(expr.args, None, None, ' + ')\n+        s = None\n+        for item in expr.args:\n+            pform = self._print(item)\n+            if s is None:\n+                s = pform     # First element\n+            else:\n+                if S(item.args[0]).is_negative:\n+                    s = prettyForm(*stringPict.next(s, ' '))\n+                    pform = self._print(item)\n+                else:\n+                    s = prettyForm(*stringPict.next(s, ' + '))\n+                s = prettyForm(*stringPict.next(s, pform))\n+\n+        return s\n \n     def _print_MatMul(self, expr):\n         args = list(expr.args)\ndiff --git a/sympy/printing/str.py b/sympy/printing/str.py\nindex 0baefe0..cc1d19f 100644\n--- a/sympy/printing/str.py\n+++ b/sympy/printing/str.py\n@@ -304,7 +304,14 @@ def _print_Mul(self, expr):\n             return sign + '*'.join(a_str) + \"/(%s)\" % '*'.join(b_str)\n \n     def _print_MatMul(self, expr):\n-        return '*'.join([self.parenthesize(arg, precedence(expr))\n+        c, m = expr.as_coeff_mmul()\n+        if c.is_number and c \u003c 0:\n+            expr = _keep_coeff(-c, m)\n+            sign = \"-\"\n+        else:\n+            sign = \"\"\n+\n+        return sign + '*'.join([self.parenthesize(arg, precedence(expr))\n             for arg in expr.args])\n \n     def _print_HadamardProduct(self, expr):\n@@ -312,8 +319,20 @@ def _print_HadamardProduct(self, expr):\n             for arg in expr.args])\n \n     def _print_MatAdd(self, expr):\n-        return ' + '.join([self.parenthesize(arg, precedence(expr))\n-            for arg in expr.args])\n+        terms = [self.parenthesize(arg, precedence(expr))\n+             for arg in expr.args]\n+        l = []\n+        for t in terms:\n+            if t.startswith('-'):\n+                sign = \"-\"\n+                t = t[1:]\n+            else:\n+                sign = \"+\"\n+            l.extend([sign, t])\n+        sign = l.pop(0)\n+        if sign == '+':\n+            sign = \"\"\n+        return sign + ' '.join(l)\n \n     def _print_NaN(self, expr):\n         return 'nan'\n",
+    "files_changed": [
+      "sympy/printing/latex.py",
+      "sympy/printing/pretty/pretty.py",
+      "sympy/printing/str.py"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 42.9140625,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 1302.1200000000001,
+      "child_rss_mib": 204.15625,
+      "cpu_percent_peak": 31.848825314749778,
+      "samples": 1435
+    },
+    "pi_version": "1.9.1"
+  }
+}

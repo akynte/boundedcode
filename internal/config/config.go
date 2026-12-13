@@ -442,7 +442,14 @@ func (c InferenceConfig) Cloud() ProviderConfig { return c.Providers[c.Provider]
 
 // AgentConfig configures the agent runtime adapter.
 type AgentConfig struct {
-	Runtime string `yaml:"runtime"` // "openhands"
+	// Runtime selects the agent adapter: "openhands" or "pi".
+	Runtime string `yaml:"runtime"`
+	// Binary overrides the runtime executable's path (agent.runtime: pi;
+	// empty: "pi" from PATH).
+	Binary string `yaml:"binary"`
+	// Thinking sets Pi's reasoning level (off|minimal|low|medium|high|xhigh|
+	// max) for agent.runtime: pi. Empty keeps Pi's default.
+	Thinking string `yaml:"thinking"`
 	// AdapterDir is the OpenHands adapter project (contains pyproject.toml).
 	AdapterDir string `yaml:"adapter_dir"`
 	// Image is the container image used when the sandbox is docker.
@@ -541,11 +548,14 @@ type FrontierConfig struct {
 
 // SandboxConfig configures where agent tools and verification run.
 type SandboxConfig struct {
-	Kind    string `yaml:"kind"`    // "docker" | "none"
+	Kind    string `yaml:"kind"`    // "docker" | "execbox" | "none"
 	Engine  string `yaml:"engine"`  // docker-compatible CLI: "docker" or "podman"
 	Network string `yaml:"network"` // "none" (default) or "bridge"
 	Memory  string `yaml:"memory"`  // e.g. "8g"
 	CPUs    string `yaml:"cpus"`    // e.g. "8"
+	// AllowHosts may always be reached through the network proxy (execbox
+	// containment), beyond the project's own registries.
+	AllowHosts []string `yaml:"allow_hosts,omitempty"`
 }
 
 // Budgets bound a task's resource use. Exhaustion parks the task, never
@@ -685,8 +695,10 @@ func (c Config) Validate() error {
 	}
 	// The scripted runtime exists for Go tests, which wire it directly; a
 	// config file can only select a runtime the CLI can run.
-	if c.Agent.Runtime != "openhands" {
-		errs = append(errs, fmt.Errorf("agent.runtime: %q is not supported (openhands)", c.Agent.Runtime))
+	switch c.Agent.Runtime {
+	case "openhands", "pi":
+	default:
+		errs = append(errs, fmt.Errorf("agent.runtime: %q is not supported (openhands, pi)", c.Agent.Runtime))
 	}
 	if c.Agent.MaxIterations < 1 {
 		errs = append(errs, errors.New("agent.max_iterations: must be >= 1"))
@@ -823,9 +835,9 @@ func (c Config) Validate() error {
 		errs = append(errs, fmt.Errorf("repointel.provider: %q is not supported (codebase-memory-mcp)", c.RepoIntel.Provider))
 	}
 	switch c.Sandbox.Kind {
-	case "docker", "none":
+	case "docker", "execbox", "none":
 	default:
-		errs = append(errs, fmt.Errorf("sandbox.kind: %q is not docker|none", c.Sandbox.Kind))
+		errs = append(errs, fmt.Errorf("sandbox.kind: %q is not docker|execbox|none", c.Sandbox.Kind))
 	}
 	switch c.Sandbox.Engine {
 	case "docker", "podman":

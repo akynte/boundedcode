@@ -139,7 +139,9 @@ model for one task.
 
 | Key | Default | Notes |
 |---|---|---|
-| `runtime` | `openhands` | The only runtime the CLI can run. (A scripted runtime exists for Go tests and cannot be selected here.) |
+| `runtime` | `openhands` | The agent runtime: `openhands` (the JSON-RPC/stdio adapter, ADR-0004) or `pi` (the Pi coding agent in RPC mode — the provisional primary runtime, ADR-0014). A scripted runtime exists for Go tests and cannot be selected here. |
+| `binary` | empty | The Pi executable's path (`agent.runtime: pi`); empty resolves `pi` from PATH. |
+| `thinking` | empty | Pi's reasoning level (`off\|minimal\|low\|medium\|high\|xhigh\|max`, `agent.runtime: pi`); empty keeps Pi's default. The per-model thinking budget stays in the model profile (`server.reasoning_budget`). |
 | `adapter_dir` | empty | The OpenHands adapter project (`adapters/openhands/python`). Needed when `sandbox.kind` is `none`. |
 | `image` | `boundedcode-openhands:local` | Sandbox image, built by `sandbox build`. |
 | `max_iterations` | `150` | Agent steps per attempt; must be >= 1. |
@@ -291,11 +293,12 @@ denies.
 
 | Key | Default | Notes |
 |---|---|---|
-| `kind` | `docker` | `docker` or `none`. `none` runs agent tools on the host and is for development only. |
-| `engine` | `docker` | `docker` or `podman`. |
-| `network` | `none` | `none` or `bridge`. |
-| `memory` | `8g` | Container memory limit. |
-| `cpus` | `8` | Container CPU limit. |
+| `kind` | `docker` | The agent sandbox: `docker` (container image with the toolchain), `execbox` (bubblewrap/landlock containment for the Pi worker, ADR-0014 — fails closed when the box is not strong), or `none` (agent tools on the host, development only). |
+| `engine` | `docker` | `docker` or `podman` (when `kind` is `docker`). |
+| `network` | `none` | `none` or `bridge` (when `kind` is `docker`). |
+| `memory` | `8g` | Container memory limit (when `kind` is `docker`). |
+| `cpus` | `8` | Container CPU limit (when `kind` is `docker`). |
+| `allow_hosts` | none | Hosts the agent may always reach through the network proxy (`kind: execbox`), beyond the project's own registries. |
 
 ### `budgets`
 

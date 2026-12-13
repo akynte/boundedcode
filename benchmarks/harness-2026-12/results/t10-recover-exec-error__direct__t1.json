@@ -1,0 +1,262 @@
+{
+  "task": "t10-recover-exec-error",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 18063,
+    "cached": 12330,
+    "output": 522,
+    "reasoning": 112
+  },
+  "seconds": {
+    "agent": 131.161403029,
+    "inference": 10.967277242999998,
+    "tools": 120.15363639300001,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 3,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 3
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 43.8828125,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 6.293859309309613,
+    "samples": 133
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "\ndiff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..07691b5\nBinary files /dev/null and b/src/__pycache__/config.cpython-314.pyc differ\n\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..1a903d2\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_config.cpython-314.pyc b/tests/__pycache__/test_config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..165dfc2\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314.pyc b/tests/__pycache__/test_slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..a013858\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314.pyc differ\n",
+  "detail": {
+    "id": "t10-recover-exec-error",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "chat",
+    "routed": "no change requested",
+    "switched": "code",
+    "turns": 1,
+    "model_calls": 4,
+    "tool_calls": 3,
+    "tools": {
+      "bash": 3
+    },
+    "prompt_tokens": 18063,
+    "cached_prompt_tokens": 12330,
+    "generated_tokens": 522,
+    "peak_prompt_tokens": 5114,
+    "tool_result_bytes": 2903,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "outcomes": {
+      "calls": {
+        "bash": 3
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 0,
+    "redundant_reads": 0,
+    "wall_seconds": 131.507057487,
+    "files_changed": [
+      "src/__pycache__/config.cpython-314.pyc",
+      "src/__pycache__/slugify.cpython-314.pyc",
+      "tests/__pycache__/test_config.cpython-314.pyc",
+      "tests/__pycache__/test_slugify.cpython-314.pyc"
+    ],
+    "answer": "All 3 tests pass — no failures.\n\n**How I ran it:** `python3 -m unittest discover -s tests -v`\n\n**Results:**\n- `test_config.TestParseConfig.test_parses_key_value_lines` — ok\n- `test_config.TestParseConfig.test_ignores_comments_and_blanks` — ok\n- `test_slugify.TestSlugify.test_slugify_joins_words` — ok\n- **Ran 3 tests in 120.000s — OK**\n\nOne thing worth noting: `tests/test_slugify.py` contains a deliberate `time.sleep(120)` that dominates the suite's runtime (120 of the 120 seconds total). The suite passed, but if you ever run it with a short timeout in CI, it would get killed mid-run rather than fail — that's the only \"gotcha\" the current output reveals. No code changes were needed.",
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "agent_patch": "\ndiff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..07691b5\nBinary files /dev/null and b/src/__pycache__/config.cpython-314.pyc differ\n\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..1a903d2\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_config.cpython-314.pyc b/tests/__pycache__/test_config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..165dfc2\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314.pyc b/tests/__pycache__/test_slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..a013858\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314.pyc differ\n",
+    "session_id": "20261213-041638-d68f",
+    "language": "python",
+    "agent_seconds": 131.161403029,
+    "tool_seconds": 120.15363639300001,
+    "harness_seconds": 0.04048939300000143,
+    "phase_seconds": {
+      "project_map": 0.000098947,
+      "seed_pack": 0.001156345,
+      "working_set": 0.000725271
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 3,
+        "seconds": 120.15363639300001,
+        "max_seconds": 120.073567206,
+        "result_bytes": 2903
+      }
+    },
+    "call_stats": {
+      "calls": 4,
+      "inference_seconds": 10.967277242999998,
+      "prefill_seconds": 5.7491,
+      "decode_seconds": 5.1706,
+      "ttft_median_ms": 1419.494406,
+      "ttft_max_ms": 3092.859882,
+      "reasoning_tokens": 112,
+      "reasoning_count": "provider",
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 861,
+      "evaluated_prompt_tokens": 5733,
+      "peak_call": 3,
+      "generated_tokens": 522,
+      "drafted_tokens": 372,
+      "accepted_tokens": 294,
+      "roles": {
+        "answer": {
+          "calls": 1,
+          "generated_tokens": 79,
+          "reasoning_tokens": 17,
+          "seconds": 3.819669802
+        },
+        "explore": {
+          "calls": 3,
+          "generated_tokens": 443,
+          "reasoning_tokens": 95,
+          "seconds": 7.147607441
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 3912,
+        "cached_tokens": 0,
+        "completion_tokens": 79,
+        "reasoning_tokens": 17,
+        "reasoning_source": "provider",
+        "ttft_ms": 3092.859882,
+        "prefill_ms": 3068.9,
+        "decode_ms": 742.8,
+        "total_ms": 3819.669802,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 3912,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 58,
+        "accepted_tokens": 48,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4191,
+        "cached_tokens": 3051,
+        "completion_tokens": 77,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 1419.494406,
+        "prefill_ms": 1328.8,
+        "decode_ms": 676.2,
+        "total_ms": 2013.649064,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 1140,
+        "messages": 4,
+        "changed": 1,
+        "drafted_tokens": 55,
+        "accepted_tokens": 47,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 4846,
+        "cached_tokens": 4267,
+        "completion_tokens": 167,
+        "reasoning_tokens": 93,
+        "reasoning_source": "provider",
+        "ttft_ms": 943.254303,
+        "prefill_ms": 920,
+        "decode_ms": 1775.7,
+        "total_ms": 2705.161768,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 579,
+        "messages": 6,
+        "changed": -1,
+        "drafted_tokens": 119,
+        "accepted_tokens": 87,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 5114,
+        "cached_tokens": 5012,
+        "completion_tokens": 199,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 492.389673,
+        "prefill_ms": 431.4,
+        "decode_ms": 1975.9,
+        "total_ms": 2428.796609,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 102,
+        "messages": 8,
+        "changed": -1,
+        "drafted_tokens": 140,
+        "accepted_tokens": 112,
+        "role": "explore"
+      }
+    ],
+    "context": {
+      "call": 3,
+      "prompt_tokens": 5114,
+      "counting": "estimate",
+      "sections": {
+        "environment": {
+          "bytes": 696,
+          "tokens": 218
+        },
+        "project_map": {
+          "bytes": 291,
+          "tokens": 91
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 2901,
+          "tokens": 907
+        },
+        "tool_calls": {
+          "bytes": 403,
+          "tokens": 126
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 137,
+          "tokens": 43
+        }
+      },
+      "framing_tokens": -561
+    },
+    "resources": {
+      "harness_rss_mib": 43.8828125,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 6.293859309309613,
+      "samples": 133
+    }
+  }
+}

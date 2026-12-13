@@ -1,0 +1,100 @@
+{
+  "task": "swe-sphinx-7757",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 7736,
+    "cached": 105048,
+    "output": 5670,
+    "reasoning": 2740
+  },
+  "seconds": {
+    "agent": 78.785724615,
+    "inference": 0,
+    "tools": 4.582,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 15,
+    "errors": 5,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 10,
+      "edit": 1,
+      "grep": 2,
+      "read": 2
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 40.875,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 611.09,
+    "child_rss_mib": 130.5,
+    "cpu_percent_peak": 30.972144427605425,
+    "samples": 80
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py\nindex 15f0d66..9a0f0ab 100644\n--- a/sphinx/util/inspect.py\n+++ b/sphinx/util/inspect.py\n@@ -520,15 +520,25 @@ def signature_from_str(signature: str) -\u003e inspect.Signature:\n     args = definition.args\n     params = []\n \n-    if hasattr(args, \"posonlyargs\"):\n-        for arg in args.posonlyargs:  # type: ignore\n-            annotation = ast_unparse(arg.annotation) or Parameter.empty\n-            params.append(Parameter(arg.arg, Parameter.POSITIONAL_ONLY,\n-                                    annotation=annotation))\n+    # ``args.defaults`` holds the defaults of the *last* positional arguments\n+    # of the whole positional-argument list (posonlyargs + args), so the\n+    # offset of the first defaulted argument is computed against both lists.\n+    posonlyargs = getattr(args, 'posonlyargs', [])  # type: ignore\n+    default_offset = len(posonlyargs) + len(args.args) - len(args.defaults)\n+\n+    for i, arg in enumerate(posonlyargs):\n+        if i \u003e= default_offset:\n+            default = ast_unparse(args.defaults[i - default_offset])\n+        else:\n+            default = Parameter.empty\n+        annotation = ast_unparse(arg.annotation) or Parameter.empty\n+        params.append(Parameter(arg.arg, Parameter.POSITIONAL_ONLY,\n+                                default=default, annotation=annotation))\n \n     for i, arg in enumerate(args.args):\n-        if len(args.args) - i \u003c= len(args.defaults):\n-            default = ast_unparse(args.defaults[-len(args.args) + i])\n+        idx = i + len(posonlyargs) - default_offset\n+        if idx \u003e= 0:\n+            default = ast_unparse(args.defaults[idx])\n         else:\n             default = Parameter.empty\n \n",
+  "detail": {
+    "llm_calls": 32,
+    "tool_calls": 15,
+    "tools": {
+      "bash": 10,
+      "edit": 1,
+      "grep": 2,
+      "read": 2
+    },
+    "tool_errors": 5,
+    "tool_ms": 4582,
+    "invalid_tool_names": 0,
+    "empty_responses": 10,
+    "in_tok": 7736,
+    "out_tok": 5670,
+    "cache_read": 105048,
+    "reasoning_tok": 2740,
+    "stop": {
+      "stop": 1,
+      "toolUse": 14
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "Fix complete. \n\n**Root cause** (`sphinx/util/inspect.py`, `signature_from_str`): in the AST, `args.defaults` is right-aligned over the *entire* positional argument list (`posonlyargs + args`), but the function:\n1. never assigned any default to positional-only parameters (PEP 570 `/` args), and\n2. aligned `defaults` only against `args.args`, ignoring `posonlyargs`.\n\nSo in `foo(a, b=0, /, c=1)`, `b`'s default was dropped and `c` got the wrong default slot.\n\n**Fix**: compute a single `default_offset = len(posonlyargs) + len(args.args) - len(args.defaults)` (index of the first defaulted argument in the combined positional list) and index `args.defaults` relative to it for both `posonlyargs` and `args.args`. This preserves the previous behavior when there are no positional-only args (the old condition `len(args.args) - i \u003c= len(args.defaults)` is algebraically identical).\n\nVerified: `signature_from_str('(a, b=0, /, c=1)')` now yields `b` as POSITIONAL_ONLY with default `0` and `c` as POSITIONAL_OR_KEYWORD with default `1`; mixed signatures like `(a, /, b=2, c=3)` and `(x, /, y, z=9)` also parse correctly. `tests/test_util_inspect.py` shows 24 passed with the same pre-existing 1 failure / 9 errors as the unmodified tree.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-swe-sphinx-7757-1797128796068274247/events.jsonl",
+    "wall_seconds": 78.785724615,
+    "success": false,
+    "failed_checks": [
+      "python3 -m pytest tests/test_util_inspect.py -q: …til_inspect.py::test_isstaticmethod - sphinx.errors.Extensi...\nERROR tests/test_util_inspect.py::test_iscoroutinefunction - sphinx.errors.Ex...\nERROR tests/test_util_inspect.py::test_isfunction - sphinx.errors.ExtensionEr...\nERROR tests/test_util_inspect.py::test_isbuiltin - sphinx.errors.ExtensionErr...\nERROR tests/test_util_inspect.py::test_isdescriptor - sphinx.errors.Extension...\nERROR tests/test_util_inspect.py::test_isattributedescriptor - sphinx.errors....\nERROR tests/test_util_inspect.py::test_isproperty - sphinx.errors.ExtensionEr...\n1 failed, 24 passed, 5 warnings, 9 errors in 0.64s\n"
+    ],
+    "agent_patch": "diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py\nindex 15f0d66..9a0f0ab 100644\n--- a/sphinx/util/inspect.py\n+++ b/sphinx/util/inspect.py\n@@ -520,15 +520,25 @@ def signature_from_str(signature: str) -\u003e inspect.Signature:\n     args = definition.args\n     params = []\n \n-    if hasattr(args, \"posonlyargs\"):\n-        for arg in args.posonlyargs:  # type: ignore\n-            annotation = ast_unparse(arg.annotation) or Parameter.empty\n-            params.append(Parameter(arg.arg, Parameter.POSITIONAL_ONLY,\n-                                    annotation=annotation))\n+    # ``args.defaults`` holds the defaults of the *last* positional arguments\n+    # of the whole positional-argument list (posonlyargs + args), so the\n+    # offset of the first defaulted argument is computed against both lists.\n+    posonlyargs = getattr(args, 'posonlyargs', [])  # type: ignore\n+    default_offset = len(posonlyargs) + len(args.args) - len(args.defaults)\n+\n+    for i, arg in enumerate(posonlyargs):\n+        if i \u003e= default_offset:\n+            default = ast_unparse(args.defaults[i - default_offset])\n+        else:\n+            default = Parameter.empty\n+        annotation = ast_unparse(arg.annotation) or Parameter.empty\n+        params.append(Parameter(arg.arg, Parameter.POSITIONAL_ONLY,\n+                                default=default, annotation=annotation))\n \n     for i, arg in enumerate(args.args):\n-        if len(args.args) - i \u003c= len(args.defaults):\n-            default = ast_unparse(args.defaults[-len(args.args) + i])\n+        idx = i + len(posonlyargs) - default_offset\n+        if idx \u003e= 0:\n+            default = ast_unparse(args.defaults[idx])\n         else:\n             default = Parameter.empty\n \n",
+    "files_changed": [
+      "sphinx/util/inspect.py"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 40.875,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 611.09,
+      "child_rss_mib": 130.5,
+      "cpu_percent_peak": 30.972144427605425,
+      "samples": 80
+    },
+    "pi_version": "1.9.1"
+  }
+}

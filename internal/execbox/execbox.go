@@ -130,6 +130,18 @@ type Spec struct {
 	Tools []string
 	// OnNet reports proxy decisions.
 	OnNet func(NetEvent)
+	// Tunnels are further host-side Unix sockets exposed to the command:
+	// the bridge listens on each Port inside the sandbox's network
+	// namespace and forwards every connection to its socket. The pi worker
+	// uses it for its gateway server, which stays host-side behind the
+	// gateway's accounting, history and compatibility flags.
+	Tunnels []Tunnel
+}
+
+// Tunnel is one Unix-socket tunnel exposed to a command.
+type Tunnel struct {
+	Socket string // host-side Unix socket path
+	Port   string // TCP port the bridge listens on inside the sandbox
 }
 
 // Box runs commands for one project.

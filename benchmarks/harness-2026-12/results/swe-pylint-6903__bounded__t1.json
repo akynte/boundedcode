@@ -1,0 +1,171 @@
+{
+  "task": "swe-pylint-6903",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 449000,
+    "cached": 6744808,
+    "output": 105585,
+    "reasoning": 52078
+  },
+  "seconds": {
+    "agent": 2059.0446141029997,
+    "inference": 1935.6015023999994,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 212,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "file_editor": 62,
+      "finish": 1,
+      "terminal": 149
+    }
+  },
+  "stop": {
+    "reason": "governor: 40170 tokens generated since the last progress (last: first edit),governor: the attempt generated 50129 tokens,blocked: attempt budget exhausted (6)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 9,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 42.6953125,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 704.9,
+    "cpu_percent_peak": 43.02840998100247,
+    "samples": 2067
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: governor: 40170 tokens generated since the last progress (last: first edit), governor: the attempt generated 50129 tokens, blocked: attempt budget exhausted (6)",
+  "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..db97ab1 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -58,7 +58,11 @@ def _query_cpu() -\u003e int | None:\n             cpu_shares = int(file.read().rstrip())\n         # For AWS, gives correct value * 1024.\n         avail_cpu = int(cpu_shares / 1024)\n-    return avail_cpu\n+    if avail_cpu is None:\n+        return None\n+    # A container can be allotted a fraction of a CPU (e.g. 2 cpu.shares is 0.25 of a\n+    # CPU, which truncates to zero), but at least one process is needed to run.\n+    return max(avail_cpu, 1)\n \n \n def _cpu_count() -\u003e int:\n@@ -76,8 +80,9 @@ def _cpu_count() -\u003e int:\n     else:\n         cpu_count = 1\n     if cpu_share is not None:\n-        return min(cpu_share, cpu_count)\n-    return cpu_count\n+        # Never return less than one CPU, otherwise the process pool gets zero workers.\n+        return max(min(cpu_share, cpu_count), 1)\n+    return max(cpu_count, 1)\n \n \n UNUSED_PARAM_SENTINEL = object()\ndiff --git a/tests/test_pylint_runners.py b/tests/test_pylint_runners.py\nindex b06046e..3e881a2 100644\n--- a/tests/test_pylint_runners.py\n+++ b/tests/test_pylint_runners.py\n@@ -5,6 +5,7 @@\n \n from __future__ import annotations\n \n+import io\n import os\n import sys\n from collections.abc import Callable\n@@ -14,6 +15,7 @@ import pytest\n from py._path.local import LocalPath  # type: ignore[import]\n \n from pylint import run_epylint, run_pylint, run_pyreverse, run_symilar\n+from pylint.lint.run import _cpu_count, _query_cpu\n \n \n @pytest.mark.parametrize(\n@@ -40,3 +42,21 @@ def test_runner_with_arguments(runner: Callable, tmpdir: LocalPath) -\u003e None:\n         with pytest.raises(SystemExit) as err:\n             runner(testargs)\n         assert err.value.code == 0\n+\n+\n+def test_query_cpu_with_fractional_cgroup_allocation() -\u003e None:\n+    \"\"\"cpu.shares=2 is a quarter of a CPU, which must not round down to zero.\"\"\"\n+    files = {\"/sys/fs/cgroup/cpu/cpu.shares\": \"2\\n\"}\n+\n+    def fake_open(file: str, *args, **kwargs) -\u003e io.StringIO:\n+        return io.StringIO(files[file])\n+\n+    with patch(\"pathlib.Path.is_file\", lambda self: str(self) in files):\n+        with patch(\"builtins.open\", fake_open):\n+            assert _query_cpu() == 1\n+\n+\n+def test_cpu_count_is_never_zero() -\u003e None:\n+    \"\"\"A container with a fraction of a CPU still needs at least one worker.\"\"\"\n+    with patch(\"pylint.lint.run._query_cpu\", return_value=0):\n+        assert _cpu_count() \u003e= 1\n",
+  "detail": {
+    "id": "swe-pylint-6903",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 6,
+    "local_tokens": 449000,
+    "generated_tokens": 105585,
+    "cached_prompt_tokens": 6744808,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 9,
+    "resumes": 0,
+    "wall_seconds": 2066.451614103,
+    "failed_checks": [
+      "pylint: python3 -m pytest tests/test_pylint_runners.py -q: ImportError while loading conftest '/home/ali/.cache/boundedcode/bench-harness/swe-pylint-6903-1797121962572829995/grade/pylint/tests/conftest.py'.\ntests/conftest.py:14: in \u003cmodule\u003e\n    from pylint import checkers\npylint/checkers/__init__.py:48: in \u003cmodule\u003e\n    from pylint.checkers.base_checker import (\npylint/checkers/base_checker.py:15: in \u003cmodule\u003e\n    from astroid import nodes\nE   ModuleNotFoundError: No module named 'astroid'\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-4df56d",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-pylint-6903-1797121962572829995/state",
+    "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..db97ab1 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -58,7 +58,11 @@ def _query_cpu() -\u003e int | None:\n             cpu_shares = int(file.read().rstrip())\n         # For AWS, gives correct value * 1024.\n         avail_cpu = int(cpu_shares / 1024)\n-    return avail_cpu\n+    if avail_cpu is None:\n+        return None\n+    # A container can be allotted a fraction of a CPU (e.g. 2 cpu.shares is 0.25 of a\n+    # CPU, which truncates to zero), but at least one process is needed to run.\n+    return max(avail_cpu, 1)\n \n \n def _cpu_count() -\u003e int:\n@@ -76,8 +80,9 @@ def _cpu_count() -\u003e int:\n     else:\n         cpu_count = 1\n     if cpu_share is not None:\n-        return min(cpu_share, cpu_count)\n-    return cpu_count\n+        # Never return less than one CPU, otherwise the process pool gets zero workers.\n+        return max(min(cpu_share, cpu_count), 1)\n+    return max(cpu_count, 1)\n \n \n UNUSED_PARAM_SENTINEL = object()\ndiff --git a/tests/test_pylint_runners.py b/tests/test_pylint_runners.py\nindex b06046e..3e881a2 100644\n--- a/tests/test_pylint_runners.py\n+++ b/tests/test_pylint_runners.py\n@@ -5,6 +5,7 @@\n \n from __future__ import annotations\n \n+import io\n import os\n import sys\n from collections.abc import Callable\n@@ -14,6 +15,7 @@ import pytest\n from py._path.local import LocalPath  # type: ignore[import]\n \n from pylint import run_epylint, run_pylint, run_pyreverse, run_symilar\n+from pylint.lint.run import _cpu_count, _query_cpu\n \n \n @pytest.mark.parametrize(\n@@ -40,3 +42,21 @@ def test_runner_with_arguments(runner: Callable, tmpdir: LocalPath) -\u003e None:\n         with pytest.raises(SystemExit) as err:\n             runner(testargs)\n         assert err.value.code == 0\n+\n+\n+def test_query_cpu_with_fractional_cgroup_allocation() -\u003e None:\n+    \"\"\"cpu.shares=2 is a quarter of a CPU, which must not round down to zero.\"\"\"\n+    files = {\"/sys/fs/cgroup/cpu/cpu.shares\": \"2\\n\"}\n+\n+    def fake_open(file: str, *args, **kwargs) -\u003e io.StringIO:\n+        return io.StringIO(files[file])\n+\n+    with patch(\"pathlib.Path.is_file\", lambda self: str(self) in files):\n+        with patch(\"builtins.open\", fake_open):\n+            assert _query_cpu() == 1\n+\n+\n+def test_cpu_count_is_never_zero() -\u003e None:\n+    \"\"\"A container with a fraction of a CPU still needs at least one worker.\"\"\"\n+    with patch(\"pylint.lint.run._query_cpu\", return_value=0):\n+        assert _cpu_count() \u003e= 1\n",
+    "intel": {
+      "context_packs": 6,
+      "pack_tokens": 31981,
+      "code_tokens": 19629,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 24,
+      "graph_ms": 281.858,
+      "serena_symbols": 0,
+      "graph_symbols": 6,
+      "fallbacks": 0,
+      "agent_tool_calls": 212,
+      "agent_tools": {
+        "file_editor": 62,
+        "finish": 1,
+        "terminal": 149
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 221,
+      "inference_seconds": 1935.6015023999994,
+      "prefill_seconds": 320.5782999999999,
+      "decode_seconds": 1087.1104999999995,
+      "reasoning_tokens": 52078,
+      "reasoning_count": "provider",
+      "cache_invalidations": 17,
+      "cache_invalidations_after_rewrite": 17,
+      "recomputed_prompt_tokens": 49754,
+      "prompt_tokens": 7089075,
+      "peak_call": 177,
+      "generated_tokens": 105812
+    },
+    "verify_seconds": 7.407,
+    "verify_runs": [
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.162
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.064
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.121
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.572
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.239
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.249
+      }
+    ],
+    "stalls": [
+      "governor: 40170 tokens generated since the last progress (last: first edit)",
+      "governor: the attempt generated 50129 tokens",
+      "blocked: attempt budget exhausted (6)"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 42.6953125,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 704.9,
+      "cpu_percent_peak": 43.02840998100247,
+      "samples": 2067
+    }
+  }
+}

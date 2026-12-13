@@ -1,0 +1,118 @@
+{
+  "task": "c4-jobq-retries",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 0
+  },
+  "seconds": {
+    "agent": 24.786744647,
+    "inference": 9.635820067000001,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …e handler / job is a result-shaped object like { id, ok:false, error, attempts }",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 39.671875,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 228.7,
+    "cpu_percent_peak": 5.638114688194808,
+    "samples": 26
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    ""
+  ],
+  "notes": "stalls: blocked: …e handler / job is a result-shaped object like { id, ok:false, error, attempts }",
+  "detail": {
+    "id": "c4-jobq-retries",
+    "category": "custom-feature",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 24.786744647,
+    "failed_checks": [
+      "jobq: sh -c JOBQ_ROOT=$(pwd) node --test: … 'throws',\n    diff: 'simple'\n  }\n\ntest at test/hidden.test.js:76:1\n✖ retries respect the concurrency limit (5.884421ms)\n  AssertionError [ERR_ASSERTION]: saw 3\n      at TestContext.\u003canonymous\u003e (/home/ali/.cache/boundedcode/bench-harness/c4-jobq-retries-1797108738596649956/grade/jobq/test/hidden.test.js:81:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "everyday",
+    "split": "dev",
+    "task_id": "t20261212-8a7de0",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/c4-jobq-retries-1797108738596649956/state",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "javascript",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 9.635820067000001,
+      "prefill_seconds": 2.4025,
+      "decode_seconds": 7.219900000000001,
+      "reasoning_tokens": 0,
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 889,
+      "prompt_tokens": 1988,
+      "peak_call": 0,
+      "generated_tokens": 755
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …e handler / job is a result-shaped object like { id, ok:false, error, attempts }"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 39.671875,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 228.7,
+      "cpu_percent_peak": 5.638114688194808,
+      "samples": 26
+    }
+  }
+}

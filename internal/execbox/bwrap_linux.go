@@ -142,14 +142,35 @@ func (bwrapBackend) wrap(b *Box, s Spec, ph *proxyHandle, tmp string) ([]string,
 	}
 	argv := s.Argv
 	var env []string
+	// The bridge runs inside the namespace: it listens on one TCP port per
+	// tunnel (the network proxy, plus any command tunnels) and forwards
+	// each connection to its Unix socket.
+	var pairs []string
 	if ph != nil {
+		pairs = append(pairs, ph.socket, bridgePort)
+	}
+	for _, t := range s.Tunnels {
+		pairs = append(pairs, t.Socket, t.Port)
+	}
+	if len(pairs) > 0 {
 		exe, err := os.Executable()
 		if err != nil {
 			return nil, nil, err
 		}
 		exe = realPath(exe)
-		a = append(a, "--ro-bind", exe, exe, "--bind", ph.dir, ph.dir)
-		argv = append([]string{exe, helperBridge, ph.socket, bridgePort, "--"}, argv...)
+		a = append(a, "--ro-bind", exe, exe)
+		if ph != nil {
+			a = append(a, "--bind", ph.dir, ph.dir)
+		}
+		for _, t := range s.Tunnels {
+			if d := filepath.Dir(t.Socket); d != "/" {
+				a = append(a, "--bind", d, d)
+			}
+		}
+		argv = append([]string{exe, helperBridge}, append(append([]string{}, pairs...), "--")...)
+		argv = append(argv, s.Argv...)
+	}
+	if ph != nil {
 		env = proxyEnv("http://127.0.0.1:" + bridgePort)
 	}
 	if s.Dir != "" {

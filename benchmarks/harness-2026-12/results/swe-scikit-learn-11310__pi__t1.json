@@ -1,0 +1,98 @@
+{
+  "task": "swe-scikit-learn-11310",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 29595,
+    "cached": 562463,
+    "output": 9463,
+    "reasoning": 3513
+  },
+  "seconds": {
+    "agent": 571.85977208,
+    "inference": 0,
+    "tools": 267.86,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 41,
+    "errors": 6,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 38,
+      "edit": 2,
+      "read": 1
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 41.89453125,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 803.3,
+    "child_rss_mib": 136.58203125,
+    "cpu_percent_peak": 43.01075896931314,
+    "samples": 573
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py\nindex 99d6096..e8208f0 100644\n--- a/sklearn/model_selection/_search.py\n+++ b/sklearn/model_selection/_search.py\n@@ -19,6 +19,8 @@ from itertools import product\n import operator\n import warnings\n \n+import time\n+\n import numpy as np\n from scipy.stats import rankdata\n \n@@ -766,10 +768,12 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,\n         if self.refit:\n             self.best_estimator_ = clone(base_estimator).set_params(\n                 **self.best_params_)\n+            t0 = time.time()\n             if y is not None:\n                 self.best_estimator_.fit(X, y, **fit_params)\n             else:\n                 self.best_estimator_.fit(X, **fit_params)\n+            self.refit_time_ = time.time() - t0\n \n         # Store the only scorer not as a dict for single metric evaluation\n         self.scorer_ = scorers if self.multimetric_ else scorers['score']\n@@ -1066,6 +1070,10 @@ class GridSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is present only if ``refit`` is\n         specified.\n \n+    refit_time_ : float\n+        Number of seconds taken to refit the best estimator on the whole\n+        dataset. Not available if ``refit=False``.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n@@ -1377,6 +1385,10 @@ class RandomizedSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is not available if ``refit`` is\n         ``False``. See ``refit`` parameter for more information.\n \n+    refit_time_ : float\n+        Number of seconds taken to refit the best estimator on the whole\n+        dataset. Not available if ``refit=False``.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n",
+  "detail": {
+    "llm_calls": 85,
+    "tool_calls": 41,
+    "tools": {
+      "bash": 38,
+      "edit": 2,
+      "read": 1
+    },
+    "tool_errors": 6,
+    "tool_ms": 267860,
+    "invalid_tool_names": 0,
+    "empty_responses": 42,
+    "in_tok": 29595,
+    "out_tok": 9463,
+    "cache_read": 562463,
+    "reasoning_tok": 3513,
+    "stop": {
+      "stop": 1,
+      "toolUse": 41
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "All checks pass. The fix is complete:\n\n**Change in `sklearn/model_selection/_search.py`:**\n- Added `import time`\n- In `BaseSearchCV.fit`, timed the refit of the best estimator and stored the duration:\n  ```python\n  t0 = time.time()\n  ...\n  self.best_estimator_.fit(...)\n  self.refit_time_ = time.time() - t0\n  ```\n- Documented the new `refit_time_` attribute in the docstrings of both `GridSearchCV` and `RandomizedSearchCV`.\n\n**Verification** (built the repo in a py3.9 venv and ran the search tests): `7 failed, 47 passed` — identical to the pre-change baseline (the 7 failures are pre-existing pytest/numpy-version issues in this old checkout, unrelated to the change). A snippet confirmed `gs.refit_time_` is a float ≥ 0 after fit, is absent when `refit=False`, and also works for `RandomizedSearchCV` (which inherits `fit`).\n\n```\n$ git diff --stat\n sklearn/model_selection/_search.py | 12 ++++++++++++\n```",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-swe-scikit-learn-11310-1797127620813760010/events.jsonl",
+    "wall_seconds": 571.85977208,
+    "success": false,
+    "failed_checks": [
+      "python3 -m pytest sklearn/model_selection/tests/test_search.py -q: …x\nE   __pycache__\nE   ___________________________________________________________________________\nE   It seems that scikit-learn has not been built correctly.\nE   \nE   If you have installed scikit-learn from source, please do not forget\nE   to build the package before using it: run `python setup.py install` or\nE   `make` in the source directory.\nE   \nE   If you have used an installer, please check that it is suited for your\nE   Python version, your operating system and your platform.\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 2 errors in 0.15s\n"
+    ],
+    "agent_patch": "diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py\nindex 99d6096..e8208f0 100644\n--- a/sklearn/model_selection/_search.py\n+++ b/sklearn/model_selection/_search.py\n@@ -19,6 +19,8 @@ from itertools import product\n import operator\n import warnings\n \n+import time\n+\n import numpy as np\n from scipy.stats import rankdata\n \n@@ -766,10 +768,12 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,\n         if self.refit:\n             self.best_estimator_ = clone(base_estimator).set_params(\n                 **self.best_params_)\n+            t0 = time.time()\n             if y is not None:\n                 self.best_estimator_.fit(X, y, **fit_params)\n             else:\n                 self.best_estimator_.fit(X, **fit_params)\n+            self.refit_time_ = time.time() - t0\n \n         # Store the only scorer not as a dict for single metric evaluation\n         self.scorer_ = scorers if self.multimetric_ else scorers['score']\n@@ -1066,6 +1070,10 @@ class GridSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is present only if ``refit`` is\n         specified.\n \n+    refit_time_ : float\n+        Number of seconds taken to refit the best estimator on the whole\n+        dataset. Not available if ``refit=False``.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n@@ -1377,6 +1385,10 @@ class RandomizedSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is not available if ``refit`` is\n         ``False``. See ``refit`` parameter for more information.\n \n+    refit_time_ : float\n+        Number of seconds taken to refit the best estimator on the whole\n+        dataset. Not available if ``refit=False``.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n",
+    "files_changed": [
+      "sklearn/model_selection/_search.py"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 41.89453125,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 803.3,
+      "child_rss_mib": 136.58203125,
+      "cpu_percent_peak": 43.01075896931314,
+      "samples": 573
+    },
+    "pi_version": "1.9.1"
+  }
+}

@@ -1688,11 +1688,14 @@ func (v *chatView) taskLines(m *Model, id string, w int) []string {
 	out = append(out, "")
 	switch t.Status {
 	case task.StatusCompleted:
-		ver := "checks green"
+		// Issue 4: never represent tests_green as independently verified
+		// completion — a candidate awaiting review says so.
+		stats := fmt.Sprintf(" · %d attempt(s) · %s tokens · %s", t.AttemptCount, human(t.Budget.UsedLocalTokens), dur(t.Budget.UsedWallClockS))
 		if t.VerificationState == "task_verified" {
-			ver = "verified with behavioural evidence"
+			out = append(out, "  "+sOK.Bold(true).Render("✔ Done")+sMuted.Render(" · verified with behavioural evidence"+stats))
+		} else {
+			out = append(out, "  "+sWarn.Bold(true).Render("◐ Awaiting review")+sMuted.Render(" · checks green, not independently verified"+stats))
 		}
-		out = append(out, "  "+sOK.Bold(true).Render("✔ Done")+sMuted.Render(fmt.Sprintf(" · %s · %d attempt(s) · %s tokens · %s", ver, t.AttemptCount, human(t.Budget.UsedLocalTokens), dur(t.Budget.UsedWallClockS))))
 	case task.StatusBlocked:
 		reason := lastBlock(t)
 		if strings.Contains(reason, "SPEC_AMBIGUOUS") {

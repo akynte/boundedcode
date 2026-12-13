@@ -49,7 +49,16 @@ Keep these markers accurate when code changes.
 The gateway speaks the OpenAI chat format to the agent and translates to
 each upstream (ADR-0010). Anthropic thinking blocks and Gemini thought
 signatures are kept in a replay store and sent back verbatim on the next
-turn. The agent sandbox never sees an API key and keeps `--network none`.
+turn. The agent sandbox never sees an API key: the OpenHands container
+keeps `--network none` (LLM traffic tunnels over the stdio channel), and
+the Pi worker reaches the network only through the execbox proxy
+(`sandbox.allow_hosts`).
+
+The `pi` runtime (ADR-0014) drives the Pi coding agent in RPC mode
+(`pi --mode rpc`, NDJSON over stdio) inside an execbox/bubblewrap sandbox;
+its model calls are served by a per-run gateway server — the same `LLM
+gateway` above — that Pi reaches over a tunnelled Unix socket. The
+OpenHands adapter remains the fallback runtime.
 
 ### Model choice **[exp]**
 
@@ -145,19 +154,19 @@ Interfaces exist only where replacement is plausible:
 | `inference.Upstream` **[exp]** | `internal/inference` | `OpenAIUpstream` (llama-server and OpenAI-compatible APIs), `AnthropicUpstream` (official Go SDK), `GeminiUpstream` (REST) |
 | `inference.ReplayStore` **[exp]** | `internal/inference` | file-backed store of provider reasoning blocks for verbatim replay (Anthropic thinking, Gemini thought signatures, and a local model's `reasoning_content` that the agent runtime's history dropped) |
 | `inference.CapabilityReporter` | `internal/inference` | what a provider's model supports (streaming, reasoning round trip, structured output, prompt progress), read from llama.cpp's `/props` or assumed from the provider's API; see [Inference protocol](../usage/inference.md) |
-| `agent.Runtime` | `internal/agent` | `openhands` (adapter) and `scripted` (deterministic, for tests) |
+| `agent.Runtime` | `internal/agent` | `openhands` (adapter), `pi` (Pi RPC mode, ADR-0014) and `scripted` (deterministic, for tests) |
 | — (concrete) **[exp]** | `internal/direct` | the direct-mode loop and its tools (ADR-0011); sessions as JSONL files |
 | — (concrete) **[exp]** | `internal/ecosystem` | projects in any language found in a tree (build system, commands, package manager, missing tools, CI) and test files by each language's conventions; used by direct mode's project map and history notes |
 | `repointel.Intelligence` | `internal/repointel` | `cbm` (codebase-memory-mcp) |
 | — (concrete) | `internal/stats` | success metrics from the ledger (`boundedcode stats`) |
 | `repointel.Navigator` | `internal/repointel` | `serena` (Serena v1.7.0 over language servers; keyed by checkout root), `TextNavigator` (definition patterns of `internal/lang`), `Composite` (routes each question by the file's language: a server where one covers it, patterns elsewhere) |
 | — (concrete) **[exp]** | `internal/retrieve` | retrieval for a message or a retry: strategies selected from the request and the evidence, one bounded scan, ranking by reliability and specificity, provenance (revision, blob id, strategies); used by direct mode's retrieval block and bounded mode's failure sources ([Retrieval](../usage/retrieval.md)) |
-| — (concrete) **[exp]** | `internal/capability` | what tools do, in both modes: effects, concurrency, the subject rules match, outcome codes, bounded mode's OpenHands tools and the classification of their actions ([capabilities](capabilities.md)) |
+| — (concrete) **[exp]** | `internal/capability` | what tools do, in both modes: effects, concurrency, the subject rules match, outcome codes, bounded mode's agent tools (OpenHands and Pi) and the classification of their actions ([capabilities](capabilities.md)) |
 | — (concrete) **[exp]** | `internal/routing` | experimental routing: the role of each model call and the thinking it gets (`direct.routing`), and the choice of a local model from this machine's measurements with hysteresis against switching (`bcode model route`); it never changes what is allowed ([adaptive execution](../benchmarks/adaptive-2026-10.md)) |
 | — (concrete) **[exp]** | `internal/fileedit` | the editing engine of the file tools: replacement (exact, then tolerant of indentation), changes to several files applied together or not at all, conflict detection against the content last seen, atomic replacement |
 | — (concrete) **[exp]** | `internal/prune` | deterministic, language-agnostic pruning of command output to a budget: failures, assertions, located messages, the project's stack frames and the outcome kept, what was dropped named; used by direct mode's observations and session state ([Context and session state](../usage/context.md)) |
 | `frontier.Provider` | `internal/frontier` | `codex` (subscription CLI) and a manual/clipboard provider (separate from the agent's model provider) |
-| `sandbox.Sandbox` | `internal/sandbox` | `docker` and `none` (development only, refused for autonomous tasks unless explicitly overridden) |
+| `sandbox.Sandbox` | `internal/sandbox` | `docker`, `execbox` (bubblewrap/landlock containment for the Pi worker) and `none` (development only, refused for autonomous tasks unless explicitly overridden) |
 
 Verification and telemetry are concrete packages. They have a single
 implementation, and the stage list is data rather than code.
@@ -194,6 +203,22 @@ stdio was chosen over a Unix socket or HTTP for three reasons:
 
 stderr is free-form adapter logging. Go redacts it line by line and writes
 it to a per-task `adapter.log` beside the task's runtime directory.
+
+### The Pi runtime
+
+**Decision ([ADR-0014](adr/0014-pi-runtime.md))**: the Pi coding agent is
+the provisional primary runtime (`agent.runtime: pi`). The adapter drives
+`pi --mode rpc` — Pi's own NDJSON RPC protocol over stdio — and maps its
+event stream (`tool_execution_*`, `message_end`, `compaction_end`) onto the
+same `agent.Event` vocabulary the OpenHands adapter produces, so the
+orchestrator, TUI and verification are runtime-agnostic. Send is a prompt
+followed by `agent_settled`; cancel is abort → grace → kill. Pi's model
+calls go to a per-run gateway server (`internal/agent/pi/server.go`) that
+serves the OpenAI chat format from the inference gateway, with SSE deltas
+streamed as they arrive; an isolated (execbox) sandbox reaches it through a
+bridge-tunnelled Unix socket. Containment is execbox/bubblewrap by default
+(fail closed when the box is not strong); Docker stays available for the
+OpenHands adapter, whose toolchain lives in its image.
 
 ## 5. Data and state
 

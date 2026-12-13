@@ -1,0 +1,144 @@
+# Custom task C4 (Category B): the jobq concurrency/ordering bug fixes and
+# the retries-with-backoff feature the Qwen4 eval graded. The hidden suite
+# is the eval's hidden.test.js (8 tests), preserved verbatim; never shown
+# to the agent. The check runs it together with the repo's own tests, as
+# the eval's verify.sh does; JOBQ_ROOT points the hidden test at lib/
+# exactly as verify.sh's environment does.
+id: c4-jobq-retries
+category: custom-feature
+language: javascript
+fixture: jobq
+repos: [jobq]
+request: >-
+  You are working in jobq, a small Node.js job queue (CommonJS, no dependencies;
+  run tests with npm test). Fix two reported bugs and add retries with
+  exponential backoff and a dead-letter hook:
+
+  Bugs: 1. With new JobQueue({ concurrency: 2 }) three jobs can run at the same
+  time. The concurrency limit must never be exceeded. 2. run() is documented to
+  return results in the order the jobs were added, but they come back in
+  completion order.
+
+  New feature - retries with exponential backoff and a dead-letter hook: - New
+  constructor options: maxRetries (default 0), backoffMs (default 100),
+  maxBackoffMs (default 30000), sleep (default: a real timer-based ms =>
+  Promise; tests inject a fake), and onDeadLetter (optional callback). - When a
+  job's handler throws/rejects, retry it up to maxRetries more times. Before
+  retry number n (n = 1, 2, ...) wait min(backoffMs * 2^(n-1), maxBackoffMs)
+  milliseconds by awaiting sleep(ms). - Put the delay computation in a new
+  module lib/backoff.js exporting computeDelay(retryNumber, baseMs, maxMs). -
+  Every result gains an attempts field (total handler calls for that job). A job
+  that still fails after all retries gives { id, ok: false, error, attempts }
+  and onDeadLetter(job, error) is called exactly once for it (with the last
+  Error object). A job that succeeds after retries gives { id, ok: true, value,
+  attempts }. - Validate options: maxRetries must be a non-negative integer and
+  backoffMs/maxBackoffMs non-negative numbers, else RangeError. - Add stats()
+  returning { succeeded, failed, retries } for the last run() (retries = total
+  number of retries performed).
+
+  Keep the existing API working. Add tests in test/ and run npm test before you
+  finish. Summarise the changes.
+criteria:
+  - "The concurrency limit is never exceeded, and jobs still run in parallel when concurrency > 1"
+  - "run() returns results in the order the jobs were added, regardless of completion order"
+  - "lib/backoff.js exports computeDelay(retryNumber, baseMs, maxMs) = min(baseMs * 2^(n-1), maxMs)"
+  - "Handlers retry up to maxRetries times, awaiting sleep(min(backoffMs * 2^(n-1), maxBackoffMs)); every result carries attempts; onDeadLetter fires exactly once per dead-lettered job with the last Error"
+  - "Invalid options raise RangeError; stats() reports { succeeded, failed, retries } for the last run()"
+hidden:
+  - repo: jobq
+    path: test/hidden.test.js
+    content: |
+      'use strict';
+      // Hidden acceptance tests for task C4. Never shown to the agent.
+      const test = require('node:test');
+      const assert = require('node:assert');
+      const path = require('node:path');
+      const ROOT = process.env.JOBQ_ROOT;
+      const { JobQueue } = require(path.join(ROOT, 'lib'));
+      const computeDelay = (...a) => require(path.join(ROOT, 'lib', 'backoff.js')).computeDelay(...a);
+      const tick = () => new Promise((r) => setImmediate(r));
+
+      test('concurrency limit is never exceeded', async () => {
+        for (const c of [1, 2, 3, 5]) {
+          const q = new JobQueue({ concurrency: c });
+          let running = 0, max = 0;
+          for (let i = 0; i < 20; i++) q.add({ id: i, payload: i });
+          await q.run(async () => { running++; max = Math.max(max, running); await tick(); await tick(); running--; });
+          assert.ok(max <= c, `concurrency ${c}: saw ${max}`);
+          if (c > 1) assert.ok(max >= 2, 'should still run jobs in parallel');
+        }
+      });
+
+      test('results are in add order regardless of completion order', async () => {
+        const q = new JobQueue({ concurrency: 4 });
+        const delays = [5, 1, 4, 0, 3, 2];
+        delays.forEach((d, i) => q.add({ id: `j${i}`, payload: d }));
+        const r = await q.run(async (d) => { for (let k = 0; k < d; k++) await tick(); return d; });
+        assert.deepStrictEqual(r.map((x) => x.id), delays.map((_, i) => `j${i}`));
+        assert.deepStrictEqual(r.map((x) => x.value), delays);
+      });
+
+      test('computeDelay', () => {
+        assert.strictEqual(computeDelay(1, 100, 30000), 100);
+        assert.strictEqual(computeDelay(2, 100, 30000), 200);
+        assert.strictEqual(computeDelay(4, 100, 30000), 800);
+        assert.strictEqual(computeDelay(20, 100, 30000), 30000);
+        assert.strictEqual(computeDelay(3, 0, 30000), 0);
+      });
+
+      test('retries with backoff then succeeds', async () => {
+        const sleeps = [];
+        const q = new JobQueue({ maxRetries: 3, backoffMs: 50, sleep: async (ms) => { sleeps.push(ms); } });
+        let calls = 0;
+        q.add({ id: 'a', payload: null });
+        const [r] = await q.run(async () => { calls++; if (calls < 3) throw new Error('flaky'); return 'done'; });
+        assert.deepStrictEqual(r, { id: 'a', ok: true, value: 'done', attempts: 3 });
+        assert.deepStrictEqual(sleeps, [50, 100]);
+        assert.deepStrictEqual(q.stats(), { succeeded: 1, failed: 0, retries: 2 });
+      });
+
+      test('dead letter after exhausting retries, with cap', async () => {
+        const sleeps = [], dead = [];
+        const q = new JobQueue({ maxRetries: 4, backoffMs: 100, maxBackoffMs: 300, sleep: async (ms) => { sleeps.push(ms); },
+          onDeadLetter: (job, err) => dead.push([job.id, err instanceof Error, err.message]) });
+        q.add({ id: 'bad', payload: 1 }).add({ id: 'good', payload: 2 });
+        const r = await q.run(async (p) => { if (p === 1) throw new Error('nope'); return p; });
+        assert.deepStrictEqual(r[0], { id: 'bad', ok: false, error: 'nope', attempts: 5 });
+        assert.deepStrictEqual(r[1], { id: 'good', ok: true, value: 2, attempts: 1 });
+        assert.deepStrictEqual(sleeps, [100, 200, 300, 300]);
+        assert.deepStrictEqual(dead, [['bad', true, 'nope']]);
+        assert.deepStrictEqual(q.stats(), { succeeded: 1, failed: 1, retries: 4 });
+      });
+
+      test('no retries by default; attempts field present', async () => {
+        const q = new JobQueue({ sleep: async () => { throw new Error('should not sleep'); } });
+        q.add({ id: 1, payload: 0 });
+        const [r] = await q.run(async () => { throw new Error('x'); });
+        assert.deepStrictEqual(r, { id: 1, ok: false, error: 'x', attempts: 1 });
+      });
+
+      test('option validation', () => {
+        for (const o of [{ maxRetries: -1 }, { maxRetries: 1.5 }, { backoffMs: -1 }, { maxBackoffMs: -5 }, { concurrency: 0 }]) {
+          assert.throws(() => new JobQueue(o), RangeError, JSON.stringify(o));
+        }
+      });
+
+      test('retries respect the concurrency limit', async () => {
+        const q = new JobQueue({ concurrency: 2, maxRetries: 2, sleep: async () => { await tick(); } });
+        let running = 0, max = 0; const seen = {};
+        for (let i = 0; i < 6; i++) q.add({ id: i, payload: i });
+        const r = await q.run(async (p) => { running++; max = Math.max(max, running); seen[p] = (seen[p] || 0) + 1; await tick(); running--; if (seen[p] < 2) throw new Error('once'); return p; });
+        assert.ok(max <= 2, `saw ${max}`);
+        assert.deepStrictEqual(r.map((x) => [x.id, x.ok, x.attempts]), [0, 1, 2, 3, 4, 5].map((i) => [i, true, 2]));
+      });
+checks:
+  - repo: jobq
+    run: [sh, -c, "JOBQ_ROOT=$(pwd) node --test"]
+timeout: 40m
+group: everyday
+capability: feature
+split: dev
+provenance:
+  kind: real
+  upstream: qwen4-uncensored-agentic-eval#C4
+  issue_date: "2026-12-12"

@@ -76,6 +76,12 @@ and read-only ones ask first (`--approval ask|edits|auto`). See
 **4. Run a first bounded task.** See [Your first task](#your-first-task).
 Type `/task` followed by the request in the chat, or use `bcode task create`.
 
+The agent runtime is configurable (`agent.runtime` in
+[configuration](configuration.md)): the default is the OpenHands adapter in
+a container; `pi` runs the Pi coding agent in RPC mode under bubblewrap
+containment (`sandbox.kind: execbox`, ADR-0014) and is the provisional
+primary runtime.
+
 ## Platforms
 
 Observed evidence for each platform is in the

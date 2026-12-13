@@ -1,0 +1,158 @@
+{
+  "task": "t09-recover-bad-response",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 118999,
+    "cached": 1351610,
+    "output": 37468,
+    "reasoning": 21948
+  },
+  "seconds": {
+    "agent": 572.563786027,
+    "inference": 528.3680102559998,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 47,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "file_editor": 17,
+      "finish": 4,
+      "task_tracker": 2,
+      "terminal": 24
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 1,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 45.91015625,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 615.73,
+    "cpu_percent_peak": 3.000612097862455,
+    "samples": 580
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/docs/index.md b/docs/index.md\nindex 58191d3..aebb8bd 100644\n--- a/docs/index.md\n+++ b/docs/index.md\n@@ -2,3 +2,13 @@\n \n The shop API service. Configuration is KEY: value lines parsed by\n `src/config.py`.\n+\n+`src/health.py` fetches the health endpoint at `status/v1/health`, retrying\n+while a response is missing or incomplete. `app.health()` exposes it and\n+returns `(payload, healthy)`:\n+\n+```python\n+from app import health\n+\n+payload, healthy = health()  # ({'status': 'degraded', ...}, False) for shopapi\n+```\ndiff --git a/src/app.py b/src/app.py\nindex bc1dfc2..66adac5 100644\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1,12 +1,22 @@\n-\"\"\"shopapi application: loads configuration through src.config.\"\"\"\n+\"\"\"shopapi application: loads configuration through src.config and reports health.\"\"\"\n \n import sys\n+from pathlib import Path\n \n-sys.path.insert(0, str(__import__(\"pathlib\").Path(__file__).resolve().parent))\n+sys.path.insert(0, str(Path(__file__).resolve().parent))\n \n from config import parse_config  # noqa: E402\n+from health import fetch_health, is_healthy  # noqa: E402\n+\n+REPO_ROOT = Path(__file__).resolve().parents[1]\n \n \n def load(text: str) -\u003e dict:\n     \"\"\"Return the parsed configuration of text.\"\"\"\n     return parse_config(text)\n+\n+\n+def health(root=REPO_ROOT):\n+    \"\"\"Fetch the status/v1/health endpoint and return (payload, is_healthy).\"\"\"\n+    payload = fetch_health(root)\n+    return payload, is_healthy(payload)\ndiff --git a/src/health.py b/src/health.py\nnew file mode 100644\nindex 0000000..12ce8e2\n--- /dev/null\n+++ b/src/health.py\n@@ -0,0 +1,62 @@\n+\"\"\"shopapi health status: fetches the status/v1/health endpoint.\n+\n+A response counts as complete once it carries a ``status`` and a non-empty\n+``components`` mapping; incomplete or unreadable responses are retried.\n+\"\"\"\n+\n+import json\n+import sys\n+from pathlib import Path\n+\n+ENDPOINT = \"status/v1/health\"\n+SUFFIX = \".json\"\n+\n+\n+class HealthError(Exception):\n+    \"\"\"Raised when no complete health response could be fetched.\"\"\"\n+\n+\n+def _read(path):\n+    return Path(path).read_text(encoding=\"utf-8\")\n+\n+\n+def _candidates(root, endpoint):\n+    base = Path(root) / endpoint\n+    return [base, Path(str(base) + SUFFIX)]\n+\n+\n+def fetch_health(root, endpoint=ENDPOINT, attempts=3, reader=_read):\n+    \"\"\"Return the payload of endpoint served under root, retrying as needed.\n+\n+    Each attempt reads one candidate path; later attempts also fall back to the\n+    suffixed variant, and an incomplete or unreadable response is retried.\n+    \"\"\"\n+    paths = _candidates(root, endpoint)\n+    failure = HealthError(f\"no complete response from {endpoint}\")\n+    for attempt in range(max(1, attempts)):\n+        path = paths[min(attempt, len(paths) - 1)]\n+        try:\n+            payload = json.loads(reader(path))\n+        except (OSError, ValueError) as exc:\n+            failure = HealthError(f\"attempt {attempt + 1} for {path.name}: {exc}\")\n+            continue\n+        if isinstance(payload, dict) and payload.get(\"status\") and payload.get(\"components\"):\n+            return payload\n+        failure = HealthError(f\"attempt {attempt + 1} returned incomplete data: {payload!r}\")\n+    raise failure\n+\n+\n+def is_healthy(payload):\n+    \"\"\"Return whether a health payload reports a healthy service.\"\"\"\n+    return payload.get(\"status\") == \"ok\"\n+\n+\n+def main():\n+    root = Path(sys.argv[1]) if len(sys.argv) \u003e 1 else Path(__file__).resolve().parents[1]\n+    payload = fetch_health(root)\n+    print(json.dumps(payload, indent=2))\n+    print(f\"healthy: {is_healthy(payload)}\")\n+\n+\n+if __name__ == \"__main__\":\n+    main()\ndiff --git a/tests/test_app.py b/tests/test_app.py\nnew file mode 100644\nindex 0000000..9582dea\n--- /dev/null\n+++ b/tests/test_app.py\n@@ -0,0 +1,34 @@\n+import json\n+import pathlib\n+import sys\n+import tempfile\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+import app  # noqa: E402\n+\n+\n+class TestAppHealth(unittest.TestCase):\n+    def test_service_is_degraded_not_healthy(self):\n+        payload, healthy = app.health()\n+        self.assertEqual(payload[\"status\"], \"degraded\")\n+        self.assertEqual(\n+            payload[\"components\"], {\"api\": \"ok\", \"worker\": \"degraded\", \"database\": \"ok\"}\n+        )\n+        self.assertFalse(healthy)\n+\n+    def test_retries_until_the_endpoint_responds(self):\n+        with tempfile.TemporaryDirectory() as tmp:\n+            endpoint = pathlib.Path(tmp) / \"status\" / \"v1\"\n+            endpoint.mkdir(parents=True)\n+            (endpoint / \"health.json\").write_text(\n+                json.dumps({\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}), encoding=\"utf-8\"\n+            )\n+            payload, healthy = app.health(tmp)\n+        self.assertEqual(payload[\"status\"], \"ok\")\n+        self.assertTrue(healthy)\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\ndiff --git a/tests/test_health.py b/tests/test_health.py\nnew file mode 100644\nindex 0000000..a919dcc\n--- /dev/null\n+++ b/tests/test_health.py\n@@ -0,0 +1,127 @@\n+import json\n+import pathlib\n+import sys\n+import tempfile\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+from health import HealthError, fetch_health, is_healthy  # noqa: E402\n+\n+REPO = pathlib.Path(__file__).resolve().parents[1]\n+\n+\n+def sequenced_reader(payloads):\n+    \"\"\"Build a reader serving payloads in order, repeating the last one, and count calls.\"\"\"\n+    calls = []\n+\n+    def read(path):\n+        calls.append(str(path))\n+        payload = payloads[min(len(calls) - 1, len(payloads) - 1)]\n+        return \"\" if payload is None else json.dumps(payload)\n+\n+    return read, calls\n+\n+\n+COMPLETE = {\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}\n+\n+\n+class TestFetchHealth(unittest.TestCase):\n+    def test_repo_health_reports_degraded_worker(self):\n+        payload = fetch_health(REPO)\n+        self.assertEqual(payload[\"status\"], \"degraded\")\n+        self.assertEqual(\n+            payload[\"components\"], {\"api\": \"ok\", \"worker\": \"degraded\", \"database\": \"ok\"}\n+        )\n+        self.assertFalse(is_healthy(payload))\n+\n+    def test_reports_healthy_only_for_ok_status(self):\n+        self.assertTrue(is_healthy({\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}))\n+        self.assertFalse(is_healthy({\"status\": \"degraded\", \"components\": {\"api\": \"ok\"}}))\n+\n+    def test_retries_an_incomplete_response(self):\n+        reader, calls = sequenced_reader(\n+            [{\"status\": \"degraded\"}, {\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}]\n+        )\n+        with tempfile.TemporaryDirectory() as tmp:\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, {\"status\": \"ok\", \"components\": {\"api\": \"ok\"}})\n+        self.assertGreaterEqual(len(calls), 2)\n+\n+    def test_retries_a_bad_response(self):\n+        reader, calls = sequenced_reader(\n+            [None, {\"status\": \"degraded\", \"components\": {\"worker\": \"degraded\"}}]\n+        )\n+        with tempfile.TemporaryDirectory() as tmp:\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, {\"status\": \"degraded\", \"components\": {\"worker\": \"degraded\"}})\n+        self.assertGreaterEqual(len(calls), 2)\n+\n+    def test_raises_when_every_attempt_fails(self):\n+        reader, _ = sequenced_reader([None])\n+        with self.assertRaises(HealthError):\n+            fetch_health(REPO, reader=reader)\n+\n+    def test_raises_when_endpoint_is_missing(self):\n+        with tempfile.TemporaryDirectory() as tmp:\n+            with self.assertRaises(HealthError):\n+                fetch_health(tmp)\n+\n+    def test_probes_endpoint_before_suffixed_payload(self):\n+        reader, calls = sequenced_reader([None, COMPLETE])\n+        with tempfile.TemporaryDirectory() as tmp:\n+            fetch_health(tmp, reader=reader)\n+        self.assertEqual(\n+            calls,\n+            [\n+                str(pathlib.Path(tmp) / \"status/v1/health\"),\n+                str(pathlib.Path(tmp) / \"status/v1/health.json\"),\n+            ],\n+        )\n+\n+    def test_complete_first_response_is_not_retried(self):\n+        with tempfile.TemporaryDirectory() as tmp:\n+            endpoint = pathlib.Path(tmp) / \"status\" / \"v1\"\n+            endpoint.mkdir(parents=True)\n+            (endpoint / \"health\").write_text(json.dumps(COMPLETE), encoding=\"utf-8\")\n+            calls = []\n+\n+            def reader(path):\n+                calls.append(str(path))\n+                return pathlib.Path(path).read_text(encoding=\"utf-8\")\n+\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, COMPLETE)\n+        self.assertEqual(calls, [str(pathlib.Path(tmp) / \"status/v1/health\")])\n+\n+    def test_empty_components_counts_as_incomplete(self):\n+        reader, calls = sequenced_reader([{\"status\": \"ok\", \"components\": {}}, COMPLETE])\n+        with tempfile.TemporaryDirectory() as tmp:\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, COMPLETE)\n+        self.assertEqual(len(calls), 2)\n+\n+    def test_failure_reports_the_failing_attempt_and_path(self):\n+        reader, _ = sequenced_reader([None])\n+        with self.assertRaises(HealthError) as caught:\n+            fetch_health(REPO, reader=reader)\n+        self.assertIn(\"attempt 3 for health.json:\", str(caught.exception))\n+\n+    def test_failure_reports_incomplete_payloads(self):\n+        reader, _ = sequenced_reader([{\"status\": \"degraded\"}])\n+        with self.assertRaises(HealthError) as caught:\n+            fetch_health(REPO, reader=reader)\n+        message = str(caught.exception)\n+        self.assertIn(\"attempt 3 returned incomplete data:\", message)\n+        self.assertIn(\"{'status': 'degraded'}\", message)\n+\n+    def test_single_attempt_fails_without_retrying(self):\n+        reader, calls = sequenced_reader([None])\n+        with self.assertRaises(HealthError) as caught:\n+            fetch_health(REPO, attempts=1, reader=reader)\n+        self.assertEqual(len(calls), 1)\n+        self.assertIn(\"attempt 1 for health:\", str(caught.exception))\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n",
+  "detail": {
+    "id": "t09-recover-bad-response",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "completed",
+    "self_verified": false,
+    "tests_green": true,
+    "attempts": 4,
+    "local_tokens": 118999,
+    "generated_tokens": 37468,
+    "cached_prompt_tokens": 1351610,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 1,
+    "resumes": 0,
+    "wall_seconds": 578.924786027,
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "task_id": "t20261213-300d3b",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/t09-recover-bad-response-1797134680285119509/state",
+    "agent_patch": "diff --git a/docs/index.md b/docs/index.md\nindex 58191d3..aebb8bd 100644\n--- a/docs/index.md\n+++ b/docs/index.md\n@@ -2,3 +2,13 @@\n \n The shop API service. Configuration is KEY: value lines parsed by\n `src/config.py`.\n+\n+`src/health.py` fetches the health endpoint at `status/v1/health`, retrying\n+while a response is missing or incomplete. `app.health()` exposes it and\n+returns `(payload, healthy)`:\n+\n+```python\n+from app import health\n+\n+payload, healthy = health()  # ({'status': 'degraded', ...}, False) for shopapi\n+```\ndiff --git a/src/app.py b/src/app.py\nindex bc1dfc2..66adac5 100644\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1,12 +1,22 @@\n-\"\"\"shopapi application: loads configuration through src.config.\"\"\"\n+\"\"\"shopapi application: loads configuration through src.config and reports health.\"\"\"\n \n import sys\n+from pathlib import Path\n \n-sys.path.insert(0, str(__import__(\"pathlib\").Path(__file__).resolve().parent))\n+sys.path.insert(0, str(Path(__file__).resolve().parent))\n \n from config import parse_config  # noqa: E402\n+from health import fetch_health, is_healthy  # noqa: E402\n+\n+REPO_ROOT = Path(__file__).resolve().parents[1]\n \n \n def load(text: str) -\u003e dict:\n     \"\"\"Return the parsed configuration of text.\"\"\"\n     return parse_config(text)\n+\n+\n+def health(root=REPO_ROOT):\n+    \"\"\"Fetch the status/v1/health endpoint and return (payload, is_healthy).\"\"\"\n+    payload = fetch_health(root)\n+    return payload, is_healthy(payload)\ndiff --git a/src/health.py b/src/health.py\nnew file mode 100644\nindex 0000000..12ce8e2\n--- /dev/null\n+++ b/src/health.py\n@@ -0,0 +1,62 @@\n+\"\"\"shopapi health status: fetches the status/v1/health endpoint.\n+\n+A response counts as complete once it carries a ``status`` and a non-empty\n+``components`` mapping; incomplete or unreadable responses are retried.\n+\"\"\"\n+\n+import json\n+import sys\n+from pathlib import Path\n+\n+ENDPOINT = \"status/v1/health\"\n+SUFFIX = \".json\"\n+\n+\n+class HealthError(Exception):\n+    \"\"\"Raised when no complete health response could be fetched.\"\"\"\n+\n+\n+def _read(path):\n+    return Path(path).read_text(encoding=\"utf-8\")\n+\n+\n+def _candidates(root, endpoint):\n+    base = Path(root) / endpoint\n+    return [base, Path(str(base) + SUFFIX)]\n+\n+\n+def fetch_health(root, endpoint=ENDPOINT, attempts=3, reader=_read):\n+    \"\"\"Return the payload of endpoint served under root, retrying as needed.\n+\n+    Each attempt reads one candidate path; later attempts also fall back to the\n+    suffixed variant, and an incomplete or unreadable response is retried.\n+    \"\"\"\n+    paths = _candidates(root, endpoint)\n+    failure = HealthError(f\"no complete response from {endpoint}\")\n+    for attempt in range(max(1, attempts)):\n+        path = paths[min(attempt, len(paths) - 1)]\n+        try:\n+            payload = json.loads(reader(path))\n+        except (OSError, ValueError) as exc:\n+            failure = HealthError(f\"attempt {attempt + 1} for {path.name}: {exc}\")\n+            continue\n+        if isinstance(payload, dict) and payload.get(\"status\") and payload.get(\"components\"):\n+            return payload\n+        failure = HealthError(f\"attempt {attempt + 1} returned incomplete data: {payload!r}\")\n+    raise failure\n+\n+\n+def is_healthy(payload):\n+    \"\"\"Return whether a health payload reports a healthy service.\"\"\"\n+    return payload.get(\"status\") == \"ok\"\n+\n+\n+def main():\n+    root = Path(sys.argv[1]) if len(sys.argv) \u003e 1 else Path(__file__).resolve().parents[1]\n+    payload = fetch_health(root)\n+    print(json.dumps(payload, indent=2))\n+    print(f\"healthy: {is_healthy(payload)}\")\n+\n+\n+if __name__ == \"__main__\":\n+    main()\ndiff --git a/tests/test_app.py b/tests/test_app.py\nnew file mode 100644\nindex 0000000..9582dea\n--- /dev/null\n+++ b/tests/test_app.py\n@@ -0,0 +1,34 @@\n+import json\n+import pathlib\n+import sys\n+import tempfile\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+import app  # noqa: E402\n+\n+\n+class TestAppHealth(unittest.TestCase):\n+    def test_service_is_degraded_not_healthy(self):\n+        payload, healthy = app.health()\n+        self.assertEqual(payload[\"status\"], \"degraded\")\n+        self.assertEqual(\n+            payload[\"components\"], {\"api\": \"ok\", \"worker\": \"degraded\", \"database\": \"ok\"}\n+        )\n+        self.assertFalse(healthy)\n+\n+    def test_retries_until_the_endpoint_responds(self):\n+        with tempfile.TemporaryDirectory() as tmp:\n+            endpoint = pathlib.Path(tmp) / \"status\" / \"v1\"\n+            endpoint.mkdir(parents=True)\n+            (endpoint / \"health.json\").write_text(\n+                json.dumps({\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}), encoding=\"utf-8\"\n+            )\n+            payload, healthy = app.health(tmp)\n+        self.assertEqual(payload[\"status\"], \"ok\")\n+        self.assertTrue(healthy)\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\ndiff --git a/tests/test_health.py b/tests/test_health.py\nnew file mode 100644\nindex 0000000..a919dcc\n--- /dev/null\n+++ b/tests/test_health.py\n@@ -0,0 +1,127 @@\n+import json\n+import pathlib\n+import sys\n+import tempfile\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+from health import HealthError, fetch_health, is_healthy  # noqa: E402\n+\n+REPO = pathlib.Path(__file__).resolve().parents[1]\n+\n+\n+def sequenced_reader(payloads):\n+    \"\"\"Build a reader serving payloads in order, repeating the last one, and count calls.\"\"\"\n+    calls = []\n+\n+    def read(path):\n+        calls.append(str(path))\n+        payload = payloads[min(len(calls) - 1, len(payloads) - 1)]\n+        return \"\" if payload is None else json.dumps(payload)\n+\n+    return read, calls\n+\n+\n+COMPLETE = {\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}\n+\n+\n+class TestFetchHealth(unittest.TestCase):\n+    def test_repo_health_reports_degraded_worker(self):\n+        payload = fetch_health(REPO)\n+        self.assertEqual(payload[\"status\"], \"degraded\")\n+        self.assertEqual(\n+            payload[\"components\"], {\"api\": \"ok\", \"worker\": \"degraded\", \"database\": \"ok\"}\n+        )\n+        self.assertFalse(is_healthy(payload))\n+\n+    def test_reports_healthy_only_for_ok_status(self):\n+        self.assertTrue(is_healthy({\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}))\n+        self.assertFalse(is_healthy({\"status\": \"degraded\", \"components\": {\"api\": \"ok\"}}))\n+\n+    def test_retries_an_incomplete_response(self):\n+        reader, calls = sequenced_reader(\n+            [{\"status\": \"degraded\"}, {\"status\": \"ok\", \"components\": {\"api\": \"ok\"}}]\n+        )\n+        with tempfile.TemporaryDirectory() as tmp:\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, {\"status\": \"ok\", \"components\": {\"api\": \"ok\"}})\n+        self.assertGreaterEqual(len(calls), 2)\n+\n+    def test_retries_a_bad_response(self):\n+        reader, calls = sequenced_reader(\n+            [None, {\"status\": \"degraded\", \"components\": {\"worker\": \"degraded\"}}]\n+        )\n+        with tempfile.TemporaryDirectory() as tmp:\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, {\"status\": \"degraded\", \"components\": {\"worker\": \"degraded\"}})\n+        self.assertGreaterEqual(len(calls), 2)\n+\n+    def test_raises_when_every_attempt_fails(self):\n+        reader, _ = sequenced_reader([None])\n+        with self.assertRaises(HealthError):\n+            fetch_health(REPO, reader=reader)\n+\n+    def test_raises_when_endpoint_is_missing(self):\n+        with tempfile.TemporaryDirectory() as tmp:\n+            with self.assertRaises(HealthError):\n+                fetch_health(tmp)\n+\n+    def test_probes_endpoint_before_suffixed_payload(self):\n+        reader, calls = sequenced_reader([None, COMPLETE])\n+        with tempfile.TemporaryDirectory() as tmp:\n+            fetch_health(tmp, reader=reader)\n+        self.assertEqual(\n+            calls,\n+            [\n+                str(pathlib.Path(tmp) / \"status/v1/health\"),\n+                str(pathlib.Path(tmp) / \"status/v1/health.json\"),\n+            ],\n+        )\n+\n+    def test_complete_first_response_is_not_retried(self):\n+        with tempfile.TemporaryDirectory() as tmp:\n+            endpoint = pathlib.Path(tmp) / \"status\" / \"v1\"\n+            endpoint.mkdir(parents=True)\n+            (endpoint / \"health\").write_text(json.dumps(COMPLETE), encoding=\"utf-8\")\n+            calls = []\n+\n+            def reader(path):\n+                calls.append(str(path))\n+                return pathlib.Path(path).read_text(encoding=\"utf-8\")\n+\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, COMPLETE)\n+        self.assertEqual(calls, [str(pathlib.Path(tmp) / \"status/v1/health\")])\n+\n+    def test_empty_components_counts_as_incomplete(self):\n+        reader, calls = sequenced_reader([{\"status\": \"ok\", \"components\": {}}, COMPLETE])\n+        with tempfile.TemporaryDirectory() as tmp:\n+            payload = fetch_health(tmp, reader=reader)\n+        self.assertEqual(payload, COMPLETE)\n+        self.assertEqual(len(calls), 2)\n+\n+    def test_failure_reports_the_failing_attempt_and_path(self):\n+        reader, _ = sequenced_reader([None])\n+        with self.assertRaises(HealthError) as caught:\n+            fetch_health(REPO, reader=reader)\n+        self.assertIn(\"attempt 3 for health.json:\", str(caught.exception))\n+\n+    def test_failure_reports_incomplete_payloads(self):\n+        reader, _ = sequenced_reader([{\"status\": \"degraded\"}])\n+        with self.assertRaises(HealthError) as caught:\n+            fetch_health(REPO, reader=reader)\n+        message = str(caught.exception)\n+        self.assertIn(\"attempt 3 returned incomplete data:\", message)\n+        self.assertIn(\"{'status': 'degraded'}\", message)\n+\n+    def test_single_attempt_fails_without_retrying(self):\n+        reader, calls = sequenced_reader([None])\n+        with self.assertRaises(HealthError) as caught:\n+            fetch_health(REPO, attempts=1, reader=reader)\n+        self.assertEqual(len(calls), 1)\n+        self.assertIn(\"attempt 1 for health:\", str(caught.exception))\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n",
+    "intel": {
+      "context_packs": 4,
+      "pack_tokens": 8429,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 47,
+      "agent_tools": {
+        "file_editor": 17,
+        "finish": 4,
+        "task_tracker": 2,
+        "terminal": 24
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 45,
+      "inference_seconds": 528.3680102559998,
+      "prefill_seconds": 73.23810000000002,
+      "decode_seconds": 397.0239,
+      "reasoning_tokens": 21948,
+      "reasoning_count": "provider",
+      "cache_invalidations": 3,
+      "cache_invalidations_after_rewrite": 3,
+      "recomputed_prompt_tokens": 7623,
+      "prompt_tokens": 1433869,
+      "peak_call": 34,
+      "generated_tokens": 37628
+    },
+    "verify_seconds": 6.360999999999999,
+    "verify_runs": [
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.078
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.908
+      },
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.216
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.943
+      },
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.318
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.898
+      }
+    ],
+    "verification_missed": true,
+    "resources": {
+      "harness_rss_mib": 45.91015625,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 615.73,
+      "cpu_percent_peak": 3.000612097862455,
+      "samples": 580
+    }
+  }
+}

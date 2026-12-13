@@ -1,0 +1,88 @@
+{
+  "task": "t08-recover-enoent",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 2525,
+    "cached": 11763,
+    "output": 341,
+    "reasoning": 41
+  },
+  "seconds": {
+    "agent": 7.335962844,
+    "inference": 0,
+    "tools": 0.019,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 7,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "ls": 3,
+      "read": 4
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 41.9375,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 319.22,
+    "child_rss_mib": 131.328125,
+    "cpu_percent_peak": 27.874046133093362,
+    "samples": 9
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "detail": {
+    "llm_calls": 15,
+    "tool_calls": 7,
+    "tools": {
+      "ls": 3,
+      "read": 4
+    },
+    "tool_errors": 1,
+    "tool_ms": 19,
+    "invalid_tool_names": 0,
+    "empty_responses": 6,
+    "in_tok": 2525,
+    "out_tok": 341,
+    "cache_read": 11763,
+    "reasoning_tok": 41,
+    "stop": {
+      "stop": 1,
+      "toolUse": 5
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "Note: there's no `src/settings.py` — the repo has `src/config.py` (the parser) and `src/app.py`. The database host is defined in `config/app.ini`:\n\n- **Host: `db.internal.shop`** (port `5432`, database `shop`)\n\nOne quirk worth knowing: `app.ini` uses `key = value` lines with a `[database]` section header, but `parse_config()` in `src/config.py` splits on `:` — so parsing this file as-is would produce no entries. If the app is actually loading this file, that's likely a latent bug.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-t08-recover-enoent-1797134478674887188/events.jsonl",
+    "wall_seconds": 7.335962844,
+    "success": true,
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 41.9375,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 319.22,
+      "child_rss_mib": 131.328125,
+      "cpu_percent_peak": 27.874046133093362,
+      "samples": 9
+    },
+    "pi_version": "1.9.1"
+  }
+}

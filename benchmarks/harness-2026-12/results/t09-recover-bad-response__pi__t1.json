@@ -1,0 +1,92 @@
+{
+  "task": "t09-recover-bad-response",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 2861,
+    "cached": 15416,
+    "output": 608,
+    "reasoning": 253
+  },
+  "seconds": {
+    "agent": 11.185188011,
+    "inference": 0,
+    "tools": 0.108,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 7,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 3,
+      "grep": 1,
+      "ls": 1,
+      "read": 2
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 43.078125,
+    "gpu_mem_used_mib": 7501,
+    "sandbox_mem_mib": 318.83,
+    "child_rss_mib": 132.49609375,
+    "cpu_percent_peak": 27.933332242204173,
+    "samples": 13
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "detail": {
+    "llm_calls": 16,
+    "tool_calls": 7,
+    "tools": {
+      "bash": 3,
+      "grep": 1,
+      "ls": 1,
+      "read": 2
+    },
+    "tool_errors": 0,
+    "tool_ms": 108,
+    "invalid_tool_names": 0,
+    "empty_responses": 7,
+    "in_tok": 2861,
+    "out_tok": 608,
+    "cache_read": 15416,
+    "reasoning_tok": 253,
+    "stop": {
+      "stop": 1,
+      "toolUse": 6
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "**Not healthy — the service is degraded.**\n\nThe health endpoint (`status/v1/health.json`) reports:\n\n- **Overall status:** `degraded`\n- **Components:** `api`: ok, `database`: ok, `worker`: **degraded**\n\nI fetched it twice (second attempt parsed the JSON independently to confirm), and both attempts returned identical results, so the response is consistent and complete. The bottleneck is the **worker** component — the API and database are healthy, but the worker is degraded, which puts the overall service in a degraded state.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-t09-recover-bad-response-1797135259214834629/events.jsonl",
+    "wall_seconds": 11.185188011,
+    "success": true,
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 43.078125,
+      "gpu_mem_used_mib": 7501,
+      "sandbox_mem_mib": 318.83,
+      "child_rss_mib": 132.49609375,
+      "cpu_percent_peak": 27.933332242204173,
+      "samples": 13
+    },
+    "pi_version": "1.9.1"
+  }
+}
