@@ -32,8 +32,8 @@ zero value keeps the documented shape (ADR-0013).
 | Key | Effect |
 |---|---|
 | `compat.keep_llama_fields` | Sends the llama.cpp-only request fields the documented shape strips for cloud providers: `chat_template_kwargs`, `cache_prompt`, `ignore_eos`, `top_k`, `min_p`, `repeat_penalty`, `timings_per_token`, `id_slot`. Strata honours them; OpenAI's own API rejects unknown fields |
-| `compat.thinking_budget` | Sends `thinking_budget_tokens`, the server-side reasoning budget (Strata's field; verified honoured 2026-12-12: a small budget truncates the reasoning and the answer is still produced). A caller-set budget is stripped for providers that do not declare it |
-| `thinking_budget` (provider) | The per-response reasoning budget default for this provider, sent only when `compat.thinking_budget` is set and the caller set none |
+| `compat.thinking_budget` | Sends `thinking_budget_tokens`, the server-side reasoning budget (Strata's field; verified honoured 2026-12-12: a small budget truncates the reasoning and the answer is still produced). Local and external servers (llama.cpp-compatible) receive the budget by default; cloud providers need this flag, since OpenAI's own API rejects the field |
+| `thinking_budget` (provider) | The per-response reasoning budget default for this provider. A model profile's `server.reasoning_budget` overrides it (the profile is the model's own cap); the caller's own request value always wins |
 
 The same flags exist on the local path (`inference.compat`,
 `inference.thinking_budget`) for an external llama.cpp-compatible server

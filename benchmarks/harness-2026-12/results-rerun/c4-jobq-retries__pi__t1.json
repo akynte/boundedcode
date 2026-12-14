@@ -1,0 +1,91 @@
+{
+  "task": "c4-jobq-retries",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "error",
+  "tokens": {
+    "input": 4435,
+    "cached": 55802,
+    "output": 6507,
+    "reasoning": 1903
+  },
+  "seconds": {
+    "agent": 282.706348434,
+    "inference": 0,
+    "tools": 0.683,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 12,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 3,
+      "edit": 1,
+      "ls": 1,
+      "read": 3,
+      "write": 4
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 39.57421875,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 129.69921875,
+    "cpu_percent_peak": 44.84239342635704,
+    "samples": 153
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "error": "grading snapshot: git init -q -b main: context canceled: ",
+  "detail": {
+    "llm_calls": 23,
+    "tool_calls": 12,
+    "tools": {
+      "bash": 3,
+      "edit": 1,
+      "ls": 1,
+      "read": 3,
+      "write": 4
+    },
+    "tool_errors": 1,
+    "tool_ms": 683,
+    "invalid_tool_names": 0,
+    "empty_responses": 6,
+    "in_tok": 4435,
+    "out_tok": 6507,
+    "cache_read": 55802,
+    "reasoning_tok": 1903,
+    "stop": {
+      "stop": 1,
+      "toolUse": 8
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "All 13 tests pass. Summary of changes:\n\n**Bug fixes (`lib/queue.js`)**\n1. **Concurrency exceeded** — `run()` spawned `concurrency + 1` workers, so `concurrency: 2` allowed 3 jobs at once. Now it spawns exactly `concurrency` workers.\n2. **Result order** — workers pushed results into an array as they finished (completion order). Now `run()` snapshots the jobs and writes each result to a preallocated `results[index]`, so results always come back in add order.\n\n**New feature — retries, exponential backoff, dead-letter**\n- `lib/backoff.js` (new): exports `computeDelay(retryNumber, baseMs, maxMs)` → `min(baseMs * 2^(n-1), maxMs)`, clamping n to ≥ 1.\n- New constructor options on `JobQueue`: `maxRetries` (0), `backoffMs` (100), `maxBackoffMs` (30000), `sleep` (default `ms =\u003e new Promise(r =\u003e setTimeout(r, ms))`), `onDeadLetter`.\n- Failing jobs retry up to `maxRetries` times, awaiting `sleep(computeDelay(n, backoffMs, maxBackoffMs))` before retry n.\n- Every result now carries `attempts` (total handler calls): `{ id, ok: true, value, attempts }` or `{ id, ok: false, error, attempts }`.\n- Jobs that exhaust retries get `onDeadLetter(job, error)` called exactly once with the last Error object.\n- Options validated in the constructor: `RangeError` for non-integer/negative `maxRetries`, non-number/negative `backoffMs`/`maxBackoffMs`.\n- `stats()` returns `{ succeeded, failed, retries }` for the last `run()` (retries = total retries performed across jobs).\n\n**Tests (`test/`)**\n- `test/backoff.test.js` (new): backoff doubling and capping.\n- `test/queue.test.js`: both bug regressions (live-job peak tracking; reverse-completion ordering), retry success/failure paths with a fake sleep, `maxBackoffMs` capping, dead-letter firing once with the last Error, no-retries-by-default, `stats()`, option validation, and real-timer sleep.\n\nExisting API (including the `{ id, ok, error }` string-message shape) is unchanged, apart from the additive `attempts` field.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-c4-jobq-retries-1797187539172533853/events.jsonl",
+    "wall_seconds": 282.706348434,
+    "error": "grading snapshot: git init -q -b main: context canceled: ",
+    "success": false,
+    "resources": {
+      "harness_rss_mib": 39.57421875,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 129.69921875,
+      "cpu_percent_peak": 44.84239342635704,
+      "samples": 153
+    }
+  }
+}

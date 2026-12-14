@@ -148,13 +148,19 @@ func (u *OpenAIUpstream) prepare(ctx context.Context, body map[string]any) {
 // none the configured default travels instead. A caller's own value
 // always wins over the default.
 func (u *OpenAIUpstream) thinkingBudget(body map[string]any) {
+	// Local and external servers are llama.cpp-compatible (llama-server,
+	// Strata) and honour thinking_budget_tokens, so the budget travels to
+	// them by default; cloud providers need the compat flag, since OpenAI's
+	// own API rejects the field. Without this, external-mode models thought
+	// unbudgeted and reasoning consumed the whole attempt budget.
+	honours := !u.Cloud || u.Compat.ThinkingBudget
 	if _, ok := body["thinking_budget_tokens"]; !ok {
-		if u.Compat.ThinkingBudget && u.ThinkingBudget > 0 {
+		if honours && u.ThinkingBudget > 0 {
 			body["thinking_budget_tokens"] = u.ThinkingBudget
 		}
 		return
 	}
-	if !u.Compat.ThinkingBudget {
+	if !honours {
 		delete(body, "thinking_budget_tokens")
 	}
 }

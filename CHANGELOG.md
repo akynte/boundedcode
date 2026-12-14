@@ -6,6 +6,37 @@ Experimental (ADR-0011, [design](docs/design/everyday-agent.md)). Measured
 on its own suite (docs/benchmarks/direct-mode-suite-2026-10.md), not yet
 used on real work.
 
+### Pi RPC runtime, sandbox containment, and the runaway-reasoning defect (2026-12)
+
+- **Pi RPC adapter** (`agent.runtime: pi`) — the provisional primary runtime:
+  the pi worker (`pi --mode rpc`) runs inside the existing sandbox and its
+  event stream maps onto the same `agent.Event` vocabulary the governor, TUI
+  and telemetry already consume. OpenHands stays available as a fallback
+  (ADR-0014).
+- **Sandbox containment** — the pi worker's tool calls run under execbox with
+  the same mounts as OpenHands; the inference gateway stays host-side and the
+  sandbox only sees the stdio tunnel (ADR-0010).
+- **One tool surface** — pi's bash/read/edit/write map onto the shared
+  capability vocabulary (`capability.BoundedAction`), so both runtimes
+  present the same tools to the governor and TUI.
+- **Runaway-reasoning defect, root-caused from the qwen4 rerun**: thinking
+  models reasoned 78–91% of their tokens and burned the whole attempt budget
+  without acting. Fixes:
+  - the per-response **thinking budget** now travels from the model profile
+    (`server.reasoning_budget` → `thinking_budget_tokens`) to local and
+    external servers by default (cloud providers still need the compat flag);
+  - the **governor counts reasoning separately**
+    (`strategy.no_progress_reasoning_tokens`, default 24K) and stops
+    reasoning-heavy stalls early, reporting "N reasoning + M other generated
+    tokens" in the stopped-strategy summary;
+  - a **repeated identical verification failure blocks** the task with an
+    explicit outcome instead of burning every attempt on it.
+- **Environment gap (found, not yet fixed)** — SWE-bench-style tasks fail on
+  the sandbox's Python 3.14 + latest numpy (removed `cgi`, `ast.Str`,
+  `numpy.core`, conftest imports), not on model capability: the pi arm's
+  correct astropy patch still failed its hidden check. Per-task environment
+  setup is the next product step.
+
 ### Fast and lean on a small local model
 
 - The system prompt is identical from turn to turn: the environment (git

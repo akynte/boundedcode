@@ -47,25 +47,30 @@ type governor struct {
 	cfg   config.StrategyBudget
 	start time.Time
 
-	mu            sync.Mutex
-	genStart      int // gateway generated tokens when the attempt started
-	genAtProgress int
-	edits         int
-	testFailed    bool
-	lastCmd       string
-	progress      []string
-	inspected     map[string]int
-	commands      int
+	mu                  sync.Mutex
+	genStart            int // gateway generated tokens when the attempt started
+	genAtProgress       int
+	reasonStart         int // gateway reasoning count when the attempt started
+	reasoningAtProgress int
+	lastGen             int // latest observed generated count (for the summary)
+	lastReasoned        int // latest observed reasoning count (for the summary)
+	edits               int
+	testFailed          bool
+	lastCmd             string
+	progress            []string
+	inspected           map[string]int
+	commands            int
 }
 
-func newGovernor(cfg config.StrategyBudget, generated int, now time.Time) *governor {
-	return &governor{cfg: cfg, start: now, genStart: generated, genAtProgress: generated, inspected: map[string]int{}}
+func newGovernor(cfg config.StrategyBudget, generated, reasoned int, now time.Time) *governor {
+	return &governor{cfg: cfg, start: now, genStart: generated, genAtProgress: generated,
+		reasonStart: reasoned, reasoningAtProgress: reasoned, inspected: map[string]int{}}
 }
 
 // observe updates the governor from one agent event. It is called from the
-// runtime's event callback, so the generated-token count of the moment is
-// passed in by the caller.
-func (g *governor) observe(e agent.Event, generated int) {
+// runtime's event callback, so the generated- and reasoning-token counts of
+// the moment are passed in by the caller.
+func (g *governor) observe(e agent.Event, generated, reasoned int) {
 	if e.Kind != "ActionEvent" && e.Kind != "ObservationEvent" {
 		return
 	}
@@ -93,11 +98,11 @@ func (g *governor) observe(e agent.Event, generated int) {
 			g.inspected[act.Path]++
 		case eff.Has(capability.Write):
 			if g.edits == 0 {
-				g.mark(generated, "first edit")
+				g.mark(generated, reasoned, "first edit")
 			}
 			g.edits++
 			if act.Command == "create" && verify.IsTestFile(act.Path) {
-				g.mark(generated, "created test file "+act.Path)
+				g.mark(generated, reasoned, "created test file "+act.Path)
 			}
 		}
 	case "ObservationEvent":
@@ -113,21 +118,31 @@ func (g *governor) observe(e agent.Event, generated int) {
 			g.testFailed = true
 		} else if g.testFailed {
 			g.testFailed = false
-			g.mark(generated, "a failing test now passes")
+			g.mark(generated, reasoned, "a failing test now passes")
 		}
 	}
 }
 
-func (g *governor) mark(generated int, what string) {
+func (g *governor) mark(generated, reasoned int, what string) {
 	g.genAtProgress = generated
+	g.reasoningAtProgress = reasoned
 	g.progress = append(g.progress, what)
 }
 
-// check reports whether the attempt must stop, and why.
-func (g *governor) check(generated int, now time.Time) (bool, string) {
+// check reports whether the attempt must stop, and why. The reasoning check
+// fires first: a thinking model that burns its no-progress allowance on
+// reasoning alone is stopped before the total-token allowance is spent, so
+// excessive reasoning without productive action ends the attempt early.
+func (g *governor) check(generated, reasoned int, now time.Time) (bool, string) {
+	g.mu.Lock()
+	g.lastGen = generated
+	g.lastReasoned = reasoned
+	g.mu.Unlock()
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	switch {
+	case g.cfg.NoProgressReasoningTokens > 0 && reasoned-g.reasoningAtProgress >= g.cfg.NoProgressReasoningTokens:
+		return true, fmt.Sprintf("%d reasoning tokens since the last productive action (%s)", reasoned-g.reasoningAtProgress, g.lastProgressLocked())
 	case g.cfg.NoProgressTokens > 0 && generated-g.genAtProgress >= g.cfg.NoProgressTokens:
 		return true, fmt.Sprintf("%d tokens generated since the last progress (%s)", generated-g.genAtProgress, g.lastProgressLocked())
 	case g.cfg.MaxTokens > 0 && generated-g.genStart >= g.cfg.MaxTokens:
@@ -148,7 +163,6 @@ func (g *governor) lastProgressLocked() string {
 // summary describes the stopped strategy for the ledger and the next attempt.
 func (g *governor) summary() string {
 	g.mu.Lock()
-	defer g.mu.Unlock()
 	type kv struct {
 		path string
 		n    int
@@ -160,8 +174,15 @@ func (g *governor) summary() string {
 	sort.Slice(files, func(i, j int) bool {
 		return files[i].n > files[j].n || files[i].n == files[j].n && files[i].path < files[j].path
 	})
+	edits, commands := g.edits, g.commands
+	lastGen, lastReasoned := g.lastGen, g.lastReasoned
+	progress := append([]string(nil), g.progress...)
+	g.mu.Unlock()
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d edits, %d shell commands, %d files read", g.edits, g.commands, len(files))
+	fmt.Fprintf(&b, "%d edits, %d shell commands, %d files read", edits, commands, len(files))
+	if lastReasoned > 0 || lastGen > 0 {
+		fmt.Fprintf(&b, "; %d reasoning + %d other generated tokens", lastReasoned, max(0, lastGen-lastReasoned))
+	}
 	if len(files) > 0 {
 		b.WriteString("; most re-read: ")
 		for i, f := range files[:min(5, len(files))] {
@@ -171,8 +192,8 @@ func (g *governor) summary() string {
 			fmt.Fprintf(&b, "%s (%d×)", relWork(f.path), f.n)
 		}
 	}
-	if len(g.progress) > 0 {
-		b.WriteString("; progress: " + strings.Join(g.progress, ", "))
+	if len(progress) > 0 {
+		b.WriteString("; progress: " + strings.Join(progress, ", "))
 	}
 	return b.String()
 }

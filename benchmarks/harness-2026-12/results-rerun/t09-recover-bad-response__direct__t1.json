@@ -1,0 +1,312 @@
+{
+  "task": "t09-recover-bad-response",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 23821,
+    "cached": 20551,
+    "output": 713,
+    "reasoning": 195
+  },
+  "seconds": {
+    "agent": 12.085745524,
+    "inference": 11.967145701,
+    "tools": 0.06987402000000001,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 7,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 2,
+      "glob": 1,
+      "read": 4
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 49.40234375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 12.160656574278349,
+    "samples": 14
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "detail": {
+    "id": "t09-recover-bad-response",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "chat",
+    "routed": "no change requested",
+    "switched": "code",
+    "turns": 1,
+    "model_calls": 5,
+    "tool_calls": 7,
+    "tools": {
+      "bash": 2,
+      "glob": 1,
+      "read": 4
+    },
+    "prompt_tokens": 23821,
+    "cached_prompt_tokens": 20551,
+    "generated_tokens": 713,
+    "peak_prompt_tokens": 5560,
+    "tool_result_bytes": 2366,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "batches": 1,
+    "batch_calls": 3,
+    "batch_wall_seconds": 0.00017,
+    "batch_sum_seconds": 0.000228,
+    "outcomes": {
+      "calls": {
+        "bash": 2,
+        "glob": 1,
+        "read": 4
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 4,
+    "redundant_reads": 0,
+    "retrieved": 1,
+    "wall_seconds": 12.441620459,
+    "answer": "**Not fully healthy — the service is degraded.**\n\nI fetched `status/v1/health.json` twice (the response was identical and valid JSON both times):\n\n```json\n{\n  \"status\": \"degraded\",\n  \"components\": {\n    \"api\": \"ok\",\n    \"worker\": \"degraded\",\n    \"database\": \"ok\"\n  }\n}\n```\n\n- **api**: ok\n- **database**: ok\n- **worker**: degraded ← the culprit\n\nThe top-level status is `\"degraded\"`, driven entirely by the worker component. So the service is up and serving (API and database are healthy), but something in the background worker is impaired — worth checking the worker process/logs if you want it back to fully healthy.",
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "session_id": "20261214-051829-25da",
+    "language": "python",
+    "agent_seconds": 12.085745524,
+    "tool_seconds": 0.06987402000000001,
+    "harness_seconds": 0.04872580300000026,
+    "phase_seconds": {
+      "project_map": 0.000123899,
+      "seed_pack": 0.001357887,
+      "working_set": 0.00085011
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 2,
+        "seconds": 0.06939959600000001,
+        "max_seconds": 0.040595803,
+        "result_bytes": 1105
+      },
+      "glob": {
+        "calls": 1,
+        "seconds": 0.000158337,
+        "max_seconds": 0.000158337,
+        "result_bytes": 21
+      },
+      "read": {
+        "calls": 4,
+        "seconds": 0.000316087,
+        "max_seconds": 0.000087111,
+        "result_bytes": 1240
+      }
+    },
+    "call_stats": {
+      "calls": 5,
+      "inference_seconds": 11.967145701,
+      "prefill_seconds": 4.6624,
+      "decode_seconds": 7.244199999999999,
+      "ttft_median_ms": 774.935201,
+      "ttft_max_ms": 1804.922373,
+      "reasoning_tokens": 195,
+      "reasoning_count": "provider",
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 1032,
+      "evaluated_prompt_tokens": 3270,
+      "peak_call": 4,
+      "generated_tokens": 713,
+      "drafted_tokens": 527,
+      "accepted_tokens": 396,
+      "roles": {
+        "answer": {
+          "calls": 2,
+          "generated_tokens": 261,
+          "reasoning_tokens": 89,
+          "seconds": 4.5160434
+        },
+        "explore": {
+          "calls": 3,
+          "generated_tokens": 452,
+          "reasoning_tokens": 106,
+          "seconds": 7.451102301000001
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 3970,
+        "cached_tokens": 3051,
+        "completion_tokens": 30,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 1491.379873,
+        "prefill_ms": 1382.6,
+        "decode_ms": 311.8,
+        "total_ms": 1702.163469,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 919,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 22,
+        "accepted_tokens": 18,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4083,
+        "cached_tokens": 3999,
+        "completion_tokens": 231,
+        "reasoning_tokens": 88,
+        "reasoning_source": "provider",
+        "ttft_ms": 414.543615,
+        "prefill_ms": 374.8,
+        "decode_ms": 2413.2,
+        "total_ms": 2813.879931,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 84,
+        "messages": 4,
+        "changed": -1,
+        "drafted_tokens": 163,
+        "accepted_tokens": 119,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4877,
+        "cached_tokens": 3051,
+        "completion_tokens": 102,
+        "reasoning_tokens": 26,
+        "reasoning_source": "provider",
+        "ttft_ms": 1804.922373,
+        "prefill_ms": 1781.5,
+        "decode_ms": 1049.6,
+        "total_ms": 2840.182799,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 1826,
+        "messages": 7,
+        "changed": 1,
+        "drafted_tokens": 86,
+        "accepted_tokens": 58,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 5331,
+        "cached_tokens": 4978,
+        "completion_tokens": 142,
+        "reasoning_tokens": 35,
+        "reasoning_source": "provider",
+        "ttft_ms": 774.935201,
+        "prefill_ms": 752.6,
+        "decode_ms": 1425,
+        "total_ms": 2186.125082,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 353,
+        "messages": 11,
+        "changed": -1,
+        "drafted_tokens": 98,
+        "accepted_tokens": 79,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 5560,
+        "cached_tokens": 5472,
+        "completion_tokens": 208,
+        "reasoning_tokens": 45,
+        "reasoning_source": "provider",
+        "ttft_ms": 394.451827,
+        "prefill_ms": 370.9,
+        "decode_ms": 2044.6,
+        "total_ms": 2424.79442,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 88,
+        "messages": 13,
+        "changed": -1,
+        "drafted_tokens": 158,
+        "accepted_tokens": 122,
+        "role": "explore"
+      }
+    ],
+    "context": {
+      "call": 4,
+      "prompt_tokens": 5560,
+      "counting": "estimate",
+      "sections": {
+        "assistant": {
+          "bytes": 381,
+          "tokens": 120
+        },
+        "environment": {
+          "bytes": 700,
+          "tokens": 219
+        },
+        "project_map": {
+          "bytes": 301,
+          "tokens": 95
+        },
+        "seed_pack": {
+          "bytes": 134,
+          "tokens": 42
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 1105,
+          "tokens": 346
+        },
+        "tool:glob": {
+          "bytes": 21,
+          "tokens": 7
+        },
+        "tool:read": {
+          "bytes": 1240,
+          "tokens": 388
+        },
+        "tool_calls": {
+          "bytes": 475,
+          "tokens": 149
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 248,
+          "tokens": 78
+        }
+      },
+      "framing_tokens": -174
+    },
+    "resources": {
+      "harness_rss_mib": 49.40234375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 12.160656574278349,
+      "samples": 14
+    }
+  }
+}

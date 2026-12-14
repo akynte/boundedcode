@@ -1,0 +1,158 @@
+{
+  "task": "swe-django-15957",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 379998,
+    "cached": 3882886,
+    "output": 140902,
+    "reasoning": 113486
+  },
+  "seconds": {
+    "agent": 1861.221024897,
+    "inference": 1783.8045703230007,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 158,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 143,
+      "edit": 5,
+      "read": 10
+    }
+  },
+  "stop": {
+    "reason": "governor: 40272 tokens generated since the last progress (none yet),governor: the attempt generated 50469 tokens,governor: the attempt generated 50161 tokens",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 4,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 51.94921875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 103.98624969023098,
+    "samples": 1865
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: governor: 40272 tokens generated since the last progress (none yet), governor: the attempt generated 50469 tokens, governor: the attempt generated 50161 tokens",
+  "agent_patch": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex b192df4..cea694a 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -72,6 +72,20 @@ from django.db.models.utils import resolve_callables\n from django.utils.functional import cached_property\n \n \n+def _filter_prefetch_queryset(queryset, query):\n+    \"\"\"\n+    Apply the filters in ``query`` to ``queryset``.\n+\n+    Unlike QuerySet.filter(), this also works with sliced querysets, since\n+    adding a WHERE clause doesn't change the LIMIT/OFFSET taken by the slice.\n+    \"\"\"\n+    if queryset.query.is_sliced:\n+        clone = queryset._chain()\n+        clone._filter_or_exclude_inplace(False, (), query)\n+        return clone\n+    return queryset.filter(**query)\n+\n+\n class ForeignKeyDeferredAttribute(DeferredAttribute):\n     def __set__(self, instance, value):\n         if instance.__dict__.get(self.field.attname) != value and self.field.is_cached(\n@@ -145,7 +159,7 @@ class ForwardManyToOneDescriptor:\n             }\n         else:\n             query = {\"%s__in\" % self.field.related_query_name(): instances}\n-        queryset = queryset.filter(**query)\n+        queryset = _filter_prefetch_queryset(queryset, query)\n \n         # Since we're going to assign directly in the cache,\n         # we must manage the reverse relation cache manually.\n@@ -404,7 +418,7 @@ class ReverseOneToOneDescriptor:\n         instance_attr = self.related.field.get_foreign_related_value\n         instances_dict = {instance_attr(inst): inst for inst in instances}\n         query = {\"%s__in\" % self.related.field.name: instances}\n-        queryset = queryset.filter(**query)\n+        queryset = _filter_prefetch_queryset(queryset, query)\n \n         # Since we're going to assign directly in the cache,\n         # we must manage the reverse relation cache manually.\n@@ -663,7 +677,7 @@ def create_reverse_many_to_one_manager(superclass, rel):\n             if self._db:\n                 queryset = queryset.using(self._db)\n             queryset._defer_next_filter = True\n-            queryset = queryset.filter(**self.core_filters)\n+            queryset = _filter_prefetch_queryset(queryset, self.core_filters)\n             for field in self.field.foreign_related_fields:\n                 val = getattr(self.instance, field.attname)\n                 if val is None or (val == \"\" and empty_strings_as_null):\n@@ -719,7 +733,7 @@ def create_reverse_many_to_one_manager(superclass, rel):\n             instance_attr = self.field.get_foreign_related_value\n             instances_dict = {instance_attr(inst): inst for inst in instances}\n             query = {\"%s__in\" % self.field.name: instances}\n-            queryset = queryset.filter(**query)\n+            queryset = _filter_prefetch_queryset(queryset, query)\n \n             # Since we just bypassed this class' get_queryset(), we must manage\n             # the reverse relation manually.\n@@ -1029,7 +1043,9 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n             if self._db:\n                 queryset = queryset.using(self._db)\n             queryset._defer_next_filter = True\n-            return queryset._next_is_sticky().filter(**self.core_filters)\n+            return _filter_prefetch_queryset(\n+                queryset._next_is_sticky(), self.core_filters\n+            )\n \n         def _remove_prefetched_objects(self):\n             try:\n@@ -1052,7 +1068,7 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n             queryset = queryset.using(queryset._db or self._db)\n \n             query = {\"%s__in\" % self.query_field_name: instances}\n-            queryset = queryset._next_is_sticky().filter(**query)\n+            queryset = _filter_prefetch_queryset(queryset._next_is_sticky(), query)\n \n             # M2M: need to annotate the query in order to get the primary model\n             # that the secondary model was actually related to. We know that\n@@ -1065,14 +1081,19 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n             join_table = fk.model._meta.db_table\n             connection = connections[queryset.db]\n             qn = connection.ops.quote_name\n-            queryset = queryset.extra(\n-                select={\n-                    \"_prefetch_related_val_%s\"\n-                    % f.attname: \"%s.%s\"\n-                    % (qn(join_table), qn(f.column))\n-                    for f in fk.local_related_fields\n-                }\n-            )\n+            select = {\n+                \"_prefetch_related_val_%s\"\n+                % f.attname: \"%s.%s\" % (qn(join_table), qn(f.column))\n+                for f in fk.local_related_fields\n+            }\n+            if queryset.query.is_sliced:\n+                # extra() raises once a slice has been taken, but adding a\n+                # SELECT column doesn't change the rows selected by the slice.\n+                clone = queryset._chain()\n+                clone.query.add_extra(select, None, None, None, None, None)\n+                queryset = clone\n+            else:\n+                queryset = queryset.extra(select=select)\n             return (\n                 queryset,\n                 lambda result: tuple(\ndiff --git a/tests/prefetch_related/tests.py b/tests/prefetch_related/tests.py\nindex 1ac17fd..c3266d8 100644\n--- a/tests/prefetch_related/tests.py\n+++ b/tests/prefetch_related/tests.py\n@@ -402,6 +402,58 @@ class PrefetchRelatedTests(TestDataMixin, TestCase):\n             Book.objects.prefetch_related(\"authors\").iterator()\n \n \n+class PrefetchLimitTests(TestDataMixin, TestCase):\n+    def test_sliced_queryset_reverse_fk(self):\n+        AuthorAddress.objects.create(author=self.author1, address=\"1 Example St\")\n+        AuthorAddress.objects.create(author=self.author1, address=\"2 Example St\")\n+        with self.assertNumQueries(2):\n+            authors = list(\n+                Author.objects.prefetch_related(\n+                    Prefetch(\n+                        \"addresses\",\n+                        queryset=AuthorAddress.objects.all()[:2],\n+                        to_attr=\"example_addresses\",\n+                    )\n+                )\n+            )\n+        self.assertEqual(len(authors[0].example_addresses), 2)\n+        self.assertEqual(authors[1].example_addresses, [])\n+\n+    def test_sliced_queryset_forward_m2m(self):\n+        with self.assertNumQueries(2):\n+            books = list(\n+                Book.objects.prefetch_related(\n+                    Prefetch(\"authors\", queryset=Author.objects.all()[:2])\n+                )\n+            )\n+        # The slice applies to the whole prefetch query, so only the first\n+        # author in the ordering is fetched.\n+        self.assertSequenceEqual(books[0].authors.all(), [self.author1])\n+        self.assertSequenceEqual(books[2].authors.all(), [])\n+\n+    def test_sliced_queryset_reverse_m2m(self):\n+        with self.assertNumQueries(2):\n+            authors = list(\n+                Author.objects.prefetch_related(\n+                    Prefetch(\"books\", queryset=Book.objects.all()[:2])\n+                )\n+            )\n+        # The slice applies to the whole prefetch query, so only the first\n+        # two books in the ordering are fetched.\n+        self.assertSequenceEqual(authors[0].books.all(), [self.book1])\n+        self.assertSequenceEqual(authors[3].books.all(), [])\n+\n+    def test_sliced_queryset_reverse_ordering(self):\n+        with self.assertNumQueries(2):\n+            books = list(\n+                Book.objects.prefetch_related(\n+                    Prefetch(\"authors\", queryset=Author.objects.all().reverse()[:2])\n+                )\n+            )\n+        self.assertSequenceEqual(books[0].authors.all(), [self.author3])\n+        self.assertSequenceEqual(books[3].authors.all(), [self.author4])\n+\n+\n class RawQuerySetTests(TestDataMixin, TestCase):\n     def test_basic(self):\n         with self.assertNumQueries(2):\n",
+  "detail": {
+    "id": "swe-django-15957",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "completed",
+    "self_verified": true,
+    "tests_green": true,
+    "attempts": 3,
+    "local_tokens": 379998,
+    "generated_tokens": 140902,
+    "cached_prompt_tokens": 3882886,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 4,
+    "resumes": 0,
+    "wall_seconds": 1865.809024897,
+    "failed_checks": [
+      "django: sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 prefetch_related.tests: …ual(book.authors_sliced, list(book.authors.all())[1:])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: [\u003cAuthor: Emily\u003e] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n\u003cAuthor: Emily\u003e\n\n- [\u003cAuthor: Emily\u003e]\n+ []\n\n----------------------------------------------------------------------\nRan 93 tests in 0.155s\n\nFAILED (failures=8)\nDestroying test database for alias 'default' ('file:memorydb_default?mode=memory\u0026cache=shared')...\nDestroying test database for alias 'other' ('file:memorydb_other?mode=memory\u0026cache=shared')...\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-ac15c6",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-django-15957-1797197010634990463/state",
+    "agent_patch": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex b192df4..cea694a 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -72,6 +72,20 @@ from django.db.models.utils import resolve_callables\n from django.utils.functional import cached_property\n \n \n+def _filter_prefetch_queryset(queryset, query):\n+    \"\"\"\n+    Apply the filters in ``query`` to ``queryset``.\n+\n+    Unlike QuerySet.filter(), this also works with sliced querysets, since\n+    adding a WHERE clause doesn't change the LIMIT/OFFSET taken by the slice.\n+    \"\"\"\n+    if queryset.query.is_sliced:\n+        clone = queryset._chain()\n+        clone._filter_or_exclude_inplace(False, (), query)\n+        return clone\n+    return queryset.filter(**query)\n+\n+\n class ForeignKeyDeferredAttribute(DeferredAttribute):\n     def __set__(self, instance, value):\n         if instance.__dict__.get(self.field.attname) != value and self.field.is_cached(\n@@ -145,7 +159,7 @@ class ForwardManyToOneDescriptor:\n             }\n         else:\n             query = {\"%s__in\" % self.field.related_query_name(): instances}\n-        queryset = queryset.filter(**query)\n+        queryset = _filter_prefetch_queryset(queryset, query)\n \n         # Since we're going to assign directly in the cache,\n         # we must manage the reverse relation cache manually.\n@@ -404,7 +418,7 @@ class ReverseOneToOneDescriptor:\n         instance_attr = self.related.field.get_foreign_related_value\n         instances_dict = {instance_attr(inst): inst for inst in instances}\n         query = {\"%s__in\" % self.related.field.name: instances}\n-        queryset = queryset.filter(**query)\n+        queryset = _filter_prefetch_queryset(queryset, query)\n \n         # Since we're going to assign directly in the cache,\n         # we must manage the reverse relation cache manually.\n@@ -663,7 +677,7 @@ def create_reverse_many_to_one_manager(superclass, rel):\n             if self._db:\n                 queryset = queryset.using(self._db)\n             queryset._defer_next_filter = True\n-            queryset = queryset.filter(**self.core_filters)\n+            queryset = _filter_prefetch_queryset(queryset, self.core_filters)\n             for field in self.field.foreign_related_fields:\n                 val = getattr(self.instance, field.attname)\n                 if val is None or (val == \"\" and empty_strings_as_null):\n@@ -719,7 +733,7 @@ def create_reverse_many_to_one_manager(superclass, rel):\n             instance_attr = self.field.get_foreign_related_value\n             instances_dict = {instance_attr(inst): inst for inst in instances}\n             query = {\"%s__in\" % self.field.name: instances}\n-            queryset = queryset.filter(**query)\n+            queryset = _filter_prefetch_queryset(queryset, query)\n \n             # Since we just bypassed this class' get_queryset(), we must manage\n             # the reverse relation manually.\n@@ -1029,7 +1043,9 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n             if self._db:\n                 queryset = queryset.using(self._db)\n             queryset._defer_next_filter = True\n-            return queryset._next_is_sticky().filter(**self.core_filters)\n+            return _filter_prefetch_queryset(\n+                queryset._next_is_sticky(), self.core_filters\n+            )\n \n         def _remove_prefetched_objects(self):\n             try:\n@@ -1052,7 +1068,7 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n             queryset = queryset.using(queryset._db or self._db)\n \n             query = {\"%s__in\" % self.query_field_name: instances}\n-            queryset = queryset._next_is_sticky().filter(**query)\n+            queryset = _filter_prefetch_queryset(queryset._next_is_sticky(), query)\n \n             # M2M: need to annotate the query in order to get the primary model\n             # that the secondary model was actually related to. We know that\n@@ -1065,14 +1081,19 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n             join_table = fk.model._meta.db_table\n             connection = connections[queryset.db]\n             qn = connection.ops.quote_name\n-            queryset = queryset.extra(\n-                select={\n-                    \"_prefetch_related_val_%s\"\n-                    % f.attname: \"%s.%s\"\n-                    % (qn(join_table), qn(f.column))\n-                    for f in fk.local_related_fields\n-                }\n-            )\n+            select = {\n+                \"_prefetch_related_val_%s\"\n+                % f.attname: \"%s.%s\" % (qn(join_table), qn(f.column))\n+                for f in fk.local_related_fields\n+            }\n+            if queryset.query.is_sliced:\n+                # extra() raises once a slice has been taken, but adding a\n+                # SELECT column doesn't change the rows selected by the slice.\n+                clone = queryset._chain()\n+                clone.query.add_extra(select, None, None, None, None, None)\n+                queryset = clone\n+            else:\n+                queryset = queryset.extra(select=select)\n             return (\n                 queryset,\n                 lambda result: tuple(\ndiff --git a/tests/prefetch_related/tests.py b/tests/prefetch_related/tests.py\nindex 1ac17fd..c3266d8 100644\n--- a/tests/prefetch_related/tests.py\n+++ b/tests/prefetch_related/tests.py\n@@ -402,6 +402,58 @@ class PrefetchRelatedTests(TestDataMixin, TestCase):\n             Book.objects.prefetch_related(\"authors\").iterator()\n \n \n+class PrefetchLimitTests(TestDataMixin, TestCase):\n+    def test_sliced_queryset_reverse_fk(self):\n+        AuthorAddress.objects.create(author=self.author1, address=\"1 Example St\")\n+        AuthorAddress.objects.create(author=self.author1, address=\"2 Example St\")\n+        with self.assertNumQueries(2):\n+            authors = list(\n+                Author.objects.prefetch_related(\n+                    Prefetch(\n+                        \"addresses\",\n+                        queryset=AuthorAddress.objects.all()[:2],\n+                        to_attr=\"example_addresses\",\n+                    )\n+                )\n+            )\n+        self.assertEqual(len(authors[0].example_addresses), 2)\n+        self.assertEqual(authors[1].example_addresses, [])\n+\n+    def test_sliced_queryset_forward_m2m(self):\n+        with self.assertNumQueries(2):\n+            books = list(\n+                Book.objects.prefetch_related(\n+                    Prefetch(\"authors\", queryset=Author.objects.all()[:2])\n+                )\n+            )\n+        # The slice applies to the whole prefetch query, so only the first\n+        # author in the ordering is fetched.\n+        self.assertSequenceEqual(books[0].authors.all(), [self.author1])\n+        self.assertSequenceEqual(books[2].authors.all(), [])\n+\n+    def test_sliced_queryset_reverse_m2m(self):\n+        with self.assertNumQueries(2):\n+            authors = list(\n+                Author.objects.prefetch_related(\n+                    Prefetch(\"books\", queryset=Book.objects.all()[:2])\n+                )\n+            )\n+        # The slice applies to the whole prefetch query, so only the first\n+        # two books in the ordering are fetched.\n+        self.assertSequenceEqual(authors[0].books.all(), [self.book1])\n+        self.assertSequenceEqual(authors[3].books.all(), [])\n+\n+    def test_sliced_queryset_reverse_ordering(self):\n+        with self.assertNumQueries(2):\n+            books = list(\n+                Book.objects.prefetch_related(\n+                    Prefetch(\"authors\", queryset=Author.objects.all().reverse()[:2])\n+                )\n+            )\n+        self.assertSequenceEqual(books[0].authors.all(), [self.author3])\n+        self.assertSequenceEqual(books[3].authors.all(), [self.author4])\n+\n+\n class RawQuerySetTests(TestDataMixin, TestCase):\n     def test_basic(self):\n         with self.assertNumQueries(2):\n",
+    "intel": {
+      "context_packs": 3,
+      "pack_tokens": 12612,
+      "code_tokens": 7472,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 15,
+      "graph_ms": 291.068,
+      "serena_symbols": 0,
+      "graph_symbols": 3,
+      "fallbacks": 0,
+      "agent_tool_calls": 158,
+      "agent_tools": {
+        "bash": 143,
+        "edit": 5,
+        "read": 10
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 150,
+      "inference_seconds": 1783.8045703230007,
+      "prefill_seconds": 216.57799999999997,
+      "decode_seconds": 1558.3509000000004,
+      "reasoning_tokens": 113486,
+      "reasoning_count": "provider",
+      "cache_invalidations": 9,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 94124,
+      "failed_calls": 3,
+      "prompt_tokens": 4122820,
+      "peak_call": 36,
+      "generated_tokens": 141113
+    },
+    "verify_seconds": 4.588,
+    "verify_runs": [
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.278
+      },
+      {
+        "repo": "django",
+        "scope": "full",
+        "passed": true,
+        "seconds": 1.053
+      },
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.155
+      },
+      {
+        "repo": "django",
+        "scope": "full",
+        "passed": true,
+        "seconds": 1.102
+      }
+    ],
+    "stalls": [
+      "governor: 40272 tokens generated since the last progress (none yet)",
+      "governor: the attempt generated 50469 tokens",
+      "governor: the attempt generated 50161 tokens"
+    ],
+    "failure_class": "verification_false_pass",
+    "resources": {
+      "harness_rss_mib": 51.94921875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 103.98624969023098,
+      "samples": 1865
+    }
+  }
+}

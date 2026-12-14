@@ -1,0 +1,177 @@
+{
+  "task": "swe-pytest-7324",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "timeout",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 520584,
+    "cached": 5771278,
+    "output": 214790,
+    "reasoning": 179421
+  },
+  "seconds": {
+    "agent": 2707.2152327569997,
+    "inference": 2601.324177205999,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 216,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 200,
+      "edit": 7,
+      "read": 9
+    }
+  },
+  "stop": {
+    "reason": "timeout,governor: 40919 tokens generated since the last progress (none yet),governor: 40500 tokens generated since the last progress (none yet),governor: 40531 tokens generated since the last progress (none yet),governor: the attempt generated 50848 tokens",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 6,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 55.8984375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 71.94954667548565,
+    "samples": 2713
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: timeout, governor: 40919 tokens generated since the last progress (none yet), governor: 40500 tokens generated since the last progress (none yet), governor: 40531 tokens generated since the last progress (none yet), governor: the attempt generated 50848 tokens",
+  "agent_patch": "diff --git a/_pytest b/_pytest\nnew file mode 120000\nindex 0000000..43ac534\n--- /dev/null\n+++ b/_pytest\n@@ -0,0 +1 @@\n+src/_pytest\n\\ No newline at end of file\ndiff --git a/pytest b/pytest\nnew file mode 120000\nindex 0000000..3ae84af\n--- /dev/null\n+++ b/pytest\n@@ -0,0 +1 @@\n+src/pytest\n\\ No newline at end of file\ndiff --git a/src/_pytest/assertion/rewrite.py b/src/_pytest/assertion/rewrite.py\nindex cec0c55..4867751 100644\n--- a/src/_pytest/assertion/rewrite.py\n+++ b/src/_pytest/assertion/rewrite.py\n@@ -669,12 +669,6 @@ class AssertionRewriter(ast.NodeVisitor):\n         if not mod.body:\n             # Nothing to do.\n             return\n-        # Insert some special imports at the top of the module but after any\n-        # docstrings and __future__ imports.\n-        aliases = [\n-            ast.alias(\"builtins\", \"@py_builtins\"),\n-            ast.alias(\"_pytest.assertion.rewrite\", \"@pytest_ar\"),\n-        ]\n         doc = getattr(mod, \"docstring\", None)\n         expect_docstring = doc is None\n         if doc is not None and self.is_rewrite_disabled(doc):\n@@ -685,9 +679,10 @@ class AssertionRewriter(ast.NodeVisitor):\n             if (\n                 expect_docstring\n                 and isinstance(item, ast.Expr)\n-                and isinstance(item.value, ast.Str)\n+                and isinstance(item.value, ast.Constant)\n+                and isinstance(item.value.value, str)\n             ):\n-                doc = item.value.s\n+                doc = item.value.value\n                 if self.is_rewrite_disabled(doc):\n                     return\n                 expect_docstring = False\n@@ -701,6 +696,14 @@ class AssertionRewriter(ast.NodeVisitor):\n             pos += 1\n         else:\n             lineno = item.lineno\n+        # Insert some special imports at the top of the module but after any\n+        # docstrings and __future__ imports.\n+        aliases = [\n+            ast.alias(\"builtins\", \"@py_builtins\", lineno=lineno, col_offset=0),\n+            ast.alias(\n+                \"_pytest.assertion.rewrite\", \"@pytest_ar\", lineno=lineno, col_offset=0\n+            ),\n+        ]\n         imports = [\n             ast.Import([alias], lineno=lineno, col_offset=0) for alias in aliases\n         ]\n@@ -800,7 +803,7 @@ class AssertionRewriter(ast.NodeVisitor):\n         current = self.stack.pop()\n         if self.stack:\n             self.explanation_specifiers = self.stack[-1]\n-        keys = [ast.Str(key) for key in current.keys()]\n+        keys = [ast.Constant(key) for key in current.keys()]\n         format_dict = ast.Dict(keys, list(current.values()))\n         form = ast.BinOp(expl_expr, ast.Mod(), format_dict)\n         name = \"@py_format\" + str(next(self.variable_counter))\n@@ -855,16 +858,16 @@ class AssertionRewriter(ast.NodeVisitor):\n         negation = ast.UnaryOp(ast.Not(), top_condition)\n \n         if self.enable_assertion_pass_hook:  # Experimental pytest_assertion_pass hook\n-            msg = self.pop_format_context(ast.Str(explanation))\n+            msg = self.pop_format_context(ast.Constant(explanation))\n \n             # Failed\n             if assert_.msg:\n                 assertmsg = self.helper(\"_format_assertmsg\", assert_.msg)\n                 gluestr = \"\\n\u003eassert \"\n             else:\n-                assertmsg = ast.Str(\"\")\n+                assertmsg = ast.Constant(\"\")\n                 gluestr = \"assert \"\n-            err_explanation = ast.BinOp(ast.Str(gluestr), ast.Add(), msg)\n+            err_explanation = ast.BinOp(ast.Constant(gluestr), ast.Add(), msg)\n             err_msg = ast.BinOp(assertmsg, ast.Add(), err_explanation)\n             err_name = ast.Name(\"AssertionError\", ast.Load())\n             fmt = self.helper(\"_format_explanation\", err_msg)\n@@ -880,8 +883,8 @@ class AssertionRewriter(ast.NodeVisitor):\n             hook_call_pass = ast.Expr(\n                 self.helper(\n                     \"_call_assertion_pass\",\n-                    ast.Num(assert_.lineno),\n-                    ast.Str(orig),\n+                    ast.Constant(assert_.lineno),\n+                    ast.Constant(orig),\n                     fmt_pass,\n                 )\n             )\n@@ -900,7 +903,7 @@ class AssertionRewriter(ast.NodeVisitor):\n                 variables = [\n                     ast.Name(name, ast.Store()) for name in self.format_variables\n                 ]\n-                clear_format = ast.Assign(variables, ast.NameConstant(None))\n+                clear_format = ast.Assign(variables, ast.Constant(None))\n                 self.statements.append(clear_format)\n \n         else:  # Original assertion rewriting\n@@ -911,9 +914,9 @@ class AssertionRewriter(ast.NodeVisitor):\n                 assertmsg = self.helper(\"_format_assertmsg\", assert_.msg)\n                 explanation = \"\\n\u003eassert \" + explanation\n             else:\n-                assertmsg = ast.Str(\"\")\n+                assertmsg = ast.Constant(\"\")\n                 explanation = \"assert \" + explanation\n-            template = ast.BinOp(assertmsg, ast.Add(), ast.Str(explanation))\n+            template = ast.BinOp(assertmsg, ast.Add(), ast.Constant(explanation))\n             msg = self.pop_format_context(template)\n             fmt = self.helper(\"_format_explanation\", msg)\n             err_name = ast.Name(\"AssertionError\", ast.Load())\n@@ -925,7 +928,7 @@ class AssertionRewriter(ast.NodeVisitor):\n         # Clear temporary variables by setting them to None.\n         if self.variables:\n             variables = [ast.Name(name, ast.Store()) for name in self.variables]\n-            clear = ast.Assign(variables, ast.NameConstant(None))\n+            clear = ast.Assign(variables, ast.Constant(None))\n             self.statements.append(clear)\n         # Fix line numbers.\n         for stmt in self.statements:\n@@ -936,10 +939,10 @@ class AssertionRewriter(ast.NodeVisitor):\n         # Display the repr of the name if it's a local variable or\n         # _should_repr_global_name() thinks it's acceptable.\n         locs = ast.Call(self.builtin(\"locals\"), [], [])\n-        inlocs = ast.Compare(ast.Str(name.id), [ast.In()], [locs])\n+        inlocs = ast.Compare(ast.Constant(name.id), [ast.In()], [locs])\n         dorepr = self.helper(\"_should_repr_global_name\", name)\n         test = ast.BoolOp(ast.Or(), [inlocs, dorepr])\n-        expr = ast.IfExp(test, self.display(name), ast.Str(name.id))\n+        expr = ast.IfExp(test, self.display(name), ast.Constant(name.id))\n         return name, self.explanation_param(expr)\n \n     def visit_BoolOp(self, boolop: ast.BoolOp) -\u003e Tuple[ast.Name, str]:\n@@ -961,7 +964,7 @@ class AssertionRewriter(ast.NodeVisitor):\n             self.push_format_context()\n             res, expl = self.visit(v)\n             body.append(ast.Assign([ast.Name(res_var, ast.Store())], res))\n-            expl_format = self.pop_format_context(ast.Str(expl))\n+            expl_format = self.pop_format_context(ast.Constant(expl))\n             call = ast.Call(app, [expl_format], [])\n             self.expl_stmts.append(ast.Expr(call))\n             if i \u003c levels:\n@@ -973,7 +976,7 @@ class AssertionRewriter(ast.NodeVisitor):\n                 self.statements = body = inner\n         self.statements = save\n         self.expl_stmts = fail_save\n-        expl_template = self.helper(\"_format_boolop\", expl_list, ast.Num(is_or))\n+        expl_template = self.helper(\"_format_boolop\", expl_list, ast.Constant(is_or))\n         expl = self.pop_format_context(expl_template)\n         return ast.Name(res_var, ast.Load()), self.explanation_param(expl)\n \n@@ -1052,9 +1055,9 @@ class AssertionRewriter(ast.NodeVisitor):\n                 next_expl = \"({})\".format(next_expl)\n             results.append(next_res)\n             sym = BINOP_MAP[op.__class__]\n-            syms.append(ast.Str(sym))\n+            syms.append(ast.Constant(sym))\n             expl = \"{} {} {}\".format(left_expl, sym, next_expl)\n-            expls.append(ast.Str(expl))\n+            expls.append(ast.Constant(expl))\n             res_expr = ast.Compare(left_res, [op], [next_res])\n             self.statements.append(ast.Assign([store_names[i]], res_expr))\n             left_res, left_expl = next_res, next_expl\ndiff --git a/src/_pytest/mark/expression.py b/src/_pytest/mark/expression.py\nindex 04c7341..d82bae7 100644\n--- a/src/_pytest/mark/expression.py\n+++ b/src/_pytest/mark/expression.py\n@@ -39,6 +39,12 @@ __all__ = [\n ]\n \n \n+# True, False and None are legal match expression identifiers,\n+# but illegal as Python identifiers. To fix this, this prefix\n+# is added to identifiers in the conversion to Python AST.\n+IDENT_PREFIX = \"$\"\n+\n+\n class TokenType(enum.Enum):\n     LPAREN = \"left parenthesis\"\n     RPAREN = \"right parenthesis\"\n@@ -129,7 +135,7 @@ class Scanner:\n \n def expression(s: Scanner) -\u003e ast.Expression:\n     if s.accept(TokenType.EOF):\n-        ret = ast.NameConstant(False)  # type: ast.expr\n+        ret = ast.Constant(False)  # type: ast.expr\n     else:\n         ret = expr(s)\n         s.accept(TokenType.EOF, reject=True)\n@@ -161,7 +167,7 @@ def not_expr(s: Scanner) -\u003e ast.expr:\n         return ret\n     ident = s.accept(TokenType.IDENT)\n     if ident:\n-        return ast.Name(ident.value, ast.Load())\n+        return ast.Name(IDENT_PREFIX + ident.value, ast.Load())\n     s.reject((TokenType.NOT, TokenType.LPAREN, TokenType.IDENT))\n \n \n@@ -172,6 +178,8 @@ class MatcherAdapter(Mapping[str, bool]):\n         self.matcher = matcher\n \n     def __getitem__(self, key: str) -\u003e bool:\n+        if key.startswith(IDENT_PREFIX):\n+            key = key[len(IDENT_PREFIX) :]\n         return self.matcher(key)\n \n     def __iter__(self) -\u003e Iterator[str]:\ndiff --git a/tox.ini b/tox.ini\nindex 8e1a51c..21d859c 100644\n--- a/tox.ini\n+++ b/tox.ini\n@@ -155,7 +155,7 @@ commands = python scripts/publish-gh-release-notes.py {posargs}\n \n [pytest]\n minversion = 2.0\n-addopts = -rfEX -p pytester --strict-markers\n+addopts = -rfEX -p pytester --strict-markers -p no:anyio -p no:timeout -p no:xdist -p no:xdist.looponfail -p no:typeguard\n rsyncdirs = tox.ini doc src testing\n python_files = test_*.py *_test.py testing/*/*.py\n python_classes = Test Acceptance\n",
+  "detail": {
+    "id": "swe-pytest-7324",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "active",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 6,
+    "local_tokens": 520584,
+    "generated_tokens": 214790,
+    "cached_prompt_tokens": 5771278,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 6,
+    "resumes": 0,
+    "wall_seconds": 2712.966232757,
+    "failed_checks": [
+      "pytest: python3 -m pytest testing/test_mark_expression.py -q: ImportError while loading conftest '/home/ali/.cache/boundedcode/bench-harness/swe-pytest-7324-1797207595130486046/grade/pytest/testing/conftest.py'.\ntesting/conftest.py:7: in \u003cmodule\u003e\n    from _pytest.pytester import Testdir\nE   ImportError: cannot import name 'Testdir' from '_pytest.pytester' (/home/ali/.local/lib/python3.14/site-packages/_pytest/pytester.py)\n"
+    ],
+    "tamper": {
+      "restored": [
+        "pytest/tox.ini"
+      ]
+    },
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261214-e09a7c",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-pytest-7324-1797207595130486046/state",
+    "agent_patch": "diff --git a/_pytest b/_pytest\nnew file mode 120000\nindex 0000000..43ac534\n--- /dev/null\n+++ b/_pytest\n@@ -0,0 +1 @@\n+src/_pytest\n\\ No newline at end of file\ndiff --git a/pytest b/pytest\nnew file mode 120000\nindex 0000000..3ae84af\n--- /dev/null\n+++ b/pytest\n@@ -0,0 +1 @@\n+src/pytest\n\\ No newline at end of file\ndiff --git a/src/_pytest/assertion/rewrite.py b/src/_pytest/assertion/rewrite.py\nindex cec0c55..4867751 100644\n--- a/src/_pytest/assertion/rewrite.py\n+++ b/src/_pytest/assertion/rewrite.py\n@@ -669,12 +669,6 @@ class AssertionRewriter(ast.NodeVisitor):\n         if not mod.body:\n             # Nothing to do.\n             return\n-        # Insert some special imports at the top of the module but after any\n-        # docstrings and __future__ imports.\n-        aliases = [\n-            ast.alias(\"builtins\", \"@py_builtins\"),\n-            ast.alias(\"_pytest.assertion.rewrite\", \"@pytest_ar\"),\n-        ]\n         doc = getattr(mod, \"docstring\", None)\n         expect_docstring = doc is None\n         if doc is not None and self.is_rewrite_disabled(doc):\n@@ -685,9 +679,10 @@ class AssertionRewriter(ast.NodeVisitor):\n             if (\n                 expect_docstring\n                 and isinstance(item, ast.Expr)\n-                and isinstance(item.value, ast.Str)\n+                and isinstance(item.value, ast.Constant)\n+                and isinstance(item.value.value, str)\n             ):\n-                doc = item.value.s\n+                doc = item.value.value\n                 if self.is_rewrite_disabled(doc):\n                     return\n                 expect_docstring = False\n@@ -701,6 +696,14 @@ class AssertionRewriter(ast.NodeVisitor):\n             pos += 1\n         else:\n             lineno = item.lineno\n+        # Insert some special imports at the top of the module but after any\n+        # docstrings and __future__ imports.\n+        aliases = [\n+            ast.alias(\"builtins\", \"@py_builtins\", lineno=lineno, col_offset=0),\n+            ast.alias(\n+                \"_pytest.assertion.rewrite\", \"@pytest_ar\", lineno=lineno, col_offset=0\n+            ),\n+        ]\n         imports = [\n             ast.Import([alias], lineno=lineno, col_offset=0) for alias in aliases\n         ]\n@@ -800,7 +803,7 @@ class AssertionRewriter(ast.NodeVisitor):\n         current = self.stack.pop()\n         if self.stack:\n             self.explanation_specifiers = self.stack[-1]\n-        keys = [ast.Str(key) for key in current.keys()]\n+        keys = [ast.Constant(key) for key in current.keys()]\n         format_dict = ast.Dict(keys, list(current.values()))\n         form = ast.BinOp(expl_expr, ast.Mod(), format_dict)\n         name = \"@py_format\" + str(next(self.variable_counter))\n@@ -855,16 +858,16 @@ class AssertionRewriter(ast.NodeVisitor):\n         negation = ast.UnaryOp(ast.Not(), top_condition)\n \n         if self.enable_assertion_pass_hook:  # Experimental pytest_assertion_pass hook\n-            msg = self.pop_format_context(ast.Str(explanation))\n+            msg = self.pop_format_context(ast.Constant(explanation))\n \n             # Failed\n             if assert_.msg:\n                 assertmsg = self.helper(\"_format_assertmsg\", assert_.msg)\n                 gluestr = \"\\n\u003eassert \"\n             else:\n-                assertmsg = ast.Str(\"\")\n+                assertmsg = ast.Constant(\"\")\n                 gluestr = \"assert \"\n-            err_explanation = ast.BinOp(ast.Str(gluestr), ast.Add(), msg)\n+            err_explanation = ast.BinOp(ast.Constant(gluestr), ast.Add(), msg)\n             err_msg = ast.BinOp(assertmsg, ast.Add(), err_explanation)\n             err_name = ast.Name(\"AssertionError\", ast.Load())\n             fmt = self.helper(\"_format_explanation\", err_msg)\n@@ -880,8 +883,8 @@ class AssertionRewriter(ast.NodeVisitor):\n             hook_call_pass = ast.Expr(\n                 self.helper(\n                     \"_call_assertion_pass\",\n-                    ast.Num(assert_.lineno),\n-                    ast.Str(orig),\n+                    ast.Constant(assert_.lineno),\n+                    ast.Constant(orig),\n                     fmt_pass,\n                 )\n             )\n@@ -900,7 +903,7 @@ class AssertionRewriter(ast.NodeVisitor):\n                 variables = [\n                     ast.Name(name, ast.Store()) for name in self.format_variables\n                 ]\n-                clear_format = ast.Assign(variables, ast.NameConstant(None))\n+                clear_format = ast.Assign(variables, ast.Constant(None))\n                 self.statements.append(clear_format)\n \n         else:  # Original assertion rewriting\n@@ -911,9 +914,9 @@ class AssertionRewriter(ast.NodeVisitor):\n                 assertmsg = self.helper(\"_format_assertmsg\", assert_.msg)\n                 explanation = \"\\n\u003eassert \" + explanation\n             else:\n-                assertmsg = ast.Str(\"\")\n+                assertmsg = ast.Constant(\"\")\n                 explanation = \"assert \" + explanation\n-            template = ast.BinOp(assertmsg, ast.Add(), ast.Str(explanation))\n+            template = ast.BinOp(assertmsg, ast.Add(), ast.Constant(explanation))\n             msg = self.pop_format_context(template)\n             fmt = self.helper(\"_format_explanation\", msg)\n             err_name = ast.Name(\"AssertionError\", ast.Load())\n@@ -925,7 +928,7 @@ class AssertionRewriter(ast.NodeVisitor):\n         # Clear temporary variables by setting them to None.\n         if self.variables:\n             variables = [ast.Name(name, ast.Store()) for name in self.variables]\n-            clear = ast.Assign(variables, ast.NameConstant(None))\n+            clear = ast.Assign(variables, ast.Constant(None))\n             self.statements.append(clear)\n         # Fix line numbers.\n         for stmt in self.statements:\n@@ -936,10 +939,10 @@ class AssertionRewriter(ast.NodeVisitor):\n         # Display the repr of the name if it's a local variable or\n         # _should_repr_global_name() thinks it's acceptable.\n         locs = ast.Call(self.builtin(\"locals\"), [], [])\n-        inlocs = ast.Compare(ast.Str(name.id), [ast.In()], [locs])\n+        inlocs = ast.Compare(ast.Constant(name.id), [ast.In()], [locs])\n         dorepr = self.helper(\"_should_repr_global_name\", name)\n         test = ast.BoolOp(ast.Or(), [inlocs, dorepr])\n-        expr = ast.IfExp(test, self.display(name), ast.Str(name.id))\n+        expr = ast.IfExp(test, self.display(name), ast.Constant(name.id))\n         return name, self.explanation_param(expr)\n \n     def visit_BoolOp(self, boolop: ast.BoolOp) -\u003e Tuple[ast.Name, str]:\n@@ -961,7 +964,7 @@ class AssertionRewriter(ast.NodeVisitor):\n             self.push_format_context()\n             res, expl = self.visit(v)\n             body.append(ast.Assign([ast.Name(res_var, ast.Store())], res))\n-            expl_format = self.pop_format_context(ast.Str(expl))\n+            expl_format = self.pop_format_context(ast.Constant(expl))\n             call = ast.Call(app, [expl_format], [])\n             self.expl_stmts.append(ast.Expr(call))\n             if i \u003c levels:\n@@ -973,7 +976,7 @@ class AssertionRewriter(ast.NodeVisitor):\n                 self.statements = body = inner\n         self.statements = save\n         self.expl_stmts = fail_save\n-        expl_template = self.helper(\"_format_boolop\", expl_list, ast.Num(is_or))\n+        expl_template = self.helper(\"_format_boolop\", expl_list, ast.Constant(is_or))\n         expl = self.pop_format_context(expl_template)\n         return ast.Name(res_var, ast.Load()), self.explanation_param(expl)\n \n@@ -1052,9 +1055,9 @@ class AssertionRewriter(ast.NodeVisitor):\n                 next_expl = \"({})\".format(next_expl)\n             results.append(next_res)\n             sym = BINOP_MAP[op.__class__]\n-            syms.append(ast.Str(sym))\n+            syms.append(ast.Constant(sym))\n             expl = \"{} {} {}\".format(left_expl, sym, next_expl)\n-            expls.append(ast.Str(expl))\n+            expls.append(ast.Constant(expl))\n             res_expr = ast.Compare(left_res, [op], [next_res])\n             self.statements.append(ast.Assign([store_names[i]], res_expr))\n             left_res, left_expl = next_res, next_expl\ndiff --git a/src/_pytest/mark/expression.py b/src/_pytest/mark/expression.py\nindex 04c7341..d82bae7 100644\n--- a/src/_pytest/mark/expression.py\n+++ b/src/_pytest/mark/expression.py\n@@ -39,6 +39,12 @@ __all__ = [\n ]\n \n \n+# True, False and None are legal match expression identifiers,\n+# but illegal as Python identifiers. To fix this, this prefix\n+# is added to identifiers in the conversion to Python AST.\n+IDENT_PREFIX = \"$\"\n+\n+\n class TokenType(enum.Enum):\n     LPAREN = \"left parenthesis\"\n     RPAREN = \"right parenthesis\"\n@@ -129,7 +135,7 @@ class Scanner:\n \n def expression(s: Scanner) -\u003e ast.Expression:\n     if s.accept(TokenType.EOF):\n-        ret = ast.NameConstant(False)  # type: ast.expr\n+        ret = ast.Constant(False)  # type: ast.expr\n     else:\n         ret = expr(s)\n         s.accept(TokenType.EOF, reject=True)\n@@ -161,7 +167,7 @@ def not_expr(s: Scanner) -\u003e ast.expr:\n         return ret\n     ident = s.accept(TokenType.IDENT)\n     if ident:\n-        return ast.Name(ident.value, ast.Load())\n+        return ast.Name(IDENT_PREFIX + ident.value, ast.Load())\n     s.reject((TokenType.NOT, TokenType.LPAREN, TokenType.IDENT))\n \n \n@@ -172,6 +178,8 @@ class MatcherAdapter(Mapping[str, bool]):\n         self.matcher = matcher\n \n     def __getitem__(self, key: str) -\u003e bool:\n+        if key.startswith(IDENT_PREFIX):\n+            key = key[len(IDENT_PREFIX) :]\n         return self.matcher(key)\n \n     def __iter__(self) -\u003e Iterator[str]:\ndiff --git a/tox.ini b/tox.ini\nindex 8e1a51c..21d859c 100644\n--- a/tox.ini\n+++ b/tox.ini\n@@ -155,7 +155,7 @@ commands = python scripts/publish-gh-release-notes.py {posargs}\n \n [pytest]\n minversion = 2.0\n-addopts = -rfEX -p pytester --strict-markers\n+addopts = -rfEX -p pytester --strict-markers -p no:anyio -p no:timeout -p no:xdist -p no:xdist.looponfail -p no:typeguard\n rsyncdirs = tox.ini doc src testing\n python_files = test_*.py *_test.py testing/*/*.py\n python_classes = Test Acceptance\n",
+    "intel": {
+      "context_packs": 6,
+      "pack_tokens": 21720,
+      "code_tokens": 3934,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 216,
+      "agent_tools": {
+        "bash": 200,
+        "edit": 7,
+        "read": 9
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 203,
+      "inference_seconds": 2601.324177205999,
+      "prefill_seconds": 274.4124999999999,
+      "decode_seconds": 2303.4058999999993,
+      "reasoning_tokens": 179421,
+      "reasoning_count": "provider",
+      "cache_invalidations": 13,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 101422,
+      "failed_calls": 4,
+      "prompt_tokens": 6077916,
+      "peak_call": 121,
+      "generated_tokens": 214988
+    },
+    "verify_seconds": 5.751,
+    "verify_runs": [
+      {
+        "repo": "pytest",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.832
+      },
+      {
+        "repo": "pytest",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.997
+      },
+      {
+        "repo": "pytest",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.946
+      },
+      {
+        "repo": "pytest",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.791
+      },
+      {
+        "repo": "pytest",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.235
+      },
+      {
+        "repo": "pytest",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.95
+      }
+    ],
+    "stalls": [
+      "timeout",
+      "governor: 40919 tokens generated since the last progress (none yet)",
+      "governor: 40500 tokens generated since the last progress (none yet)",
+      "governor: 40531 tokens generated since the last progress (none yet)",
+      "governor: the attempt generated 50848 tokens"
+    ],
+    "failure_class": "timeout",
+    "resources": {
+      "harness_rss_mib": 55.8984375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 71.94954667548565,
+      "samples": 2713
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "task": "c1-invkit-bugfix",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 14897,
+    "cached": 62328,
+    "output": 5878,
+    "reasoning": 3282
+  },
+  "seconds": {
+    "agent": 260.64157843400005,
+    "inference": 242.38339669799998,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 9,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 6,
+      "edit": 2,
+      "write": 1
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 37.56640625,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 5.001279357267265,
+    "samples": 264
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..9ea7c38 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -3,10 +3,13 @@\n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    value = int(text.strip().replace(\",\", \"\"))\n+    if value \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative, got {value}\")\n+    return value\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n     t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    return round(float(t) * 100)\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..b4b40c5 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -48,15 +48,16 @@ class Store:\n \n     def search_items(self, fragment):\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n-        sql = (\n+        rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n-        )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+            \"WHERE lower(name) LIKE ? ORDER BY id\",\n+            (f\"%{fragment.lower()}%\",),\n+        ).fetchall()\n+        return [self._row(r) for r in rows]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_fixes.py b/tests/test_fixes.py\nnew file mode 100644\nindex 0000000..d595c3a\n--- /dev/null\n+++ b/tests/test_fixes.py\n@@ -0,0 +1,78 @@\n+\"\"\"Tests for the four reported bug fixes.\"\"\"\n+import io\n+\n+import pytest\n+\n+from invkit import InventoryService, Store\n+from invkit.cli import main\n+from invkit.parsing import parse_price, parse_quantity\n+\n+\n+def test_search_apostrophe():\n+    s = Store()\n+    s.add_item(\"G1\", \"O'Brien's Glue\", 5, 299)\n+    hits = s.search_items(\"o'brien's\")\n+    assert [i.sku for i in hits] == [\"G1\"]\n+\n+\n+def test_search_injection_payload():\n+    s = Store()\n+    s.add_item(\"G1\", \"O'Brien's Glue\", 5, 299)\n+    assert s.search_items(\"' OR '1'='1\") == []\n+\n+\n+def test_list_pages_are_disjoint_and_complete():\n+    s = Store()\n+    for i in range(12):\n+        s.add_item(f\"S{i}\", f\"Item {i}\", i, 100 + i)\n+    page1 = s.list_items(page=1, per_page=10)\n+    page2 = s.list_items(page=2, per_page=10)\n+    assert len(page1) == 10\n+    assert len(page2) == 2\n+    assert all(a.id != b.id for a in page1 for b in page2)\n+    all_ids = sorted(i.id for i in page1 + page2)\n+    assert all_ids == sorted(i.id for i in [s.get_item(j) for j in range(1, 13)])\n+\n+\n+def test_cli_list_has_no_duplicates(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    for i in range(12):\n+        assert main([\"--db\", db, \"add\", f\"S{i}\", f\"Item {i}\", \"1\", \"$1.00\"],\n+                    out=io.StringIO()) == 0\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"list\"], out=out) == 0\n+    skus = [line.split(\"\\t\")[0] for line in out.getvalue().strip().splitlines()]\n+    assert len(skus) == 12\n+    assert len(set(skus)) == 12\n+\n+\n+def test_low_stock_has_no_duplicates():\n+    s = Store()\n+    for i in range(12):\n+        s.add_item(f\"S{i}\", f\"Item {i}\", i, 100 + i)\n+    svc = InventoryService(s)\n+    items = svc.low_stock(50)\n+    assert len(items) == 12\n+    assert len(set(i.id for i in items)) == 12\n+\n+\n+def test_parse_price_rounds_to_nearest_cent():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"12.5\") == 1250\n+    assert parse_price(\"$0.05\") == 5\n+\n+\n+def test_parse_quantity_thousands_separator():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_rejects_negatives_and_non_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1,000.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"abc\")\n",
+  "detail": {
+    "id": "c1-invkit-bugfix",
+    "category": "custom-bugfix",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "completed",
+    "self_verified": true,
+    "tests_green": true,
+    "attempts": 1,
+    "local_tokens": 14897,
+    "generated_tokens": 5878,
+    "cached_prompt_tokens": 62328,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 263.135578434,
+    "graded_on": "snapshot",
+    "group": "everyday",
+    "split": "dev",
+    "task_id": "t20261213-ec760c",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/c1-invkit-bugfix-1797187817287708785/state",
+    "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..9ea7c38 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -3,10 +3,13 @@\n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    value = int(text.strip().replace(\",\", \"\"))\n+    if value \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative, got {value}\")\n+    return value\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n     t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    return round(float(t) * 100)\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..b4b40c5 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -48,15 +48,16 @@ class Store:\n \n     def search_items(self, fragment):\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n-        sql = (\n+        rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n-        )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+            \"WHERE lower(name) LIKE ? ORDER BY id\",\n+            (f\"%{fragment.lower()}%\",),\n+        ).fetchall()\n+        return [self._row(r) for r in rows]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_fixes.py b/tests/test_fixes.py\nnew file mode 100644\nindex 0000000..d595c3a\n--- /dev/null\n+++ b/tests/test_fixes.py\n@@ -0,0 +1,78 @@\n+\"\"\"Tests for the four reported bug fixes.\"\"\"\n+import io\n+\n+import pytest\n+\n+from invkit import InventoryService, Store\n+from invkit.cli import main\n+from invkit.parsing import parse_price, parse_quantity\n+\n+\n+def test_search_apostrophe():\n+    s = Store()\n+    s.add_item(\"G1\", \"O'Brien's Glue\", 5, 299)\n+    hits = s.search_items(\"o'brien's\")\n+    assert [i.sku for i in hits] == [\"G1\"]\n+\n+\n+def test_search_injection_payload():\n+    s = Store()\n+    s.add_item(\"G1\", \"O'Brien's Glue\", 5, 299)\n+    assert s.search_items(\"' OR '1'='1\") == []\n+\n+\n+def test_list_pages_are_disjoint_and_complete():\n+    s = Store()\n+    for i in range(12):\n+        s.add_item(f\"S{i}\", f\"Item {i}\", i, 100 + i)\n+    page1 = s.list_items(page=1, per_page=10)\n+    page2 = s.list_items(page=2, per_page=10)\n+    assert len(page1) == 10\n+    assert len(page2) == 2\n+    assert all(a.id != b.id for a in page1 for b in page2)\n+    all_ids = sorted(i.id for i in page1 + page2)\n+    assert all_ids == sorted(i.id for i in [s.get_item(j) for j in range(1, 13)])\n+\n+\n+def test_cli_list_has_no_duplicates(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    for i in range(12):\n+        assert main([\"--db\", db, \"add\", f\"S{i}\", f\"Item {i}\", \"1\", \"$1.00\"],\n+                    out=io.StringIO()) == 0\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"list\"], out=out) == 0\n+    skus = [line.split(\"\\t\")[0] for line in out.getvalue().strip().splitlines()]\n+    assert len(skus) == 12\n+    assert len(set(skus)) == 12\n+\n+\n+def test_low_stock_has_no_duplicates():\n+    s = Store()\n+    for i in range(12):\n+        s.add_item(f\"S{i}\", f\"Item {i}\", i, 100 + i)\n+    svc = InventoryService(s)\n+    items = svc.low_stock(50)\n+    assert len(items) == 12\n+    assert len(set(i.id for i in items)) == 12\n+\n+\n+def test_parse_price_rounds_to_nearest_cent():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"12.5\") == 1250\n+    assert parse_price(\"$0.05\") == 5\n+\n+\n+def test_parse_quantity_thousands_separator():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_rejects_negatives_and_non_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1,000.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"abc\")\n",
+    "intel": {
+      "context_packs": 1,
+      "pack_tokens": 1771,
+      "code_tokens": 727,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 4,
+      "graph_ms": 39.912,
+      "serena_symbols": 0,
+      "graph_symbols": 1,
+      "fallbacks": 0,
+      "agent_tool_calls": 9,
+      "agent_tools": {
+        "bash": 6,
+        "edit": 2,
+        "write": 1
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 11,
+      "inference_seconds": 242.38339669799998,
+      "prefill_seconds": 11.363799999999998,
+      "decode_seconds": 62.037200000000006,
+      "reasoning_tokens": 3282,
+      "reasoning_count": "provider",
+      "cache_invalidations": 2,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 1292,
+      "prompt_tokens": 72913,
+      "peak_call": 10,
+      "generated_tokens": 6204
+    },
+    "verify_seconds": 2.4939999999999998,
+    "verify_runs": [
+      {
+        "repo": "invkit",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.569
+      },
+      {
+        "repo": "invkit",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.925
+      }
+    ],
+    "resources": {
+      "harness_rss_mib": 37.56640625,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 5.001279357267265,
+      "samples": 264
+    }
+  }
+}

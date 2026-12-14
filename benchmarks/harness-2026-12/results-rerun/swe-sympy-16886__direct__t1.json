@@ -1,0 +1,377 @@
+{
+  "task": "swe-sympy-16886",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 35741,
+    "cached": 30029,
+    "output": 606,
+    "reasoning": 95
+  },
+  "seconds": {
+    "agent": 147.105478624,
+    "inference": 143.27252668800003,
+    "tools": 3.710587715,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 6,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 2,
+      "edit": 1,
+      "grep": 2,
+      "read": 1
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 54.921875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 8.960314837268257,
+    "samples": 149
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/sympy/crypto/crypto.py b/sympy/crypto/crypto.py\nindex ca55219..0c556b6 100644\n--- a/sympy/crypto/crypto.py\n+++ b/sympy/crypto/crypto.py\n@@ -1520,7 +1520,7 @@ def decipher_kid_rsa(msg, key):\n     \"..-\": \"U\", \"...-\": \"V\",\n     \".--\": \"W\", \"-..-\": \"X\",\n     \"-.--\": \"Y\", \"--..\": \"Z\",\n-    \"-----\": \"0\", \"----\": \"1\",\n+    \"-----\": \"0\", \".----\": \"1\",\n     \"..---\": \"2\", \"...--\": \"3\",\n     \"....-\": \"4\", \".....\": \"5\",\n     \"-....\": \"6\", \"--...\": \"7\",\n",
+  "detail": {
+    "id": "swe-sympy-16886",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "code",
+    "routed": "the change concerns crypto; verification is unavailable (benchmark: direct mode only), so a change needs your go-ahead (direct.verify_fallback) (verify)",
+    "turns": 1,
+    "model_calls": 7,
+    "tool_calls": 6,
+    "tools": {
+      "bash": 2,
+      "edit": 1,
+      "grep": 2,
+      "read": 1
+    },
+    "prompt_tokens": 35741,
+    "cached_prompt_tokens": 30029,
+    "generated_tokens": 606,
+    "peak_prompt_tokens": 6075,
+    "tool_result_bytes": 3261,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "outcomes": {
+      "calls": {
+        "bash": 2,
+        "edit": 1,
+        "grep": 2,
+        "read": 1
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 1,
+    "redundant_reads": 0,
+    "retrieved": 2,
+    "wall_seconds": 151.943401528,
+    "files_changed": [
+      "sympy/crypto/crypto.py"
+    ],
+    "answer": "The fix is complete:\n\n- **Changed** `sympy/crypto/crypto.py` line 1523: `\"----\": \"1\"` → `\".----\": \"1\"` in the `morse_char` mapping (correct Morse code for \"1\").\n- The reverse `char_morse` dictionary is derived from `morse_char` (`{v: k for k, v in morse_char.items()}`), so both `encode_morse` and `decode_morse` now use the corrected mapping automatically — no second spot to fix.\n- **Verified**: `python3 -m pytest sympy/crypto/tests/test_crypto.py -q` → 44 passed.",
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "agent_patch": "diff --git a/sympy/crypto/crypto.py b/sympy/crypto/crypto.py\nindex ca55219..0c556b6 100644\n--- a/sympy/crypto/crypto.py\n+++ b/sympy/crypto/crypto.py\n@@ -1520,7 +1520,7 @@ def decipher_kid_rsa(msg, key):\n     \"..-\": \"U\", \"...-\": \"V\",\n     \".--\": \"W\", \"-..-\": \"X\",\n     \"-.--\": \"Y\", \"--..\": \"Z\",\n-    \"-----\": \"0\", \"----\": \"1\",\n+    \"-----\": \"0\", \".----\": \"1\",\n     \"..---\": \"2\", \"...--\": \"3\",\n     \"....-\": \"4\", \".....\": \"5\",\n     \"-....\": \"6\", \"--...\": \"7\",\n",
+    "session_id": "20261214-050648-1888",
+    "language": "python",
+    "agent_seconds": 147.105478624,
+    "tool_seconds": 3.710587715,
+    "harness_seconds": 0.12236422099997224,
+    "phase_seconds": {
+      "checks": 0.109021928,
+      "history_notes": 0.008613862,
+      "project_map": 0.003044385,
+      "seed_pack": 0.061994417,
+      "working_set": 0.001039351
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 2,
+        "seconds": 3.579675462,
+        "max_seconds": 3.543982889,
+        "result_bytes": 2504
+      },
+      "edit": {
+        "calls": 1,
+        "seconds": 0.126130579,
+        "max_seconds": 0.126130579,
+        "result_bytes": 73
+      },
+      "grep": {
+        "calls": 2,
+        "seconds": 0.004226212,
+        "max_seconds": 0.002121344,
+        "result_bytes": 192
+      },
+      "read": {
+        "calls": 1,
+        "seconds": 0.000555462,
+        "max_seconds": 0.000555462,
+        "result_bytes": 492
+      }
+    },
+    "call_stats": {
+      "calls": 7,
+      "inference_seconds": 143.27252668800003,
+      "prefill_seconds": 8.2898,
+      "decode_seconds": 7.002599999999999,
+      "ttft_median_ms": 9733.612829,
+      "ttft_max_ms": 90801.374706,
+      "reasoning_tokens": 95,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 5712,
+      "peak_call": 6,
+      "generated_tokens": 606,
+      "drafted_tokens": 418,
+      "accepted_tokens": 349,
+      "roles": {
+        "debug": {
+          "calls": 1,
+          "generated_tokens": 54,
+          "reasoning_tokens": 1,
+          "seconds": 91.253084481
+        },
+        "edit": {
+          "calls": 3,
+          "generated_tokens": 371,
+          "reasoning_tokens": 91,
+          "seconds": 21.047648448999997
+        },
+        "explore": {
+          "calls": 2,
+          "generated_tokens": 138,
+          "reasoning_tokens": 2,
+          "seconds": 19.921893532
+        },
+        "plan": {
+          "calls": 1,
+          "generated_tokens": 43,
+          "reasoning_tokens": 1,
+          "seconds": 11.049900226
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 4294,
+        "cached_tokens": 0,
+        "completion_tokens": 43,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 10735.878716,
+        "prefill_ms": 3504.6,
+        "decode_ms": 403.2,
+        "total_ms": 11049.900226,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 4294,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 30,
+        "accepted_tokens": 27,
+        "role": "plan"
+      },
+      {
+        "prompt_tokens": 4425,
+        "cached_tokens": 4336,
+        "completion_tokens": 58,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 9960.838674,
+        "prefill_ms": 495.4,
+        "decode_ms": 585.1,
+        "total_ms": 10450.954406,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 89,
+        "messages": 4,
+        "changed": -1,
+        "drafted_tokens": 40,
+        "accepted_tokens": 36,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 4750,
+        "cached_tokens": 4421,
+        "completion_tokens": 80,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 8668.608194,
+        "prefill_ms": 796.8,
+        "decode_ms": 904.2,
+        "total_ms": 9470.939126,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 329,
+        "messages": 6,
+        "changed": -1,
+        "drafted_tokens": 54,
+        "accepted_tokens": 52,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 4860,
+        "cached_tokens": 4829,
+        "completion_tokens": 54,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 90801.374706,
+        "prefill_ms": 1128.1,
+        "decode_ms": 551.9,
+        "total_ms": 91253.084481,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 8,
+        "changed": -1,
+        "drafted_tokens": 36,
+        "accepted_tokens": 34,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 5593,
+        "cached_tokens": 4913,
+        "completion_tokens": 137,
+        "reasoning_tokens": 58,
+        "reasoning_source": "provider",
+        "ttft_ms": 9733.612829,
+        "prefill_ms": 1395.2,
+        "decode_ms": 1873.5,
+        "total_ms": 11591.045438,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 680,
+        "messages": 10,
+        "changed": -1,
+        "drafted_tokens": 91,
+        "accepted_tokens": 64,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 5744,
+        "cached_tokens": 5729,
+        "completion_tokens": 58,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 2610.456369,
+        "prefill_ms": 186.2,
+        "decode_ms": 600.6,
+        "total_ms": 3094.996916,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 15,
+        "messages": 12,
+        "changed": -1,
+        "drafted_tokens": 39,
+        "accepted_tokens": 36,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 6075,
+        "cached_tokens": 5801,
+        "completion_tokens": 176,
+        "reasoning_tokens": 32,
+        "reasoning_source": "provider",
+        "ttft_ms": 4286.822318,
+        "prefill_ms": 783.5,
+        "decode_ms": 2084.1,
+        "total_ms": 6361.606095,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 274,
+        "messages": 14,
+        "changed": -1,
+        "drafted_tokens": 128,
+        "accepted_tokens": 100,
+        "role": "edit"
+      }
+    ],
+    "context": {
+      "call": 6,
+      "prompt_tokens": 6075,
+      "counting": "estimate",
+      "sections": {
+        "assistant": {
+          "bytes": 87,
+          "tokens": 28
+        },
+        "environment": {
+          "bytes": 678,
+          "tokens": 212
+        },
+        "project_map": {
+          "bytes": 834,
+          "tokens": 261
+        },
+        "seed_pack": {
+          "bytes": 309,
+          "tokens": 97
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 2501,
+          "tokens": 782
+        },
+        "tool:edit": {
+          "bytes": 73,
+          "tokens": 23
+        },
+        "tool:grep": {
+          "bytes": 192,
+          "tokens": 60
+        },
+        "tool:read": {
+          "bytes": 492,
+          "tokens": 154
+        },
+        "tool_calls": {
+          "bytes": 572,
+          "tokens": 179
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 585,
+          "tokens": 183
+        }
+      },
+      "framing_tokens": -194
+    },
+    "resources": {
+      "harness_rss_mib": 54.921875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 8.960314837268257,
+      "samples": 149
+    }
+  }
+}

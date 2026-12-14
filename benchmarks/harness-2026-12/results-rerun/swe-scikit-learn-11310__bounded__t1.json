@@ -1,0 +1,162 @@
+{
+  "task": "swe-scikit-learn-11310",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "timeout",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 635893,
+    "cached": 8130843,
+    "output": 198829,
+    "reasoning": 143784
+  },
+  "seconds": {
+    "agent": 2715.490824926,
+    "inference": 2535.633237910999,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 358,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 343,
+      "edit": 1,
+      "read": 13,
+      "write": 1
+    }
+  },
+  "stop": {
+    "reason": "timeout,governor: 40502 tokens generated since the last progress (last: first edit),governor: 42237 tokens generated since the last progress (none yet),governor: 42764 tokens generated since the last progress (none yet),governor: 40215 tokens generated since the last progress (none yet)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 8,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 59.88671875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 102.98769255878845,
+    "samples": 2720
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: timeout, governor: 40502 tokens generated since the last progress (last: first edit), governor: 42237 tokens generated since the last progress (none yet), governor: 42764 tokens generated since the last progress (none yet), governor: 40215 tokens generated since the last progress (none yet)",
+  "agent_patch": "diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py\nindex 99d6096..2cd9a6d 100644\n--- a/sklearn/model_selection/_search.py\n+++ b/sklearn/model_selection/_search.py\n@@ -17,6 +17,7 @@ from collections import Mapping, namedtuple, defaultdict, Sequence, Iterable\n from functools import partial, reduce\n from itertools import product\n import operator\n+import time\n import warnings\n \n import numpy as np\n@@ -766,10 +767,12 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,\n         if self.refit:\n             self.best_estimator_ = clone(base_estimator).set_params(\n                 **self.best_params_)\n+            t_refit = time.time()\n             if y is not None:\n                 self.best_estimator_.fit(X, y, **fit_params)\n             else:\n                 self.best_estimator_.fit(X, **fit_params)\n+            self.refit_time_ = time.time() - t_refit\n \n         # Store the only scorer not as a dict for single metric evaluation\n         self.scorer_ = scorers if self.multimetric_ else scorers['score']\n@@ -1066,6 +1069,12 @@ class GridSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is present only if ``refit`` is\n         specified.\n \n+    refit_time_ : float\n+        Time spent for fitting in seconds.\n+\n+        This is the time it took to fit the best estimator found by the\n+        search on the whole dataset. Only present if ``refit`` is specified.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n@@ -1377,6 +1386,12 @@ class RandomizedSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is not available if ``refit`` is\n         ``False``. See ``refit`` parameter for more information.\n \n+    refit_time_ : float\n+        Time spent for fitting in seconds.\n+\n+        This is the time it took to fit the best estimator found by the\n+        search on the whole dataset. Only present if ``refit`` is specified.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n",
+  "detail": {
+    "id": "swe-scikit-learn-11310",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "active",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 5,
+    "local_tokens": 635893,
+    "generated_tokens": 198829,
+    "cached_prompt_tokens": 8130843,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 8,
+    "resumes": 0,
+    "wall_seconds": 2719.619824926,
+    "failed_checks": [
+      "scikit-learn: python3 -m pytest sklearn/model_selection/tests/test_search.py -q: …x\nE   __pycache__\nE   ___________________________________________________________________________\nE   It seems that scikit-learn has not been built correctly.\nE   \nE   If you have installed scikit-learn from source, please do not forget\nE   to build the package before using it: run `python setup.py install` or\nE   `make` in the source directory.\nE   \nE   If you have used an installer, please check that it is suited for your\nE   Python version, your operating system and your platform.\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 2 errors in 0.21s\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261214-7689ea",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-scikit-learn-11310-1797211118105121393/state",
+    "agent_patch": "diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py\nindex 99d6096..2cd9a6d 100644\n--- a/sklearn/model_selection/_search.py\n+++ b/sklearn/model_selection/_search.py\n@@ -17,6 +17,7 @@ from collections import Mapping, namedtuple, defaultdict, Sequence, Iterable\n from functools import partial, reduce\n from itertools import product\n import operator\n+import time\n import warnings\n \n import numpy as np\n@@ -766,10 +767,12 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,\n         if self.refit:\n             self.best_estimator_ = clone(base_estimator).set_params(\n                 **self.best_params_)\n+            t_refit = time.time()\n             if y is not None:\n                 self.best_estimator_.fit(X, y, **fit_params)\n             else:\n                 self.best_estimator_.fit(X, **fit_params)\n+            self.refit_time_ = time.time() - t_refit\n \n         # Store the only scorer not as a dict for single metric evaluation\n         self.scorer_ = scorers if self.multimetric_ else scorers['score']\n@@ -1066,6 +1069,12 @@ class GridSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is present only if ``refit`` is\n         specified.\n \n+    refit_time_ : float\n+        Time spent for fitting in seconds.\n+\n+        This is the time it took to fit the best estimator found by the\n+        search on the whole dataset. Only present if ``refit`` is specified.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n@@ -1377,6 +1386,12 @@ class RandomizedSearchCV(BaseSearchCV):\n         For multi-metric evaluation, this is not available if ``refit`` is\n         ``False``. See ``refit`` parameter for more information.\n \n+    refit_time_ : float\n+        Time spent for fitting in seconds.\n+\n+        This is the time it took to fit the best estimator found by the\n+        search on the whole dataset. Only present if ``refit`` is specified.\n+\n     scorer_ : function or a dict\n         Scorer function used on the held out data to choose the best\n         parameters for the model.\n",
+    "intel": {
+      "context_packs": 5,
+      "pack_tokens": 22226,
+      "code_tokens": 5165,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 358,
+      "agent_tools": {
+        "bash": 343,
+        "edit": 1,
+        "read": 13,
+        "write": 1
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 300,
+      "inference_seconds": 2535.633237910999,
+      "prefill_seconds": 394.3967000000001,
+      "decode_seconds": 2109.7025,
+      "reasoning_tokens": 143784,
+      "reasoning_count": "provider",
+      "cache_invalidations": 15,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 183252,
+      "failed_calls": 5,
+      "prompt_tokens": 8568731,
+      "peak_call": 172,
+      "generated_tokens": 199059
+    },
+    "verify_seconds": 4.129,
+    "verify_runs": [
+      {
+        "repo": "scikit-learn",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.109
+      },
+      {
+        "repo": "scikit-learn",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.229
+      },
+      {
+        "repo": "scikit-learn",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.734
+      },
+      {
+        "repo": "scikit-learn",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.057
+      }
+    ],
+    "stalls": [
+      "timeout",
+      "governor: 40502 tokens generated since the last progress (last: first edit)",
+      "governor: 42237 tokens generated since the last progress (none yet)",
+      "governor: 42764 tokens generated since the last progress (none yet)",
+      "governor: 40215 tokens generated since the last progress (none yet)"
+    ],
+    "failure_class": "timeout",
+    "resources": {
+      "harness_rss_mib": 59.88671875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 102.98769255878845,
+      "samples": 2720
+    }
+  }
+}

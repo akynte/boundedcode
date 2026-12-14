@@ -1,0 +1,562 @@
+{
+  "task": "swe-django-10914",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 173251,
+    "cached": 161952,
+    "output": 2554,
+    "reasoning": 802
+  },
+  "seconds": {
+    "agent": 42.926517972,
+    "inference": 39.000936457,
+    "tools": 3.6483055469999996,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 16,
+    "errors": 2,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 8,
+      "edit": 2,
+      "grep": 1,
+      "read": 5
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 49.0234375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 21.92857455396288,
+    "samples": 44
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..422351a 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -303,8 +303,9 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000\n FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n-# you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+# you'd pass directly to os.chmod; see\n+# https://docs.python.org/3/library/os.html#os.chmod.\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+  "detail": {
+    "id": "swe-django-10914",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "mode": "code",
+    "routed": "the change concerns permission; verification is unavailable (benchmark: direct mode only), so a change needs your go-ahead (direct.verify_fallback) (verify)",
+    "turns": 1,
+    "model_calls": 16,
+    "tool_calls": 16,
+    "tools": {
+      "bash": 8,
+      "edit": 2,
+      "grep": 1,
+      "read": 5
+    },
+    "prompt_tokens": 173251,
+    "cached_prompt_tokens": 161952,
+    "generated_tokens": 2554,
+    "peak_prompt_tokens": 13197,
+    "tool_result_bytes": 20509,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "batches": 1,
+    "batch_calls": 2,
+    "batch_wall_seconds": 0.000164,
+    "batch_sum_seconds": 0.000283,
+    "outcomes": {
+      "calls": {
+        "bash": 8,
+        "edit": 2,
+        "grep": 1,
+        "read": 5
+      },
+      "outcomes": {
+        "bash": {
+          "failed": 2
+        }
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 4,
+    "redundant_reads": 0,
+    "retrieved": 10,
+    "wall_seconds": 45.511433772,
+    "files_changed": [
+      "django/conf/global_settings.py",
+      "docs/ref/settings.txt"
+    ],
+    "answer": "Done. The fix:\n\n- **`django/conf/global_settings.py`**: changed `FILE_UPLOAD_PERMISSIONS` from `None` to `0o644` (and refreshed the stale docs URL in its comment). This makes `FileSystemStorage.file_permissions_mode` return `0o644` by default, so files saved via storage always get consistent permissions regardless of umask or whether they came through `MemoryFileUploadHandler` or `TemporaryFileUploadHandler`. It also now applies to `collectstatic`-collected static files, which mirrors this setting.\n- **`docs/ref/settings.txt`**: updated the documented default from `None` to `0o644`.\n\nVerified with the `files` and `staticfiles_tests` suites under Python 3.11 (the environment's default 3.14 lacks `cgi`): **192 tests, OK** (7 skipped). A quick sanity check confirmed a file saved through `FileSystemStorage` now lands with mode `0o644`.",
+    "failed_checks": [
+      "sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests: …/http/__init__.py\", line 2, in \u003cmodule\u003e\n    from django.http.request import (\n        HttpRequest, QueryDict, RawPostDataException, UnreadablePostError,\n    )\n  File \"\u003ctask\u003e/grade/django/django/http/request.py\", line 13, in \u003cmodule\u003e\n    from django.http.multipartparser import MultiPartParser, MultiPartParserError\n  File \"\u003ctask\u003e/grade/django/django/http/multipartparser.py\", line 9, in \u003cmodule\u003e\n    import cgi\nModuleNotFoundError: No module named 'cgi'\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..422351a 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -303,8 +303,9 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000\n FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n-# you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+# you'd pass directly to os.chmod; see\n+# https://docs.python.org/3/library/os.html#os.chmod.\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+    "session_id": "20261213-203039-42f4",
+    "language": "python",
+    "failure_class": "model",
+    "agent_seconds": 42.926517972,
+    "tool_seconds": 3.6483055469999996,
+    "harness_seconds": 0.2772759679999979,
+    "phase_seconds": {
+      "checks": 0.206407168,
+      "history_notes": 0.010252341,
+      "project_map": 0.017571449,
+      "seed_pack": 0.157206346,
+      "working_set": 0.001460026
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 8,
+        "seconds": 3.356000203,
+        "max_seconds": 0.974397491,
+        "result_bytes": 2581
+      },
+      "edit": {
+        "calls": 2,
+        "seconds": 0.243971189,
+        "max_seconds": 0.234925028,
+        "result_bytes": 128
+      },
+      "grep": {
+        "calls": 1,
+        "seconds": 0.047285615,
+        "max_seconds": 0.047285615,
+        "result_bytes": 1065
+      },
+      "read": {
+        "calls": 5,
+        "seconds": 0.0010485400000000001,
+        "max_seconds": 0.000317896,
+        "result_bytes": 16735
+      }
+    },
+    "call_stats": {
+      "calls": 16,
+      "inference_seconds": 39.000936457,
+      "prefill_seconds": 12.982900000000003,
+      "decode_seconds": 25.8199,
+      "ttft_median_ms": 457.384166,
+      "ttft_max_ms": 3714.655097,
+      "reasoning_tokens": 802,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 11299,
+      "peak_call": 15,
+      "generated_tokens": 2554,
+      "drafted_tokens": 1902,
+      "accepted_tokens": 1506,
+      "roles": {
+        "debug": {
+          "calls": 3,
+          "generated_tokens": 363,
+          "reasoning_tokens": 63,
+          "seconds": 4.108905679
+        },
+        "edit": {
+          "calls": 10,
+          "generated_tokens": 1842,
+          "reasoning_tokens": 691,
+          "seconds": 23.774665413999998
+        },
+        "explore": {
+          "calls": 2,
+          "generated_tokens": 254,
+          "reasoning_tokens": 37,
+          "seconds": 6.512112413
+        },
+        "plan": {
+          "calls": 1,
+          "generated_tokens": 95,
+          "reasoning_tokens": 11,
+          "seconds": 4.605252951000001
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 4477,
+        "cached_tokens": 0,
+        "completion_tokens": 95,
+        "reasoning_tokens": 11,
+        "reasoning_source": "provider",
+        "ttft_ms": 3714.655097,
+        "prefill_ms": 3685.5,
+        "decode_ms": 907.8,
+        "total_ms": 4605.252951,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 4477,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 62,
+        "accepted_tokens": 59,
+        "role": "plan"
+      },
+      {
+        "prompt_tokens": 8701,
+        "cached_tokens": 4473,
+        "completion_tokens": 91,
+        "reasoning_tokens": 36,
+        "reasoning_source": "provider",
+        "ttft_ms": 3029.165739,
+        "prefill_ms": 3003.7,
+        "decode_ms": 946.3,
+        "total_ms": 3961.081686,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 4228,
+        "messages": 5,
+        "changed": -1,
+        "drafted_tokens": 63,
+        "accepted_tokens": 51,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 9236,
+        "cached_tokens": 8697,
+        "completion_tokens": 163,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 1013.3572,
+        "prefill_ms": 912.8,
+        "decode_ms": 1627.2,
+        "total_ms": 2551.030727,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 539,
+        "messages": 7,
+        "changed": -1,
+        "drafted_tokens": 147,
+        "accepted_tokens": 113,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 9429,
+        "cached_tokens": 9398,
+        "completion_tokens": 103,
+        "reasoning_tokens": 61,
+        "reasoning_source": "provider",
+        "ttft_ms": 222.166111,
+        "prefill_ms": 194.3,
+        "decode_ms": 1194.4,
+        "total_ms": 1401.223554,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 9,
+        "changed": -1,
+        "drafted_tokens": 74,
+        "accepted_tokens": 51,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 9837,
+        "cached_tokens": 9531,
+        "completion_tokens": 56,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 738.316738,
+        "prefill_ms": 665,
+        "decode_ms": 541.4,
+        "total_ms": 1216.546243,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 306,
+        "messages": 11,
+        "changed": -1,
+        "drafted_tokens": 39,
+        "accepted_tokens": 34,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 10227,
+        "cached_tokens": 9833,
+        "completion_tokens": 85,
+        "reasoning_tokens": 30,
+        "reasoning_source": "provider",
+        "ttft_ms": 822.715397,
+        "prefill_ms": 796.7,
+        "decode_ms": 879.7,
+        "total_ms": 1688.345161,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 394,
+        "messages": 13,
+        "changed": -1,
+        "drafted_tokens": 68,
+        "accepted_tokens": 50,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 10633,
+        "cached_tokens": 10311,
+        "completion_tokens": 268,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 812.309562,
+        "prefill_ms": 713.3,
+        "decode_ms": 2314.9,
+        "total_ms": 3041.042771,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 322,
+        "messages": 15,
+        "changed": -1,
+        "drafted_tokens": 224,
+        "accepted_tokens": 200,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 10922,
+        "cached_tokens": 10900,
+        "completion_tokens": 265,
+        "reasoning_tokens": 174,
+        "reasoning_source": "provider",
+        "ttft_ms": 170.971958,
+        "prefill_ms": 143.9,
+        "decode_ms": 3074.1,
+        "total_ms": 3230.405375,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 22,
+        "messages": 17,
+        "changed": -1,
+        "drafted_tokens": 171,
+        "accepted_tokens": 125,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 11775,
+        "cached_tokens": 11186,
+        "completion_tokens": 122,
+        "reasoning_tokens": 46,
+        "reasoning_source": "provider",
+        "ttft_ms": 915.534397,
+        "prefill_ms": 882.7,
+        "decode_ms": 1212.2,
+        "total_ms": 2112.900676,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 589,
+        "messages": 19,
+        "changed": -1,
+        "drafted_tokens": 88,
+        "accepted_tokens": 69,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 11983,
+        "cached_tokens": 11896,
+        "completion_tokens": 95,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 435.574998,
+        "prefill_ms": 339,
+        "decode_ms": 806.6,
+        "total_ms": 1156.691819,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 87,
+        "messages": 21,
+        "changed": -1,
+        "drafted_tokens": 64,
+        "accepted_tokens": 62,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 12158,
+        "cached_tokens": 12077,
+        "completion_tokens": 172,
+        "reasoning_tokens": 117,
+        "reasoning_source": "provider",
+        "ttft_ms": 396.969504,
+        "prefill_ms": 367.9,
+        "decode_ms": 1848.4,
+        "total_ms": 2230.85768,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 81,
+        "messages": 23,
+        "changed": -1,
+        "drafted_tokens": 123,
+        "accepted_tokens": 88,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 12346,
+        "cached_tokens": 12329,
+        "completion_tokens": 181,
+        "reasoning_tokens": 96,
+        "reasoning_source": "provider",
+        "ttft_ms": 137.874602,
+        "prefill_ms": 110.3,
+        "decode_ms": 1971,
+        "total_ms": 2094.938935,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 17,
+        "messages": 25,
+        "changed": -1,
+        "drafted_tokens": 124,
+        "accepted_tokens": 92,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 12603,
+        "cached_tokens": 12526,
+        "completion_tokens": 91,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 449.740854,
+        "prefill_ms": 351.8,
+        "decode_ms": 817.1,
+        "total_ms": 1179.353517,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 77,
+        "messages": 27,
+        "changed": -1,
+        "drafted_tokens": 79,
+        "accepted_tokens": 62,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 12728,
+        "cached_tokens": 12693,
+        "completion_tokens": 212,
+        "reasoning_tokens": 51,
+        "reasoning_source": "provider",
+        "ttft_ms": 251.760576,
+        "prefill_ms": 225.1,
+        "decode_ms": 2150.6,
+        "total_ms": 2387.633183,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 35,
+        "messages": 29,
+        "changed": -1,
+        "drafted_tokens": 152,
+        "accepted_tokens": 118,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 12999,
+        "cached_tokens": 12939,
+        "completion_tokens": 165,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 457.384166,
+        "prefill_ms": 363.3,
+        "decode_ms": 1176.4,
+        "total_ms": 1550.990306,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 60,
+        "messages": 31,
+        "changed": -1,
+        "drafted_tokens": 163,
+        "accepted_tokens": 141,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 13197,
+        "cached_tokens": 13163,
+        "completion_tokens": 390,
+        "reasoning_tokens": 174,
+        "reasoning_source": "provider",
+        "ttft_ms": 255.344156,
+        "prefill_ms": 227.6,
+        "decode_ms": 4351.8,
+        "total_ms": 4592.641873,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 34,
+        "messages": 33,
+        "changed": -1,
+        "drafted_tokens": 261,
+        "accepted_tokens": 191,
+        "role": "edit"
+      }
+    ],
+    "context": {
+      "call": 15,
+      "prompt_tokens": 13197,
+      "counting": "estimate",
+      "sections": {
+        "assistant": {
+          "bytes": 27,
+          "tokens": 9
+        },
+        "environment": {
+          "bytes": 682,
+          "tokens": 214
+        },
+        "project_map": {
+          "bytes": 797,
+          "tokens": 250
+        },
+        "seed_pack": {
+          "bytes": 1011,
+          "tokens": 316
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 2619,
+          "tokens": 819
+        },
+        "tool:edit": {
+          "bytes": 128,
+          "tokens": 40
+        },
+        "tool:grep": {
+          "bytes": 1065,
+          "tokens": 333
+        },
+        "tool:read": {
+          "bytes": 16735,
+          "tokens": 5230
+        },
+        "tool_calls": {
+          "bytes": 3848,
+          "tokens": 1203
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 771,
+          "tokens": 241
+        }
+      },
+      "framing_tokens": 252
+    },
+    "resources": {
+      "harness_rss_mib": 49.0234375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 21.92857455396288,
+      "samples": 44
+    }
+  }
+}

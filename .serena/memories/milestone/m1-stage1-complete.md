@@ -1,0 +1,9 @@
+M1 Stage 1 (harness-neutral benchmark smoke) COMPLETE 2026-12-12. Report: benchmarks/harness-2026-12/analysis.md. 4 commits: 96d2c8f (plan), f2f8a5f (harness runner + 3 arms + behavioural grading), dad8ca2 (image pytest/mpmath/setuptools), 9fc4bce (task suite + fixtures + results).
+
+Stage 1 results (seed 20261212, 1 trial): C1/L1 bounded BLOCKED (spec gate) vs pi+direct passed; SWE bounded TIMEOUT (full-suite verify 20m cap; agent fixed sympy in ~100s) vs pi+direct passed; T11 all three FAILED (read-only premise not enforced — all arms write). Category D corpus: baseline preserved 16/48 false-accept, 0/23 false-reject (after populating ~/.m2/repository — java cases need the maven cache). Pi C1 42s ≈ eval 45s (evaluation reproduces). Resume worked across 3 restarts.
+
+5 bugs found+fixed during smoke: (1) rotateArms negative-index panic (uint64 modulo), (2) PiRunner.RunOne unnamed return swallowed defer (wall/resources 0), (3) OpenHands image lacked pytest+mpmath+setuptools (distutils on py3.13), (4) SuiteRunner AgentPatch stored PATH not content → bounded graded 0 effects, (5) writeTools missed OpenHands file_editor.
+
+Stage 2 decisions pending owner: blocked-outcome handling (count blocked as own category vs clarify-and-rerun vs reword), read-only worktree mechanism for T11, full-suite verify scoping for big repos (SWE), __pycache__ exclusion from gaming check. Stage 2 = full run: 12 SWE + C1–C4 + behavioural (10 scenarios, 2 trials where eval saw variance) + E/F × 3 arms.
+
+Key metric quirks: pi reports NO inference seconds (unavailable ≠ zero); bounded blocked runs record 0 input tokens (planner only); direct seed packs are fat (60k input) while pi contexts are lean (4k input); bounded T11 used 708k cached tokens.

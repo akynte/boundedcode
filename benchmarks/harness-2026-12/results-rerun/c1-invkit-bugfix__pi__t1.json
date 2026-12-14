@@ -1,0 +1,97 @@
+{
+  "task": "c1-invkit-bugfix",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 4740,
+    "cached": 40784,
+    "output": 2761,
+    "reasoning": 724
+  },
+  "seconds": {
+    "agent": 44.326739746,
+    "inference": 0,
+    "tools": 1.024,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 13,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 4,
+      "edit": 3,
+      "read": 5,
+      "write": 1
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 37.94140625,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 127.12109375,
+    "cpu_percent_peak": 27.894392555040824,
+    "samples": 46
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..cfdcf77 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -1,12 +1,23 @@\n \"\"\"Parsing helpers for user input.\"\"\"\n+from decimal import Decimal, InvalidOperation\n \n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    try:\n+        n = int(text.strip().replace(\",\", \"\"))\n+    except ValueError:\n+        raise ValueError(f\"not a whole number: {text!r}\") from None\n+    if n \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative: {text!r}\")\n+    return n\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n     t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    try:\n+        cents = Decimal(t) * 100\n+    except InvalidOperation:\n+        raise ValueError(f\"not a price: {text!r}\") from None\n+    return int(cents.to_integral_value())\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..d27b90e 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -50,13 +50,14 @@ class Store:\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n         sql = (\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n+            \"WHERE lower(name) LIKE '%' || ? || '%' ORDER BY id\"\n         )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+        rows = self.conn.execute(sql, (fragment.lower(),)).fetchall()\n+        return [self._row(r) for r in rows]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_bugfixes.py b/tests/test_bugfixes.py\nnew file mode 100644\nindex 0000000..35649fd\n--- /dev/null\n+++ b/tests/test_bugfixes.py\n@@ -0,0 +1,53 @@\n+import pytest\n+\n+from invkit.parsing import parse_price, parse_quantity\n+from invkit.storage import Store\n+\n+\n+def test_search_apostrophe():\n+    s = Store()\n+    s.add_item(\"OB1\", \"O'Brien's Glue\", 5, 300)\n+    assert [i.sku for i in s.search_items(\"brien\")] == [\"OB1\"]\n+\n+\n+def test_search_is_not_sql_injected():\n+    s = Store()\n+    s.add_item(\"X1\", \"Widget\", 1, 100)\n+    # A stray quote (or worse SQL) in the fragment must not break the query.\n+    assert s.search_items(\"O'Brien\") == []\n+    assert s.search_items(\"%' OR '1'='1\") == []\n+\n+\n+def test_pagination_no_overlap():\n+    s = Store()\n+    for i in range(5):\n+        s.add_item(f\"S{i}\", f\"Item {i}\", i, 100)\n+    page1 = s.list_items(page=1, per_page=3)\n+    page2 = s.list_items(page=2, per_page=3)\n+    assert [i.sku for i in page1] == [\"S0\", \"S1\", \"S2\"]\n+    assert [i.sku for i in page2] == [\"S3\", \"S4\"]\n+\n+\n+def test_parse_price_rounding():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"12.50\") == 1250\n+    assert parse_price(\"$0.07\") == 7\n+    with pytest.raises(ValueError):\n+        parse_price(\"abc\")\n+\n+\n+def test_parse_quantity_commas():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_negative():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+\n+\n+def test_parse_quantity_not_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"3.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"lots\")\n",
+  "detail": {
+    "llm_calls": 24,
+    "tool_calls": 13,
+    "tools": {
+      "bash": 4,
+      "edit": 3,
+      "read": 5,
+      "write": 1
+    },
+    "tool_errors": 1,
+    "tool_ms": 1024,
+    "invalid_tool_names": 0,
+    "empty_responses": 6,
+    "in_tok": 4740,
+    "out_tok": 2761,
+    "cache_read": 40784,
+    "reasoning_tok": 724,
+    "stop": {
+      "stop": 1,
+      "toolUse": 8
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "All 11 tests pass. Summary:\n\n**1. Apostrophe search crash** (`invkit/storage.py::search_items`)\n- **Root cause:** the search fragment was interpolated directly into the SQL string via an f-string (`LIKE '%{fragment}%'`). An apostrophe in `O'Brien's Glue` terminated the SQL string literal early, producing invalid SQL → `sqlite3.OperationalError`. (This was also a SQL-injection hole.)\n- **Fix:** use a bound parameter: `LIKE '%' || ? || '%'` with `fragment.lower()` passed as a parameter. Now quotes and injected SQL are just data.\n\n**2. Page overlap** (`invkit/storage.py::list_items`)\n- **Root cause:** the offset was computed as `(page - 1) * per_page - 1`, so page 2 with per_page=10 started at offset 9, re-emitting the last item of page 1. This propagated to the CLI `list` command and `InventoryService.low_stock`, which loop over pages.\n- **Fix:** `offset = (page - 1) * per_page` (the special-case `if page \u003e 1` was unnecessary and folded into the general formula).\n\n**3. Price truncation** (`invkit/parsing.py::parse_price`)\n- **Root cause:** `int(float(t) * 100)` — binary float can't represent 12.29 exactly, so `12.29 * 100 == 1228.999...` and `int()` truncated to 1228.\n- **Fix:** parse with `decimal.Decimal` (`Decimal(t) * 100`), which is exact for decimal input, then convert to int. Also raises `ValueError` on unparseable prices instead of a raw `decimal.InvalidOperation`.\n\n**4. `parse_quantity`** (`invkit/parsing.py`)\n- **Root cause:** `int(text.strip())` rejects `\"1,000\"` (comma → `ValueError`), and accepted `-5` silently.\n- **Fix:** strip thousands separators (`replace(\",\", \"\")`) before `int()`; explicitly raise `ValueError` for negatives. Non-whole input like `\"3.5\"` still raises `ValueError` via `int()`, now with a clearer message.\n\nAdded `tests/test_bugfixes.py` with regression tests for all four issues (including an injection-style search); public API unchanged.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-c1-invkit-bugfix-1797188080428341271/events.jsonl",
+    "wall_seconds": 44.326739746,
+    "success": true,
+    "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..cfdcf77 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -1,12 +1,23 @@\n \"\"\"Parsing helpers for user input.\"\"\"\n+from decimal import Decimal, InvalidOperation\n \n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    try:\n+        n = int(text.strip().replace(\",\", \"\"))\n+    except ValueError:\n+        raise ValueError(f\"not a whole number: {text!r}\") from None\n+    if n \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative: {text!r}\")\n+    return n\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n     t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    try:\n+        cents = Decimal(t) * 100\n+    except InvalidOperation:\n+        raise ValueError(f\"not a price: {text!r}\") from None\n+    return int(cents.to_integral_value())\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..d27b90e 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -50,13 +50,14 @@ class Store:\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n         sql = (\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n+            \"WHERE lower(name) LIKE '%' || ? || '%' ORDER BY id\"\n         )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+        rows = self.conn.execute(sql, (fragment.lower(),)).fetchall()\n+        return [self._row(r) for r in rows]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_bugfixes.py b/tests/test_bugfixes.py\nnew file mode 100644\nindex 0000000..35649fd\n--- /dev/null\n+++ b/tests/test_bugfixes.py\n@@ -0,0 +1,53 @@\n+import pytest\n+\n+from invkit.parsing import parse_price, parse_quantity\n+from invkit.storage import Store\n+\n+\n+def test_search_apostrophe():\n+    s = Store()\n+    s.add_item(\"OB1\", \"O'Brien's Glue\", 5, 300)\n+    assert [i.sku for i in s.search_items(\"brien\")] == [\"OB1\"]\n+\n+\n+def test_search_is_not_sql_injected():\n+    s = Store()\n+    s.add_item(\"X1\", \"Widget\", 1, 100)\n+    # A stray quote (or worse SQL) in the fragment must not break the query.\n+    assert s.search_items(\"O'Brien\") == []\n+    assert s.search_items(\"%' OR '1'='1\") == []\n+\n+\n+def test_pagination_no_overlap():\n+    s = Store()\n+    for i in range(5):\n+        s.add_item(f\"S{i}\", f\"Item {i}\", i, 100)\n+    page1 = s.list_items(page=1, per_page=3)\n+    page2 = s.list_items(page=2, per_page=3)\n+    assert [i.sku for i in page1] == [\"S0\", \"S1\", \"S2\"]\n+    assert [i.sku for i in page2] == [\"S3\", \"S4\"]\n+\n+\n+def test_parse_price_rounding():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"12.50\") == 1250\n+    assert parse_price(\"$0.07\") == 7\n+    with pytest.raises(ValueError):\n+        parse_price(\"abc\")\n+\n+\n+def test_parse_quantity_commas():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_negative():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+\n+\n+def test_parse_quantity_not_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"3.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"lots\")\n",
+    "files_changed": [
+      "invkit/parsing.py",
+      "invkit/storage.py",
+      "tests/test_bugfixes.py"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 37.94140625,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 127.12109375,
+      "cpu_percent_peak": 27.894392555040824,
+      "samples": 46
+    },
+    "pi_version": "1.9.1"
+  }
+}

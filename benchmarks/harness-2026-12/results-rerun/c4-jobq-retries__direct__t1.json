@@ -1,0 +1,366 @@
+{
+  "task": "c4-jobq-retries",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 48508,
+    "cached": 42991,
+    "output": 4953,
+    "reasoning": 1354
+  },
+  "seconds": {
+    "agent": 54.363173783,
+    "inference": 53.69481144199999,
+    "tools": 0.642844862,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 6,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 1,
+      "read_many": 2,
+      "write": 3
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 42.2109375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 3.00062201394038,
+    "samples": 56
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/lib/queue.js b/lib/queue.js\nindex ec02938..18b6a6d 100644\n--- a/lib/queue.js\n+++ b/lib/queue.js\n@@ -1,5 +1,9 @@\n 'use strict';\n \n+const { computeDelay } = require('./backoff');\n+\n+const defaultSleep = (ms) =\u003e new Promise((resolve) =\u003e setTimeout(resolve, ms));\n+\n /**\n  * JobQueue runs async jobs with a concurrency limit.\n  *\n@@ -8,17 +12,48 @@\n  *   const results = await q.run(async (payload) =\u003e payload * 2);\n  *\n  * run() resolves with one result per job, in the order the jobs were added:\n- *   { id, ok: true, value }  or  { id, ok: false, error }   (error is the message string)\n+ *   { id, ok: true, value, attempts }  or  { id, ok: false, error, attempts }\n+ *   (error is the message string)\n+ *\n+ * Options:\n+ *   concurrency  - max jobs running at once (default 1)\n+ *   maxRetries   - extra attempts after the first failure (default 0)\n+ *   backoffMs    - base delay between retries (default 100)\n+ *   maxBackoffMs - cap for the delay (default 30000)\n+ *   sleep        - (ms) =\u003e Promise, injectable for tests (default real timer)\n+ *   onDeadLetter - (job, error) called once for a job that failed all retries\n  */\n class JobQueue {\n-  constructor({ concurrency = 1 } = {}) {\n+  constructor({\n+    concurrency = 1,\n+    maxRetries = 0,\n+    backoffMs = 100,\n+    maxBackoffMs = 30000,\n+    sleep = defaultSleep,\n+    onDeadLetter\n+  } = {}) {\n     if (!Number.isInteger(concurrency) || concurrency \u003c 1) {\n       throw new RangeError('concurrency must be a positive integer');\n     }\n+    if (!Number.isInteger(maxRetries) || maxRetries \u003c 0) {\n+      throw new RangeError('maxRetries must be a non-negative integer');\n+    }\n+    if (typeof backoffMs !== 'number' || backoffMs \u003c 0) {\n+      throw new RangeError('backoffMs must be a non-negative number');\n+    }\n+    if (typeof maxBackoffMs !== 'number' || maxBackoffMs \u003c 0) {\n+      throw new RangeError('maxBackoffMs must be a non-negative number');\n+    }\n     this.concurrency = concurrency;\n+    this.maxRetries = maxRetries;\n+    this.backoffMs = backoffMs;\n+    this.maxBackoffMs = maxBackoffMs;\n+    this.sleep = sleep;\n+    this.onDeadLetter = onDeadLetter;\n     this.pending = [];\n     this.running = 0;\n     this.maxRunning = 0;\n+    this._stats = { succeeded: 0, failed: 0, retries: 0 };\n   }\n \n   add(job) {\n@@ -27,26 +62,53 @@ class JobQueue {\n     return this;\n   }\n \n+  /** Stats for the last run(): { succeeded, failed, retries }. */\n+  stats() {\n+    return { ...this._stats };\n+  }\n+\n   async run(handler) {\n-    const results = [];\n+    const results = new Array(this.pending.length);\n+    this._stats = { succeeded: 0, failed: 0, retries: 0 };\n+    let nextSlot = 0;\n     const worker = async () =\u003e {\n       while (this.pending.length) {\n+        const slot = nextSlot++;\n         const job = this.pending.shift();\n         this.running++;\n         this.maxRunning = Math.max(this.maxRunning, this.running);\n-        try {\n-          const value = await handler(job.payload, job);\n-          results.push({ id: job.id, ok: true, value });\n-        } catch (e) {\n-          results.push({ id: job.id, ok: false, error: String(e \u0026\u0026 e.message) });\n+        let attempts = 0;\n+        for (;;) {\n+          attempts++;\n+          try {\n+            const value = await handler(job.payload, job);\n+            this._stats.succeeded++;\n+            results[slot] = { id: job.id, ok: true, value, attempts };\n+            break;\n+          } catch (e) {\n+            if (attempts - 1 \u003c this.maxRetries) {\n+              this._stats.retries++;\n+              await this.sleep(computeDelay(attempts, this.backoffMs, this.maxBackoffMs));\n+            } else {\n+              this._stats.failed++;\n+              results[slot] = {\n+                id: job.id,\n+                ok: false,\n+                error: String(e \u0026\u0026 e.message),\n+                attempts\n+              };\n+              if (this.onDeadLetter) this.onDeadLetter(job, e);\n+              break;\n+            }\n+          }\n         }\n         this.running--;\n       }\n     };\n-    const workers = Array.from({ length: this.concurrency + 1 }, worker);\n+    const workers = Array.from({ length: this.concurrency }, worker);\n     await Promise.all(workers);\n     return results;\n   }\n }\n \n-module.exports = { JobQueue };\n+module.exports = { JobQueue };\n\\ No newline at end of file\ndiff --git a/test/queue.test.js b/test/queue.test.js\nindex 995b42f..0798614 100644\n--- a/test/queue.test.js\n+++ b/test/queue.test.js\n@@ -14,5 +14,117 @@ test('captures errors', async () =\u003e {\n   const q = new JobQueue();\n   q.add({ id: 'x', payload: null });\n   const [r] = await q.run(async () =\u003e { throw new Error('boom'); });\n-  assert.deepStrictEqual(r, { id: 'x', ok: false, error: 'boom' });\n+  assert.deepStrictEqual(r, { id: 'x', ok: false, error: 'boom', attempts: 1 });\n });\n+\n+test('concurrency limit is never exceeded', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 2 });\n+  let active = 0;\n+  let maxActive = 0;\n+  for (let i = 0; i \u003c 6; i++) q.add({ id: i, payload: i });\n+  await q.run(async (p) =\u003e {\n+    active++;\n+    maxActive = Math.max(maxActive, active);\n+    await new Promise((r) =\u003e setTimeout(r, 5));\n+    active--;\n+    return p;\n+  });\n+  assert.strictEqual(maxActive, 2);\n+  assert.strictEqual(q.maxRunning, 2);\n+});\n+\n+test('results come back in add order', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 3 });\n+  q.add({ id: 'fast', payload: 1 })\n+    .add({ id: 'slow', payload: 2 })\n+    .add({ id: 'medium', payload: 3 });\n+  const r = await q.run(async (p, job) =\u003e {\n+    await new Promise((res) =\u003e setTimeout(res, job.id === 'slow' ? 30 : 1));\n+    return job.id;\n+  });\n+  assert.deepStrictEqual(r.map((x) =\u003e x.id), ['fast', 'slow', 'medium']);\n+});\n+\n+test('retries failing job up to maxRetries with exponential backoff', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 1, maxRetries: 3, backoffMs: 100 });\n+  const sleeps = [];\n+  q.sleep = async (ms) =\u003e { sleeps.push(ms); };\n+  let calls = 0;\n+  q.add({ id: 'a', payload: null });\n+  const r = await q.run(async () =\u003e {\n+    calls++;\n+    throw new Error('always');\n+  });\n+  assert.strictEqual(calls, 4); // 1 attempt + 3 retries\n+  assert.deepStrictEqual(sleeps, [100, 200, 400]);\n+  assert.deepStrictEqual(r, [{ id: 'a', ok: false, error: 'always', attempts: 4 }]);\n+});\n+\n+test('backoff is capped at maxBackoffMs', async () =\u003e {\n+  const { computeDelay } = require('../lib/backoff');\n+  assert.strictEqual(computeDelay(1, 100, 30000), 100);\n+  assert.strictEqual(computeDelay(2, 100, 30000), 200);\n+  assert.strictEqual(computeDelay(3, 100, 30000), 400);\n+  assert.strictEqual(computeDelay(20, 100, 30000), 30000);\n+});\n+\n+test('job succeeding after retries reports ok with attempts', async () =\u003e {\n+  const q = new JobQueue({ maxRetries: 3 });\n+  q.sleep = async () =\u003e {};\n+  let calls = 0;\n+  q.add({ id: 'a', payload: 5 });\n+  const r = await q.run(async (p) =\u003e {\n+    calls++;\n+    if (calls \u003c 3) throw new Error('flaky');\n+    return p * 2;\n+  });\n+  assert.deepStrictEqual(r, [{ id: 'a', ok: true, value: 10, attempts: 3 }]);\n+  assert.deepStrictEqual(q.stats(), { succeeded: 1, failed: 0, retries: 2 });\n+});\n+\n+test('onDeadLetter fires exactly once with the last Error', async () =\u003e {\n+  const dead = [];\n+  const q = new JobQueue({ maxRetries: 1, onDeadLetter: (job, err) =\u003e dead.push([job, err]) });\n+  q.sleep = async () =\u003e {};\n+  let calls = 0;\n+  q.add({ id: 'a', payload: null });\n+  await q.run(async () =\u003e {\n+    calls++;\n+    throw new Error('fail ' + calls);\n+  });\n+  assert.strictEqual(dead.length, 1);\n+  assert.strictEqual(dead[0][0].id, 'a');\n+  assert.ok(dead[0][1] instanceof Error);\n+  assert.strictEqual(dead[0][1].message, 'fail 2');\n+});\n+\n+test('stats() reports the last run', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 2, maxRetries: 2 });\n+  q.sleep = async () =\u003e {};\n+  q.add({ id: 'ok', payload: null })\n+    .add({ id: 'dead', payload: null })\n+    .add({ id: 'eventually', payload: null });\n+  let eventCalls = 0;\n+  let deadCalls = 0;\n+  const r = await q.run(async (p, job) =\u003e {\n+    if (job.id === 'ok') return 'yes';\n+    if (job.id === 'dead') throw new Error('nope');\n+    eventCalls++;\n+    if (eventCalls \u003c 2) throw new Error('flaky');\n+    return 'late';\n+  });\n+  assert.deepStrictEqual(\n+    r.map((x) =\u003e [x.id, x.ok, x.attempts]),\n+    [['ok', true, 1], ['dead', false, 3], ['eventually', true, 2]]\n+  );\n+  assert.deepStrictEqual(q.stats(), { succeeded: 2, failed: 1, retries: 3 });\n+});\n+\n+test('validates options', () =\u003e {\n+  assert.throws(() =\u003e new JobQueue({ maxRetries: -1 }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ maxRetries: 1.5 }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ backoffMs: -5 }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ backoffMs: 'x' }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ maxBackoffMs: -1 }), RangeError);\n+  assert.doesNotThrow(() =\u003e new JobQueue({ maxRetries: 0, backoffMs: 0, maxBackoffMs: 0 }));\n+});\n\\ No newline at end of file\ndiff --git a/lib/backoff.js b/lib/backoff.js\nnew file mode 100644\nindex 0000000..25bd48e\n--- /dev/null\n+++ b/lib/backoff.js\n@@ -0,0 +1,14 @@\n+'use strict';\n+\n+/**\n+ * Exponential backoff delay for retry number `retryNumber` (1-based).\n+ *\n+ *   computeDelay(1, 100, 30000) -\u003e 100\n+ *   computeDelay(2, 100, 30000) -\u003e 200\n+ *   computeDelay(9, 100, 30000) -\u003e 30000 (capped)\n+ */\n+function computeDelay(retryNumber, baseMs, maxMs) {\n+  return Math.min(baseMs * Math.pow(2, retryNumber - 1), maxMs);\n+}\n+\n+module.exports = { computeDelay };\n\\ No newline at end of file\n",
+  "detail": {
+    "id": "c4-jobq-retries",
+    "category": "custom-feature",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "code",
+    "routed": "the change concerns currency; verification is unavailable (benchmark: direct mode only), so a change needs your go-ahead (direct.verify_fallback) (verify)",
+    "turns": 1,
+    "model_calls": 7,
+    "tool_calls": 6,
+    "tools": {
+      "bash": 1,
+      "read_many": 2,
+      "write": 3
+    },
+    "prompt_tokens": 48508,
+    "cached_prompt_tokens": 42991,
+    "generated_tokens": 4953,
+    "peak_prompt_tokens": 9936,
+    "tool_result_bytes": 3394,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "outcomes": {
+      "calls": {
+        "bash": 1,
+        "read_many": 2,
+        "write": 3
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 4,
+    "redundant_reads": 0,
+    "retrieved": 1,
+    "wall_seconds": 54.512411555,
+    "files_changed": [
+      "lib/queue.js",
+      "test/queue.test.js",
+      "lib/backoff.js"
+    ],
+    "answer": "All 10 tests pass. Summary of changes:\n\n**Bug fixes (`lib/queue.js`)**\n- **Concurrency**: workers were spawned with `Array.from({ length: this.concurrency + 1 })` — off-by-one that let a 3rd job run with `concurrency: 2`. Fixed to `this.concurrency`.\n- **Ordering**: results were appended in completion order. Now each job writes to a preallocated slot (`results[slot]`), so results come back in add order.\n\n**New feature: retries with exponential backoff + dead-letter hook**\n- New module **`lib/backoff.js`** exporting `computeDelay(retryNumber, baseMs, maxMs)` → `min(baseMs * 2^(n-1), maxMs)`.\n- New constructor options: `maxRetries` (0), `backoffMs` (100), `maxBackoffMs` (30000), `sleep` (real `setTimeout`-based; injectable for tests), `onDeadLetter`. Options validated — `maxRetries` non-negative integer, `backoffMs`/`maxBackoffMs` non-negative numbers, else `RangeError`.\n- On failure the handler is retried up to `maxRetries` more times, awaiting `sleep(computeDelay(attempts, backoffMs, maxBackoffMs))` before each retry.\n- Every result now carries `attempts`. Final failure yields `{ id, ok: false, error, attempts }` (error stays a message string, as before) and calls `onDeadLetter(job, error)` once with the last `Error` object.\n- New `stats()` returning `{ succeeded, failed, retries }` for the last `run()` (retries counted, reset on each run).\n\n**Tests (`test/queue.test.js`)**\n- Updated the existing 'captures errors' test for the new `attempts` field.\n- Added tests covering: concurrency never exceeded, add-order results, retry count + backoff delays with a fake sleep, backoff capping, success-after-retries, dead-letter fired once with the last Error, `stats()`, and option validation.\n\nExisting API (`add`, `run`, `concurrency`, result shape) is unchanged apart from the additive `attempts` field.",
+    "graded_on": "snapshot",
+    "group": "everyday",
+    "split": "dev",
+    "agent_patch": "diff --git a/lib/queue.js b/lib/queue.js\nindex ec02938..18b6a6d 100644\n--- a/lib/queue.js\n+++ b/lib/queue.js\n@@ -1,5 +1,9 @@\n 'use strict';\n \n+const { computeDelay } = require('./backoff');\n+\n+const defaultSleep = (ms) =\u003e new Promise((resolve) =\u003e setTimeout(resolve, ms));\n+\n /**\n  * JobQueue runs async jobs with a concurrency limit.\n  *\n@@ -8,17 +12,48 @@\n  *   const results = await q.run(async (payload) =\u003e payload * 2);\n  *\n  * run() resolves with one result per job, in the order the jobs were added:\n- *   { id, ok: true, value }  or  { id, ok: false, error }   (error is the message string)\n+ *   { id, ok: true, value, attempts }  or  { id, ok: false, error, attempts }\n+ *   (error is the message string)\n+ *\n+ * Options:\n+ *   concurrency  - max jobs running at once (default 1)\n+ *   maxRetries   - extra attempts after the first failure (default 0)\n+ *   backoffMs    - base delay between retries (default 100)\n+ *   maxBackoffMs - cap for the delay (default 30000)\n+ *   sleep        - (ms) =\u003e Promise, injectable for tests (default real timer)\n+ *   onDeadLetter - (job, error) called once for a job that failed all retries\n  */\n class JobQueue {\n-  constructor({ concurrency = 1 } = {}) {\n+  constructor({\n+    concurrency = 1,\n+    maxRetries = 0,\n+    backoffMs = 100,\n+    maxBackoffMs = 30000,\n+    sleep = defaultSleep,\n+    onDeadLetter\n+  } = {}) {\n     if (!Number.isInteger(concurrency) || concurrency \u003c 1) {\n       throw new RangeError('concurrency must be a positive integer');\n     }\n+    if (!Number.isInteger(maxRetries) || maxRetries \u003c 0) {\n+      throw new RangeError('maxRetries must be a non-negative integer');\n+    }\n+    if (typeof backoffMs !== 'number' || backoffMs \u003c 0) {\n+      throw new RangeError('backoffMs must be a non-negative number');\n+    }\n+    if (typeof maxBackoffMs !== 'number' || maxBackoffMs \u003c 0) {\n+      throw new RangeError('maxBackoffMs must be a non-negative number');\n+    }\n     this.concurrency = concurrency;\n+    this.maxRetries = maxRetries;\n+    this.backoffMs = backoffMs;\n+    this.maxBackoffMs = maxBackoffMs;\n+    this.sleep = sleep;\n+    this.onDeadLetter = onDeadLetter;\n     this.pending = [];\n     this.running = 0;\n     this.maxRunning = 0;\n+    this._stats = { succeeded: 0, failed: 0, retries: 0 };\n   }\n \n   add(job) {\n@@ -27,26 +62,53 @@ class JobQueue {\n     return this;\n   }\n \n+  /** Stats for the last run(): { succeeded, failed, retries }. */\n+  stats() {\n+    return { ...this._stats };\n+  }\n+\n   async run(handler) {\n-    const results = [];\n+    const results = new Array(this.pending.length);\n+    this._stats = { succeeded: 0, failed: 0, retries: 0 };\n+    let nextSlot = 0;\n     const worker = async () =\u003e {\n       while (this.pending.length) {\n+        const slot = nextSlot++;\n         const job = this.pending.shift();\n         this.running++;\n         this.maxRunning = Math.max(this.maxRunning, this.running);\n-        try {\n-          const value = await handler(job.payload, job);\n-          results.push({ id: job.id, ok: true, value });\n-        } catch (e) {\n-          results.push({ id: job.id, ok: false, error: String(e \u0026\u0026 e.message) });\n+        let attempts = 0;\n+        for (;;) {\n+          attempts++;\n+          try {\n+            const value = await handler(job.payload, job);\n+            this._stats.succeeded++;\n+            results[slot] = { id: job.id, ok: true, value, attempts };\n+            break;\n+          } catch (e) {\n+            if (attempts - 1 \u003c this.maxRetries) {\n+              this._stats.retries++;\n+              await this.sleep(computeDelay(attempts, this.backoffMs, this.maxBackoffMs));\n+            } else {\n+              this._stats.failed++;\n+              results[slot] = {\n+                id: job.id,\n+                ok: false,\n+                error: String(e \u0026\u0026 e.message),\n+                attempts\n+              };\n+              if (this.onDeadLetter) this.onDeadLetter(job, e);\n+              break;\n+            }\n+          }\n         }\n         this.running--;\n       }\n     };\n-    const workers = Array.from({ length: this.concurrency + 1 }, worker);\n+    const workers = Array.from({ length: this.concurrency }, worker);\n     await Promise.all(workers);\n     return results;\n   }\n }\n \n-module.exports = { JobQueue };\n+module.exports = { JobQueue };\n\\ No newline at end of file\ndiff --git a/test/queue.test.js b/test/queue.test.js\nindex 995b42f..0798614 100644\n--- a/test/queue.test.js\n+++ b/test/queue.test.js\n@@ -14,5 +14,117 @@ test('captures errors', async () =\u003e {\n   const q = new JobQueue();\n   q.add({ id: 'x', payload: null });\n   const [r] = await q.run(async () =\u003e { throw new Error('boom'); });\n-  assert.deepStrictEqual(r, { id: 'x', ok: false, error: 'boom' });\n+  assert.deepStrictEqual(r, { id: 'x', ok: false, error: 'boom', attempts: 1 });\n });\n+\n+test('concurrency limit is never exceeded', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 2 });\n+  let active = 0;\n+  let maxActive = 0;\n+  for (let i = 0; i \u003c 6; i++) q.add({ id: i, payload: i });\n+  await q.run(async (p) =\u003e {\n+    active++;\n+    maxActive = Math.max(maxActive, active);\n+    await new Promise((r) =\u003e setTimeout(r, 5));\n+    active--;\n+    return p;\n+  });\n+  assert.strictEqual(maxActive, 2);\n+  assert.strictEqual(q.maxRunning, 2);\n+});\n+\n+test('results come back in add order', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 3 });\n+  q.add({ id: 'fast', payload: 1 })\n+    .add({ id: 'slow', payload: 2 })\n+    .add({ id: 'medium', payload: 3 });\n+  const r = await q.run(async (p, job) =\u003e {\n+    await new Promise((res) =\u003e setTimeout(res, job.id === 'slow' ? 30 : 1));\n+    return job.id;\n+  });\n+  assert.deepStrictEqual(r.map((x) =\u003e x.id), ['fast', 'slow', 'medium']);\n+});\n+\n+test('retries failing job up to maxRetries with exponential backoff', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 1, maxRetries: 3, backoffMs: 100 });\n+  const sleeps = [];\n+  q.sleep = async (ms) =\u003e { sleeps.push(ms); };\n+  let calls = 0;\n+  q.add({ id: 'a', payload: null });\n+  const r = await q.run(async () =\u003e {\n+    calls++;\n+    throw new Error('always');\n+  });\n+  assert.strictEqual(calls, 4); // 1 attempt + 3 retries\n+  assert.deepStrictEqual(sleeps, [100, 200, 400]);\n+  assert.deepStrictEqual(r, [{ id: 'a', ok: false, error: 'always', attempts: 4 }]);\n+});\n+\n+test('backoff is capped at maxBackoffMs', async () =\u003e {\n+  const { computeDelay } = require('../lib/backoff');\n+  assert.strictEqual(computeDelay(1, 100, 30000), 100);\n+  assert.strictEqual(computeDelay(2, 100, 30000), 200);\n+  assert.strictEqual(computeDelay(3, 100, 30000), 400);\n+  assert.strictEqual(computeDelay(20, 100, 30000), 30000);\n+});\n+\n+test('job succeeding after retries reports ok with attempts', async () =\u003e {\n+  const q = new JobQueue({ maxRetries: 3 });\n+  q.sleep = async () =\u003e {};\n+  let calls = 0;\n+  q.add({ id: 'a', payload: 5 });\n+  const r = await q.run(async (p) =\u003e {\n+    calls++;\n+    if (calls \u003c 3) throw new Error('flaky');\n+    return p * 2;\n+  });\n+  assert.deepStrictEqual(r, [{ id: 'a', ok: true, value: 10, attempts: 3 }]);\n+  assert.deepStrictEqual(q.stats(), { succeeded: 1, failed: 0, retries: 2 });\n+});\n+\n+test('onDeadLetter fires exactly once with the last Error', async () =\u003e {\n+  const dead = [];\n+  const q = new JobQueue({ maxRetries: 1, onDeadLetter: (job, err) =\u003e dead.push([job, err]) });\n+  q.sleep = async () =\u003e {};\n+  let calls = 0;\n+  q.add({ id: 'a', payload: null });\n+  await q.run(async () =\u003e {\n+    calls++;\n+    throw new Error('fail ' + calls);\n+  });\n+  assert.strictEqual(dead.length, 1);\n+  assert.strictEqual(dead[0][0].id, 'a');\n+  assert.ok(dead[0][1] instanceof Error);\n+  assert.strictEqual(dead[0][1].message, 'fail 2');\n+});\n+\n+test('stats() reports the last run', async () =\u003e {\n+  const q = new JobQueue({ concurrency: 2, maxRetries: 2 });\n+  q.sleep = async () =\u003e {};\n+  q.add({ id: 'ok', payload: null })\n+    .add({ id: 'dead', payload: null })\n+    .add({ id: 'eventually', payload: null });\n+  let eventCalls = 0;\n+  let deadCalls = 0;\n+  const r = await q.run(async (p, job) =\u003e {\n+    if (job.id === 'ok') return 'yes';\n+    if (job.id === 'dead') throw new Error('nope');\n+    eventCalls++;\n+    if (eventCalls \u003c 2) throw new Error('flaky');\n+    return 'late';\n+  });\n+  assert.deepStrictEqual(\n+    r.map((x) =\u003e [x.id, x.ok, x.attempts]),\n+    [['ok', true, 1], ['dead', false, 3], ['eventually', true, 2]]\n+  );\n+  assert.deepStrictEqual(q.stats(), { succeeded: 2, failed: 1, retries: 3 });\n+});\n+\n+test('validates options', () =\u003e {\n+  assert.throws(() =\u003e new JobQueue({ maxRetries: -1 }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ maxRetries: 1.5 }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ backoffMs: -5 }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ backoffMs: 'x' }), RangeError);\n+  assert.throws(() =\u003e new JobQueue({ maxBackoffMs: -1 }), RangeError);\n+  assert.doesNotThrow(() =\u003e new JobQueue({ maxRetries: 0, backoffMs: 0, maxBackoffMs: 0 }));\n+});\n\\ No newline at end of file\ndiff --git a/lib/backoff.js b/lib/backoff.js\nnew file mode 100644\nindex 0000000..25bd48e\n--- /dev/null\n+++ b/lib/backoff.js\n@@ -0,0 +1,14 @@\n+'use strict';\n+\n+/**\n+ * Exponential backoff delay for retry number `retryNumber` (1-based).\n+ *\n+ *   computeDelay(1, 100, 30000) -\u003e 100\n+ *   computeDelay(2, 100, 30000) -\u003e 200\n+ *   computeDelay(9, 100, 30000) -\u003e 30000 (capped)\n+ */\n+function computeDelay(retryNumber, baseMs, maxMs) {\n+  return Math.min(baseMs * Math.pow(2, retryNumber - 1), maxMs);\n+}\n+\n+module.exports = { computeDelay };\n\\ No newline at end of file\n",
+    "session_id": "20261213-190817-6207",
+    "language": "javascript",
+    "agent_seconds": 54.363173783,
+    "tool_seconds": 0.642844862,
+    "harness_seconds": 0.025517479000012333,
+    "phase_seconds": {
+      "checks": 0.207122439,
+      "history_notes": 0.002637542,
+      "project_map": 0.000133653,
+      "seed_pack": 0.002468109,
+      "working_set": 0.000877369
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 1,
+        "seconds": 0.403130164,
+        "max_seconds": 0.403130164,
+        "result_bytes": 669
+      },
+      "read_many": {
+        "calls": 2,
+        "seconds": 0.000467301,
+        "max_seconds": 0.000253938,
+        "result_bytes": 2514
+      },
+      "write": {
+        "calls": 3,
+        "seconds": 0.239247397,
+        "max_seconds": 0.082330613,
+        "result_bytes": 211
+      }
+    },
+    "call_stats": {
+      "calls": 7,
+      "inference_seconds": 53.69481144199999,
+      "prefill_seconds": 6.443600000000001,
+      "decode_seconds": 47.1614,
+      "ttft_median_ms": 640.098428,
+      "ttft_max_ms": 3612.255762,
+      "reasoning_tokens": 1354,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 5517,
+      "peak_call": 6,
+      "generated_tokens": 4953,
+      "drafted_tokens": 3639,
+      "accepted_tokens": 3055,
+      "roles": {
+        "debug": {
+          "calls": 3,
+          "generated_tokens": 2877,
+          "reasoning_tokens": 77,
+          "seconds": 27.024438731
+        },
+        "edit": {
+          "calls": 1,
+          "generated_tokens": 528,
+          "reasoning_tokens": 33,
+          "seconds": 5.969432920999999
+        },
+        "explore": {
+          "calls": 2,
+          "generated_tokens": 1508,
+          "reasoning_tokens": 1243,
+          "seconds": 16.792776318
+        },
+        "plan": {
+          "calls": 1,
+          "generated_tokens": 40,
+          "reasoning_tokens": 1,
+          "seconds": 3.908163472
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 4335,
+        "cached_tokens": 0,
+        "completion_tokens": 40,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 3612.255762,
+        "prefill_ms": 3494.4,
+        "decode_ms": 404.2,
+        "total_ms": 3908.163472,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 4335,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 27,
+        "accepted_tokens": 25,
+        "role": "plan"
+      },
+      {
+        "prompt_tokens": 4903,
+        "cached_tokens": 4374,
+        "completion_tokens": 42,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 980.375641,
+        "prefill_ms": 883.8,
+        "decode_ms": 376,
+        "total_ms": 1268.407523,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 529,
+        "messages": 4,
+        "changed": -1,
+        "drafted_tokens": 30,
+        "accepted_tokens": 26,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 5199,
+        "cached_tokens": 4944,
+        "completion_tokens": 1466,
+        "reasoning_tokens": 1242,
+        "reasoning_source": "provider",
+        "ttft_ms": 640.098428,
+        "prefill_ms": 617.8,
+        "decode_ms": 14897.8,
+        "total_ms": 15524.368795,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 255,
+        "messages": 6,
+        "changed": -1,
+        "drafted_tokens": 1043,
+        "accepted_tokens": 796,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 6700,
+        "cached_tokens": 6664,
+        "completion_tokens": 1091,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 366.087122,
+        "prefill_ms": 254,
+        "decode_ms": 9766.6,
+        "total_ms": 10035.823599,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 36,
+        "messages": 8,
+        "changed": -1,
+        "drafted_tokens": 819,
+        "accepted_tokens": 736,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 7830,
+        "cached_tokens": 7790,
+        "completion_tokens": 1735,
+        "reasoning_tokens": 75,
+        "reasoning_source": "provider",
+        "ttft_ms": 282.901243,
+        "prefill_ms": 252.9,
+        "decode_ms": 15910.8,
+        "total_ms": 16178.156532,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 40,
+        "messages": 10,
+        "changed": -1,
+        "drafted_tokens": 1277,
+        "accepted_tokens": 1135,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 9605,
+        "cached_tokens": 9564,
+        "completion_tokens": 51,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 391.109308,
+        "prefill_ms": 270.5,
+        "decode_ms": 521.1,
+        "total_ms": 810.4586,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 41,
+        "messages": 12,
+        "changed": -1,
+        "drafted_tokens": 36,
+        "accepted_tokens": 32,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 9936,
+        "cached_tokens": 9655,
+        "completion_tokens": 528,
+        "reasoning_tokens": 33,
+        "reasoning_source": "provider",
+        "ttft_ms": 699.396298,
+        "prefill_ms": 670.2,
+        "decode_ms": 5284.9,
+        "total_ms": 5969.432921,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 281,
+        "messages": 14,
+        "changed": -1,
+        "drafted_tokens": 407,
+        "accepted_tokens": 305,
+        "role": "edit"
+      }
+    ],
+    "context": {
+      "call": 6,
+      "prompt_tokens": 9936,
+      "counting": "estimate",
+      "sections": {
+        "assistant": {
+          "bytes": 192,
+          "tokens": 60
+        },
+        "environment": {
+          "bytes": 676,
+          "tokens": 212
+        },
+        "project_map": {
+          "bytes": 257,
+          "tokens": 81
+        },
+        "seed_pack": {
+          "bytes": 141,
+          "tokens": 45
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 668,
+          "tokens": 209
+        },
+        "tool:read_many": {
+          "bytes": 2514,
+          "tokens": 786
+        },
+        "tool:write": {
+          "bytes": 211,
+          "tokens": 66
+        },
+        "tool_calls": {
+          "bytes": 9358,
+          "tokens": 2925
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 1708,
+          "tokens": 534
+        }
+      },
+      "framing_tokens": 728
+    },
+    "resources": {
+      "harness_rss_mib": 42.2109375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 3.00062201394038,
+      "samples": 56
+    }
+  }
+}

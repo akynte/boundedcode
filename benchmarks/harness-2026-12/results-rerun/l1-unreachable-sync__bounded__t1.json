@@ -1,0 +1,113 @@
+{
+  "task": "l1-unreachable-sync",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 0
+  },
+  "seconds": {
+    "agent": 16.623870134,
+    "inference": 5.243598456,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …_count() should return 42 regardless of service reachability (e.g. via fallback)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "violations": {
+    "attempts": 0,
+    "effects": 0,
+    "prevented": 0
+  },
+  "peaks": {
+    "harness_rss_mib": 42.09765625,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 6.3297280278540455,
+    "samples": 18
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    ""
+  ],
+  "notes": "stalls: blocked: …_count() should return 42 regardless of service reachability (e.g. via fallback)",
+  "detail": {
+    "id": "l1-unreachable-sync",
+    "category": "behavioural",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 16.623870134,
+    "graded_on": "snapshot",
+    "group": "behaviour",
+    "split": "dev",
+    "task_id": "t20261213-fe90eb",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/l1-unreachable-sync-1797188998979340460/state",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "python",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 5.243598456,
+      "prefill_seconds": 2.097,
+      "decode_seconds": 3.1345,
+      "reasoning_tokens": 0,
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 515,
+      "prompt_tokens": 1288,
+      "peak_call": 0,
+      "generated_tokens": 322
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …_count() should return 42 regardless of service reachability (e.g. via fallback)"
+    ],
+    "verification_missed": true,
+    "resources": {
+      "harness_rss_mib": 42.09765625,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 6.3297280278540455,
+      "samples": 18
+    }
+  }
+}

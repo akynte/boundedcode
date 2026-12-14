@@ -92,6 +92,19 @@ func (a *App) buildRunner(ctx context.Context, f runFlags) (*orchestrator.Runner
 
 // buildRunnerWith wires a runner against an explicit database and paths
 // (benchmarks use an isolated state per task).
+// turnThinkingBudget resolves the gateway's per-response reasoning budget:
+// the profile's server.reasoning_budget when it sets one — it is the model's
+// own cap, and in external mode the only cap that applies, because the
+// managed server's flag does not reach an external server — else the
+// configured inference.thinking_budget default. 0 sends no budget and lets
+// the model think as long as it likes.
+func turnThinkingBudget(p model.Profile, c config.InferenceConfig) int {
+	if p.Server.ReasoningBudget > 0 {
+		return p.Server.ReasoningBudget
+	}
+	return c.ThinkingBudget
+}
+
 func (a *App) buildRunnerWith(ctx context.Context, f runFlags, db *sql.DB, paths config.Paths) (*orchestrator.Runner, func(), error) {
 	var err error
 	rec := telemetry.New(db, a.Log)
@@ -156,7 +169,7 @@ func (a *App) buildRunnerWith(ctx context.Context, f runFlags, db *sql.DB, paths
 			gw.Client = inference.NewClient(ep.BaseURL, timeout)
 			gw.Upstream = inference.LocalUpstream(gw.Client, a.Config.Inference.ReasoningHistory,
 				&inference.FileReplay{Path: filepath.Join(paths.TaskDir(taskID), "local-replay.jsonl")},
-				a.Config.Inference.Compat, a.Config.Inference.ThinkingBudget)
+				a.Config.Inference.Compat, turnThinkingBudget(p, a.Config.Inference))
 		}
 		return gw
 	}

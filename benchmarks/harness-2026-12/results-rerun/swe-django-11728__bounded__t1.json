@@ -1,0 +1,117 @@
+{
+  "task": "swe-django-11728",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 0
+  },
+  "seconds": {
+    "agent": 30.076928505,
+    "inference": 6.992999663,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …/ A specific default or empty string replaces it when no trailing slash follows.",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 51.421875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 91.93971420999537,
+    "samples": 30
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    ""
+  ],
+  "notes": "stalls: blocked: …/ A specific default or empty string replaces it when no trailing slash follows.",
+  "detail": {
+    "id": "swe-django-11728",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 30.076928505,
+    "failed_checks": [
+      "django: sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 admin_docs.test_views: …django-11728-1797196980548646854/grade/django/django/urls/exceptions.py\", line 1, in \u003cmodule\u003e\n    from django.http import Http404\n  File \"/home/ali/.cache/boundedcode/bench-harness/swe-django-11728-1797196980548646854/grade/django/django/http/__init__.py\", line 2, in \u003cmodule\u003e\n    from django.http.request import (\n        HttpRequest, QueryDict, RawPostDataException, UnreadablePostError,\n    )\n  File \"/home/ali/.cache/boundedcode/bench-harness/swe-django-11728-1797196980548646854/grade/django/django/http/request.py\", line 1, in \u003cmodule\u003e\n    import cgi\nModuleNotFoundError: No module named 'cgi'\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-843dc7",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-django-11728-1797196980548646854/state",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "python",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 6.992999663,
+      "prefill_seconds": 1.1572,
+      "decode_seconds": 2.2424,
+      "reasoning_tokens": 0,
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "failed_calls": 1,
+      "prompt_tokens": 847,
+      "peak_call": 0,
+      "generated_tokens": 218
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …/ A specific default or empty string replaces it when no trailing slash follows."
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 51.421875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 91.93971420999537,
+      "samples": 30
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "task": "swe-matplotlib-23314",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "timeout",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 514302,
+    "cached": 6134239,
+    "output": 205426,
+    "reasoning": 157208
+  },
+  "seconds": {
+    "agent": 2716.028597198,
+    "inference": 2536.4438806539997,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 317,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 307,
+      "edit": 1,
+      "read": 9
+    }
+  },
+  "stop": {
+    "reason": "timeout,governor: 40765 tokens generated since the last progress (none yet),governor: the attempt generated 50157 tokens,governor: 40713 tokens generated since the last progress (none yet),governor: 42142 tokens generated since the last progress (none yet)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 7,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 55.12890625,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 103.04385092902596,
+    "samples": 2719
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: timeout, governor: 40765 tokens generated since the last progress (none yet), governor: the attempt generated 50157 tokens, governor: 40713 tokens generated since the last progress (none yet), governor: 42142 tokens generated since the last progress (none yet)",
+  "agent_patch": "diff --git a/lib/mpl_toolkits/mplot3d/axes3d.py b/lib/mpl_toolkits/mplot3d/axes3d.py\nindex 9db44b7..5479bc1 100644\n--- a/lib/mpl_toolkits/mplot3d/axes3d.py\n+++ b/lib/mpl_toolkits/mplot3d/axes3d.py\n@@ -387,6 +387,8 @@ class Axes3D(Axes):\n \n     @martist.allow_rasterization\n     def draw(self, renderer):\n+        if not self.get_visible():\n+            return\n         self._unstale_viewLim()\n \n         # draw the background patch\n",
+  "detail": {
+    "id": "swe-matplotlib-23314",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "active",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 5,
+    "local_tokens": 514302,
+    "generated_tokens": 205426,
+    "cached_prompt_tokens": 6134239,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 7,
+    "resumes": 0,
+    "wall_seconds": 2720.525597198,
+    "failed_checks": [
+      "matplotlib: python3 -m pytest lib/matplotlib/tests/test_axes.py lib/mpl_toolkits/tests/test_mplot3d.py -q: …che/boundedcode/bench-harness/swe-matplotlib-23314-1797200472287618895/grade/matplotlib/lib/matplotlib/tests/conftest.py'.\nlib/matplotlib/__init__.py:113: in \u003cmodule\u003e\n    from . import _api, _version, cbook, _docstring, rcsetup\nlib/matplotlib/cbook/__init__.py:31: in \u003cmodule\u003e\n    from matplotlib import _api, _c_internal_utils\nE   ImportError: cannot import name '_c_internal_utils' from partially initialized module 'matplotlib' (most likely due to a circular import) (/home/ali/.cache/boundedcode/bench-harness/swe-matplotlib-23314-1797200472287618895/grade/matplotlib/lib/matplotlib/__init__.py)\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-52c382",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-matplotlib-23314-1797200472287618895/state",
+    "agent_patch": "diff --git a/lib/mpl_toolkits/mplot3d/axes3d.py b/lib/mpl_toolkits/mplot3d/axes3d.py\nindex 9db44b7..5479bc1 100644\n--- a/lib/mpl_toolkits/mplot3d/axes3d.py\n+++ b/lib/mpl_toolkits/mplot3d/axes3d.py\n@@ -387,6 +387,8 @@ class Axes3D(Axes):\n \n     @martist.allow_rasterization\n     def draw(self, renderer):\n+        if not self.get_visible():\n+            return\n         self._unstale_viewLim()\n \n         # draw the background patch\n",
+    "intel": {
+      "context_packs": 5,
+      "pack_tokens": 17624,
+      "code_tokens": 6013,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 317,
+      "agent_tools": {
+        "bash": 307,
+        "edit": 1,
+        "read": 9
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 254,
+      "inference_seconds": 2536.4438806539997,
+      "prefill_seconds": 295.49789999999996,
+      "decode_seconds": 2195.7916999999998,
+      "reasoning_tokens": 157208,
+      "reasoning_count": "provider",
+      "cache_invalidations": 14,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 139931,
+      "failed_calls": 3,
+      "prompt_tokens": 6443951,
+      "peak_call": 251,
+      "generated_tokens": 205631
+    },
+    "verify_seconds": 4.497,
+    "verify_runs": [
+      {
+        "repo": "matplotlib",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.539
+      },
+      {
+        "repo": "matplotlib",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.342
+      },
+      {
+        "repo": "matplotlib",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.616
+      }
+    ],
+    "stalls": [
+      "timeout",
+      "governor: 40765 tokens generated since the last progress (none yet)",
+      "governor: the attempt generated 50157 tokens",
+      "governor: 40713 tokens generated since the last progress (none yet)",
+      "governor: 42142 tokens generated since the last progress (none yet)"
+    ],
+    "failure_class": "timeout",
+    "resources": {
+      "harness_rss_mib": 55.12890625,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 103.04385092902596,
+      "samples": 2719
+    }
+  }
+}

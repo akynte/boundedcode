@@ -1,0 +1,95 @@
+{
+  "task": "swe-sympy-15349",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 4579,
+    "cached": 61433,
+    "output": 8542,
+    "reasoning": 6920
+  },
+  "seconds": {
+    "agent": 183.733806948,
+    "inference": 0,
+    "tools": 7.884,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 10,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 5,
+      "edit": 2,
+      "grep": 1,
+      "read": 2
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 43.0390625,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 128.68359375,
+    "cpu_percent_peak": 50.812647569269096,
+    "samples": 185
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+  "detail": {
+    "llm_calls": 22,
+    "tool_calls": 10,
+    "tools": {
+      "bash": 5,
+      "edit": 2,
+      "grep": 1,
+      "read": 2
+    },
+    "tool_errors": 0,
+    "tool_ms": 7884,
+    "invalid_tool_names": 0,
+    "empty_responses": 6,
+    "in_tok": 4579,
+    "out_tok": 8542,
+    "cache_read": 61433,
+    "reasoning_tok": 6920,
+    "stop": {
+      "stop": 1,
+      "toolUse": 9
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "Done. The fix in `sympy/algebras/quaternion.py`:\n\n```python\nm12 = 2*s*(q.c*q.d - q.b*q.a)   # was: + q.b*q.a\n```\n\nThis is the standard quaternion-derived rotation matrix definition (e.g. Wikipedia's active-rotation form, where `m12 = 2(cd − ab)` while `m21 = 2(cd + ab)`). Verified:\n- `Quaternion(cos(x/2), sin(x/2), 0, 0)` now gives second row `[0, cos(x), -sin(x)]` ✓\n- Both docstring examples pass (12/12 doctests) ✓\n\nThe one remaining pytest failure (`test_quaternion_conversions`) is due to stale expected values in the test itself that encode the old buggy `m12` — per the rules I left the tests untouched.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-swe-sympy-15349-1797221354713906496/events.jsonl",
+    "wall_seconds": 183.733806948,
+    "success": true,
+    "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+    "files_changed": [
+      "sympy/algebras/quaternion.py"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 43.0390625,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 128.68359375,
+      "cpu_percent_peak": 50.812647569269096,
+      "samples": 185
+    },
+    "pi_version": "1.9.1"
+  }
+}

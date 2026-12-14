@@ -148,6 +148,7 @@ model for one task.
 | `condenser_max_events` | `80` | History length that triggers OpenHands' summarizing condenser. |
 | `max_output_tokens` | `8192` | Cap on one model response (thinking plus visible output). Thinking alone is capped per model profile by `server.reasoning_budget`. |
 | `strategy.no_progress_tokens` | `40000` | An attempt is stopped after generating this many tokens without progress (its first edit, a new test file, or an agent-run test going from failing to passing). `0` disables. |
+| `strategy.no_progress_reasoning_tokens` | `24000` | An attempt is stopped after generating this many *reasoning* (thinking) tokens since the last productive action, even when the total-token allowance is not yet spent — a thinking model that reasons without acting ends early. Checked before `no_progress_tokens`. `0` disables. Added after the 2026-12 qwen4 runs reasoned 78–91% of their tokens and burned the whole allowance thinking. |
 | `strategy.max_tokens` | `50000` | Hard cap on tokens generated in one attempt. |
 | `strategy.max_duration` | `35m` | Hard cap on one attempt's agent turn. |
 

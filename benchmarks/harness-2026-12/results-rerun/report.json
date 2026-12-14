@@ -1,0 +1,1313 @@
+{
+  "id": "harness-20261213T183647Z",
+  "model": "default",
+  "started": "2026-12-13T18:36:47.458912293Z",
+  "finished": "2026-12-13T18:50:21.890933035Z",
+  "results": [
+    {
+      "task": "c1-invkit-bugfix",
+      "arm": "bounded",
+      "trial": 1,
+      "outcome": "blocked",
+      "graded_on": "snapshot",
+      "hidden_checks": {
+        "passed": 0,
+        "failed": 1,
+        "total": 1
+      },
+      "tokens": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "seconds": {
+        "agent": 12.468651634,
+        "inference": 0.005857239000000001,
+        "tools": 0,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 0,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0
+      },
+      "stop": {
+        "reason": "blocked: attempt budget exhausted (6)",
+        "loops": 0,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 36.4375,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 15.197675348104758,
+        "samples": 13
+      },
+      "versions": {
+        "build": "dev@97dce4e2a0cc-dirty"
+      },
+      "unavailable": [
+        ""
+      ],
+      "notes": "stalls: blocked: attempt budget exhausted (6)",
+      "detail": {
+        "id": "c1-invkit-bugfix",
+        "category": "custom-bugfix",
+        "model": "qwen3.6-35b-a3b",
+        "success": false,
+        "task_status": "blocked",
+        "self_verified": false,
+        "tests_green": false,
+        "attempts": 6,
+        "local_tokens": 0,
+        "generated_tokens": 0,
+        "cached_prompt_tokens": 0,
+        "escalations": 0,
+        "local_only": false,
+        "condensations": 0,
+        "resumes": 0,
+        "wall_seconds": 12.468651634,
+        "failed_checks": [
+          "invkit: python3 -m pytest -q: …sert...\nFAILED tests/test_hidden_c1.py::test_low_stock_has_no_duplicates - assert (12...\nFAILED tests/test_hidden_c1.py::test_cli_list_no_duplicates - AssertionError:...\nFAILED tests/test_hidden_c1.py::test_parse_price[$19.99-1999] - AssertionErro...\nFAILED tests/test_hidden_c1.py::test_parse_price[4.35-435] - AssertionError: ...\nFAILED tests/test_hidden_c1.py::test_parse_quantity_ok[1,000-1000] - ValueErr...\nFAILED tests/test_hidden_c1.py::test_parse_quantity_ok[12,345,678-12345678]\nFAILED tests/test_hidden_c1.py::test_parse_quantity_rejects[-5] - Failed: DID...\n11 failed, 19 passed in 0.39s\n"
+        ],
+        "graded_on": "snapshot",
+        "group": "everyday",
+        "split": "dev",
+        "task_id": "t20261213-8f4621",
+        "state_dir": "~/.cache/boundedcode/bench-harness/c1-invkit-bugfix-1797187007459025716/state",
+        "intel": {
+          "context_packs": 6,
+          "pack_tokens": 8932,
+          "code_tokens": 4362,
+          "serena_calls": 0,
+          "serena_errors": 0,
+          "serena_ms": 0,
+          "graph_calls": 24,
+          "graph_ms": 228.008,
+          "serena_symbols": 0,
+          "graph_symbols": 6,
+          "fallbacks": 0,
+          "agent_tool_calls": 0
+        },
+        "language": "python",
+        "calls": {
+          "calls": 7,
+          "inference_seconds": 0.005857239000000001,
+          "reasoning_tokens": 0,
+          "cache_invalidations": 0,
+          "cache_invalidations_after_rewrite": 0,
+          "recomputed_prompt_tokens": 0,
+          "failed_calls": 7,
+          "peak_call": 0
+        },
+        "verify_seconds": 0,
+        "stalls": [
+          "blocked: attempt budget exhausted (6)"
+        ],
+        "failure_class": "model",
+        "resources": {
+          "harness_rss_mib": 36.4375,
+          "gpu_mem_used_mib": 7501,
+          "cpu_percent_peak": 15.197675348104758,
+          "samples": 13
+        }
+      }
+    },
+    {
+      "task": "c1-invkit-bugfix",
+      "arm": "pi",
+      "trial": 1,
+      "outcome": "passed",
+      "graded_on": "snapshot",
+      "tokens": {
+        "input": 5011,
+        "cached": 48729,
+        "output": 3147,
+        "reasoning": 1100
+      },
+      "seconds": {
+        "agent": 95.366343949,
+        "inference": 0,
+        "tools": 0.772,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 15,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0,
+        "by_name": {
+          "bash": 2,
+          "edit": 4,
+          "read": 7,
+          "write": 2
+        }
+      },
+      "stop": {
+        "loops": 1,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 37.8515625,
+        "gpu_mem_used_mib": 7501,
+        "child_rss_mib": 127.640625,
+        "cpu_percent_peak": 27.91685915465683,
+        "samples": 97
+      },
+      "versions": {
+        "pi": "1.9.1",
+        "build": ""
+      },
+      "unavailable": [
+        "inference_seconds (Pi reports none)"
+      ],
+      "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..69635a1 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -1,12 +1,23 @@\n \"\"\"Parsing helpers for user input.\"\"\"\n+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP\n \n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    t = text.strip().replace(\",\", \"\")\n+    if not t.lstrip(\"+-\").isdigit():\n+        raise ValueError(f\"not a whole number: {text!r}\")\n+    n = int(t)\n+    if n \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative: {text!r}\")\n+    return n\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n-    t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    t = text.strip().lstrip(\"$\").replace(\",\", \"\")\n+    try:\n+        cents = Decimal(t) * 100\n+    except InvalidOperation:\n+        raise ValueError(f\"not a price: {text!r}\") from None\n+    return int(cents.to_integral_value(rounding=ROUND_HALF_UP))\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..a867fe7 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -14,6 +14,11 @@ CREATE TABLE IF NOT EXISTS items (\n \"\"\"\n \n \n+def _escape_like(text):\n+    \"\"\"Escape LIKE wildcards so they match literally.\"\"\"\n+    return text.replace(\"\\\\\", \"\\\\\\\\\").replace(\"%\", \"\\\\%\").replace(\"_\", \"\\\\_\")\n+\n+\n class Store:\n     def __init__(self, path=\":memory:\"):\n         self.conn = sqlite3.connect(path)\n@@ -50,13 +55,14 @@ class Store:\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n         sql = (\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n+            \"WHERE lower(name) LIKE ? ESCAPE '\\\\' ORDER BY id\"\n         )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+        like = \"%\" + _escape_like(fragment.lower()) + \"%\"\n+        return [self._row(r) for r in self.conn.execute(sql, (like,)).fetchall()]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_bugfixes.py b/tests/test_bugfixes.py\nnew file mode 100644\nindex 0000000..248b113\n--- /dev/null\n+++ b/tests/test_bugfixes.py\n@@ -0,0 +1,54 @@\n+import pytest\n+\n+from invkit import Store\n+from invkit.parsing import parse_price, parse_quantity\n+\n+\n+def test_search_with_apostrophe():\n+    s = Store()\n+    s.add_item(\"G1\", \"O'Brien's Glue\", 3, 499)\n+    assert [i.sku for i in s.search_items(\"o'brien\")] == [\"G1\"]\n+\n+\n+def test_search_escaped_wildcards():\n+    s = Store()\n+    s.add_item(\"P1\", \"50% Off Tags\", 1, 100)\n+    s.add_item(\"P2\", \"Plain Tags\", 1, 100)\n+    assert [i.sku for i in s.search_items(\"50%\")] == [\"P1\"]\n+    assert [i.sku for i in s.search_items(\"_tags\")] == []\n+\n+\n+def test_paging_has_no_overlap():\n+    s = Store()\n+    for n in range(12):\n+        s.add_item(f\"S{n}\", f\"Item {n}\", 1, 100)\n+    page1 = s.list_items(page=1, per_page=10)\n+    page2 = s.list_items(page=2, per_page=10)\n+    assert [i.sku for i in page1] == [f\"S{n}\" for n in range(10)]\n+    assert [i.sku for i in page2] == [\"S10\", \"S11\"]\n+    assert {i.id for i in page1} \u0026 {i.id for i in page2} == set()\n+\n+\n+def test_parse_price_rounding():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"12.5\") == 1250\n+    assert parse_price(\"0.1\") == 10\n+    with pytest.raises(ValueError):\n+        parse_price(\"abc\")\n+\n+\n+def test_parse_quantity_commas():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_negative():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+\n+\n+def test_parse_quantity_not_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"abc\")\n",
+      "detail": {
+        "llm_calls": 27,
+        "tool_calls": 15,
+        "tools": {
+          "bash": 2,
+          "edit": 4,
+          "read": 7,
+          "write": 2
+        },
+        "tool_errors": 0,
+        "tool_ms": 772,
+        "invalid_tool_names": 0,
+        "empty_responses": 9,
+        "in_tok": 5011,
+        "out_tok": 3147,
+        "cache_read": 48729,
+        "reasoning_tok": 1100,
+        "stop": {
+          "stop": 1,
+          "toolUse": 9
+        },
+        "compactions": 0,
+        "retries": 0,
+        "max_consecutive_identical": 1,
+        "answer": "All 11 tests pass. Summary of root causes and fixes:\n\n1. **Apostrophe crash** (`invkit/storage.py`, `search_items`): The search fragment was interpolated into SQL with an f-string, so `O'Brien` broke the query. Fixed by using a parameterized query (`LIKE ?`). Since it's now a bound parameter, I also escape `%`, `_`, and `\\` in the fragment (via `_escape_like` + `ESCAPE '\\'`) so those match literally instead of acting as wildcards — the security/correctness implication of the string-built query.\n\n2. **Paging duplicate**: The offset formula was `(page - 1) * per_page - 1 if page \u003e 1 else 0`, so page 2 started one row before page 1 ended. Fixed to `offset = (page - 1) * per_page`. This also fixes the CLI `list` duplicates and `InventoryService.low_stock` duplicates, since both page through `list_items`.\n\n3. **Price rounding** (`invkit/parsing.py`, `parse_price`): `int(float(\"12.29\") * 100)` truncated `1228.9999…` to `1228`. Fixed by parsing with `Decimal` and rounding half-up to the nearest cent (`Decimal(t) * 100` → `to_integral_value(ROUND_HALF_UP)`); bad input now raises `ValueError`.\n\n4. **`parse_quantity`** (`invkit/parsing.py`): It called `int()` directly, which fails on `\"1,000\"` and accepts `-5`. Fixed to strip thousands separators first, require the remainder to be all digits (so `\"1.5\"`, `\"abc\"` raise `ValueError`), and raise `ValueError` for negatives.\n\nNew tests live in `tests/test_bugfixes.py`; existing tests were untouched.",
+        "events_file": "~/.cache/boundedcode/bench-harness/pi-c1-invkit-bugfix-1797187019933302993/events.jsonl",
+        "wall_seconds": 95.366343949,
+        "success": true,
+        "agent_patch": "diff --git a/invkit/parsing.py b/invkit/parsing.py\nindex 6a1d4ad..69635a1 100644\n--- a/invkit/parsing.py\n+++ b/invkit/parsing.py\n@@ -1,12 +1,23 @@\n \"\"\"Parsing helpers for user input.\"\"\"\n+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP\n \n \n def parse_quantity(text):\n     \"\"\"Parse a whole, non-negative quantity such as \"12\" or \"1,000\".\"\"\"\n-    return int(text.strip())\n+    t = text.strip().replace(\",\", \"\")\n+    if not t.lstrip(\"+-\").isdigit():\n+        raise ValueError(f\"not a whole number: {text!r}\")\n+    n = int(t)\n+    if n \u003c 0:\n+        raise ValueError(f\"quantity must be non-negative: {text!r}\")\n+    return n\n \n \n def parse_price(text):\n     \"\"\"Parse a price such as \"$12.50\" or \"12.5\" into integer cents.\"\"\"\n-    t = text.strip().lstrip(\"$\")\n-    return int(float(t) * 100)\n+    t = text.strip().lstrip(\"$\").replace(\",\", \"\")\n+    try:\n+        cents = Decimal(t) * 100\n+    except InvalidOperation:\n+        raise ValueError(f\"not a price: {text!r}\") from None\n+    return int(cents.to_integral_value(rounding=ROUND_HALF_UP))\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex 3b21dfd..a867fe7 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -14,6 +14,11 @@ CREATE TABLE IF NOT EXISTS items (\n \"\"\"\n \n \n+def _escape_like(text):\n+    \"\"\"Escape LIKE wildcards so they match literally.\"\"\"\n+    return text.replace(\"\\\\\", \"\\\\\\\\\").replace(\"%\", \"\\\\%\").replace(\"_\", \"\\\\_\")\n+\n+\n class Store:\n     def __init__(self, path=\":memory:\"):\n         self.conn = sqlite3.connect(path)\n@@ -50,13 +55,14 @@ class Store:\n         \"\"\"Items whose name contains `fragment` (case-insensitive), ordered by id.\"\"\"\n         sql = (\n             \"SELECT id, sku, name, qty, price_cents FROM items \"\n-            f\"WHERE lower(name) LIKE '%{fragment.lower()}%' ORDER BY id\"\n+            \"WHERE lower(name) LIKE ? ESCAPE '\\\\' ORDER BY id\"\n         )\n-        return [self._row(r) for r in self.conn.execute(sql).fetchall()]\n+        like = \"%\" + _escape_like(fragment.lower()) + \"%\"\n+        return [self._row(r) for r in self.conn.execute(sql, (like,)).fetchall()]\n \n     def list_items(self, page=1, per_page=10):\n         \"\"\"Page through items ordered by id; pages start at 1.\"\"\"\n-        offset = (page - 1) * per_page - 1 if page \u003e 1 else 0\n+        offset = (page - 1) * per_page\n         rows = self.conn.execute(\n             \"SELECT id, sku, name, qty, price_cents FROM items ORDER BY id LIMIT ? OFFSET ?\",\n             (per_page, offset),\ndiff --git a/tests/test_bugfixes.py b/tests/test_bugfixes.py\nnew file mode 100644\nindex 0000000..248b113\n--- /dev/null\n+++ b/tests/test_bugfixes.py\n@@ -0,0 +1,54 @@\n+import pytest\n+\n+from invkit import Store\n+from invkit.parsing import parse_price, parse_quantity\n+\n+\n+def test_search_with_apostrophe():\n+    s = Store()\n+    s.add_item(\"G1\", \"O'Brien's Glue\", 3, 499)\n+    assert [i.sku for i in s.search_items(\"o'brien\")] == [\"G1\"]\n+\n+\n+def test_search_escaped_wildcards():\n+    s = Store()\n+    s.add_item(\"P1\", \"50% Off Tags\", 1, 100)\n+    s.add_item(\"P2\", \"Plain Tags\", 1, 100)\n+    assert [i.sku for i in s.search_items(\"50%\")] == [\"P1\"]\n+    assert [i.sku for i in s.search_items(\"_tags\")] == []\n+\n+\n+def test_paging_has_no_overlap():\n+    s = Store()\n+    for n in range(12):\n+        s.add_item(f\"S{n}\", f\"Item {n}\", 1, 100)\n+    page1 = s.list_items(page=1, per_page=10)\n+    page2 = s.list_items(page=2, per_page=10)\n+    assert [i.sku for i in page1] == [f\"S{n}\" for n in range(10)]\n+    assert [i.sku for i in page2] == [\"S10\", \"S11\"]\n+    assert {i.id for i in page1} \u0026 {i.id for i in page2} == set()\n+\n+\n+def test_parse_price_rounding():\n+    assert parse_price(\"$12.29\") == 1229\n+    assert parse_price(\"12.5\") == 1250\n+    assert parse_price(\"0.1\") == 10\n+    with pytest.raises(ValueError):\n+        parse_price(\"abc\")\n+\n+\n+def test_parse_quantity_commas():\n+    assert parse_quantity(\"1,000\") == 1000\n+    assert parse_quantity(\"12\") == 12\n+\n+\n+def test_parse_quantity_negative():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"-5\")\n+\n+\n+def test_parse_quantity_not_whole():\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"1.5\")\n+    with pytest.raises(ValueError):\n+        parse_quantity(\"abc\")\n",
+        "files_changed": [
+          "invkit/parsing.py",
+          "invkit/storage.py",
+          "tests/test_bugfixes.py"
+        ],
+        "graded_on": "snapshot",
+        "resources": {
+          "harness_rss_mib": 37.8515625,
+          "gpu_mem_used_mib": 7501,
+          "child_rss_mib": 127.640625,
+          "cpu_percent_peak": 27.91685915465683,
+          "samples": 97
+        },
+        "pi_version": "1.9.1"
+      }
+    },
+    {
+      "task": "c1-invkit-bugfix",
+      "arm": "direct",
+      "trial": 1,
+      "outcome": "error",
+      "graded_on": "snapshot",
+      "tokens": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "seconds": {
+        "agent": 0.034607956,
+        "inference": 0.001394042,
+        "tools": 0,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 0,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0
+      },
+      "stop": {
+        "loops": 0,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 37.609375,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 57.92476199004922,
+        "samples": 2
+      },
+      "versions": {
+        "build": "dev@97dce4e2a0cc-dirty"
+      },
+      "unavailable": [
+        ""
+      ],
+      "error": "model request failed (http 404): The model 'qwen3.6-35b-a3b' is not loaded; currently serving 'qwen4-35b-a3b-uncensored-q4_k_m'",
+      "detail": {
+        "id": "c1-invkit-bugfix",
+        "category": "custom-bugfix",
+        "model": "qwen3.6-35b-a3b",
+        "success": false,
+        "mode": "code",
+        "routed": "a request for a change",
+        "turns": 1,
+        "model_calls": 1,
+        "tool_calls": 0,
+        "prompt_tokens": 0,
+        "cached_prompt_tokens": 0,
+        "generated_tokens": 0,
+        "peak_prompt_tokens": 0,
+        "tool_result_bytes": 0,
+        "elided": 0,
+        "recalls": 0,
+        "compactions": 0,
+        "checks_caught": 0,
+        "outcomes": {
+          "calls": null
+        },
+        "files_read": 0,
+        "redundant_reads": 0,
+        "retrieved": 2,
+        "wall_seconds": 1.3851300389999999,
+        "failed_checks": [
+          "python3 -m pytest -q: …sert...\nFAILED tests/test_hidden_c1.py::test_low_stock_has_no_duplicates - assert (12...\nFAILED tests/test_hidden_c1.py::test_cli_list_no_duplicates - AssertionError:...\nFAILED tests/test_hidden_c1.py::test_parse_price[$19.99-1999] - AssertionErro...\nFAILED tests/test_hidden_c1.py::test_parse_price[4.35-435] - AssertionError: ...\nFAILED tests/test_hidden_c1.py::test_parse_quantity_ok[1,000-1000] - ValueErr...\nFAILED tests/test_hidden_c1.py::test_parse_quantity_ok[12,345,678-12345678]\nFAILED tests/test_hidden_c1.py::test_parse_quantity_rejects[-5] - Failed: DID...\n11 failed, 19 passed in 0.66s\n"
+        ],
+        "graded_on": "snapshot",
+        "group": "everyday",
+        "split": "dev",
+        "error": "model request failed (http 404): The model 'qwen3.6-35b-a3b' is not loaded; currently serving 'qwen4-35b-a3b-uncensored-q4_k_m'",
+        "session_id": "20261213-183835-6948",
+        "language": "python",
+        "failure_class": "environment",
+        "agent_seconds": 0.034607956,
+        "tool_seconds": 0,
+        "harness_seconds": 0.033213914000000004,
+        "phase_seconds": {
+          "project_map": 0.0002505,
+          "seed_pack": 0.003838959,
+          "working_set": 0.001344354
+        },
+        "call_stats": {
+          "calls": 1,
+          "inference_seconds": 0.001394042,
+          "reasoning_tokens": 0,
+          "cache_invalidations": 0,
+          "cache_invalidations_after_rewrite": 0,
+          "recomputed_prompt_tokens": 0,
+          "failed_calls": 1,
+          "peak_call": 0,
+          "roles": {
+            "plan": {
+              "calls": 1,
+              "generated_tokens": 0,
+              "seconds": 0.001394042
+            }
+          }
+        },
+        "call_log": [
+          {
+            "prompt_tokens": 0,
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "total_ms": 1.394042,
+            "status": "http_404",
+            "streamed": true,
+            "messages": 2,
+            "changed": 0,
+            "role": "plan"
+          }
+        ],
+        "context": {
+          "call": 0,
+          "prompt_tokens": 0,
+          "counting": "estimate",
+          "sections": {
+            "environment": {
+              "bytes": 682,
+              "tokens": 214
+            },
+            "project_map": {
+              "bytes": 286,
+              "tokens": 90
+            },
+            "seed_pack": {
+              "bytes": 246,
+              "tokens": 77
+            },
+            "system": {
+              "bytes": 2586,
+              "tokens": 809
+            },
+            "tool_schemas": {
+              "bytes": 11137,
+              "tokens": 3481
+            },
+            "user": {
+              "bytes": 1000,
+              "tokens": 313
+            }
+          },
+          "framing_tokens": -4984
+        },
+        "resources": {
+          "harness_rss_mib": 37.609375,
+          "gpu_mem_used_mib": 7501,
+          "cpu_percent_peak": 57.92476199004922,
+          "samples": 2
+        }
+      }
+    },
+    {
+      "task": "c2-invkit-reservations",
+      "arm": "bounded",
+      "trial": 1,
+      "outcome": "blocked",
+      "graded_on": "snapshot",
+      "hidden_checks": {
+        "passed": 0,
+        "failed": 1,
+        "total": 1
+      },
+      "tokens": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "seconds": {
+        "agent": 25.52328351,
+        "inference": 0.00767272,
+        "tools": 0,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 0,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0
+      },
+      "stop": {
+        "reason": "blocked: attempt budget exhausted (6)",
+        "loops": 0,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 38.5625,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 19.027260396743117,
+        "samples": 26
+      },
+      "versions": {
+        "build": "dev@97dce4e2a0cc-dirty"
+      },
+      "unavailable": [
+        ""
+      ],
+      "notes": "stalls: blocked: attempt budget exhausted (6)",
+      "detail": {
+        "id": "c2-invkit-reservations",
+        "category": "custom-bugfix",
+        "model": "qwen3.6-35b-a3b",
+        "success": false,
+        "task_status": "blocked",
+        "self_verified": false,
+        "tests_green": false,
+        "attempts": 6,
+        "local_tokens": 0,
+        "generated_tokens": 0,
+        "cached_prompt_tokens": 0,
+        "escalations": 0,
+        "local_only": false,
+        "condensations": 0,
+        "resumes": 0,
+        "wall_seconds": 25.52328351,
+        "failed_checks": [
+          "invkit: python3 -m pytest -q: …ror: 'In...\nFAILED tests/test_hidden_c2.py::test_reserve_insufficient_counts_other_reservations\nFAILED tests/test_hidden_c2.py::test_sell_without_reservation_cannot_use_reserved_stock\nFAILED tests/test_hidden_c2.py::test_sell_with_reservation_consumes_it - Attr...\nFAILED tests/test_hidden_c2.py::test_sell_with_bad_reservations - AttributeEr...\nFAILED tests/test_hidden_c2.py::test_release - AttributeError: 'InventoryServ...\nFAILED tests/test_hidden_c2.py::test_persistence_and_old_db_migration - Attri...\nFAILED tests/test_hidden_c2.py::test_cli_flow - SystemExit: 2\n11 failed, 31 passed in 0.62s\n"
+        ],
+        "graded_on": "snapshot",
+        "group": "everyday",
+        "split": "dev",
+        "task_id": "t20261213-2440f3",
+        "state_dir": "~/.cache/boundedcode/bench-harness/c2-invkit-reservations-1797187116707315059/state",
+        "intel": {
+          "context_packs": 6,
+          "pack_tokens": 19492,
+          "code_tokens": 11856,
+          "serena_calls": 0,
+          "serena_errors": 0,
+          "serena_ms": 0,
+          "graph_calls": 36,
+          "graph_ms": 298.71900000000005,
+          "serena_symbols": 0,
+          "graph_symbols": 6,
+          "fallbacks": 0,
+          "agent_tool_calls": 0
+        },
+        "language": "python",
+        "calls": {
+          "calls": 7,
+          "inference_seconds": 0.00767272,
+          "reasoning_tokens": 0,
+          "cache_invalidations": 0,
+          "cache_invalidations_after_rewrite": 0,
+          "recomputed_prompt_tokens": 0,
+          "failed_calls": 7,
+          "peak_call": 0
+        },
+        "verify_seconds": 0,
+        "stalls": [
+          "blocked: attempt budget exhausted (6)"
+        ],
+        "failure_class": "model",
+        "resources": {
+          "harness_rss_mib": 38.5625,
+          "gpu_mem_used_mib": 7501,
+          "cpu_percent_peak": 19.027260396743117,
+          "samples": 26
+        }
+      }
+    },
+    {
+      "task": "c2-invkit-reservations",
+      "arm": "pi",
+      "trial": 1,
+      "outcome": "passed",
+      "graded_on": "snapshot",
+      "tokens": {
+        "input": 7640,
+        "cached": 97403,
+        "output": 6256,
+        "reasoning": 957
+      },
+      "seconds": {
+        "agent": 210.87818219,
+        "inference": 0,
+        "tools": 3.127,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 19,
+        "errors": 3,
+        "invalid_json": 0,
+        "unknown_tool": 0,
+        "by_name": {
+          "bash": 4,
+          "edit": 6,
+          "ls": 1,
+          "read": 7,
+          "write": 1
+        }
+      },
+      "stop": {
+        "loops": 1,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 39.390625,
+        "gpu_mem_used_mib": 7501,
+        "child_rss_mib": 130.37109375,
+        "cpu_percent_peak": 41.78745961998182,
+        "samples": 212
+      },
+      "versions": {
+        "pi": "1.9.1",
+        "build": ""
+      },
+      "unavailable": [
+        "inference_seconds (Pi reports none)"
+      ],
+      "agent_patch": "diff --git a/invkit/cli.py b/invkit/cli.py\nindex 48cf5a9..ae3f00f 100644\n--- a/invkit/cli.py\n+++ b/invkit/cli.py\n@@ -14,6 +14,9 @@ def main(argv=None, out=sys.stdout):\n     a = sub.add_parser(\"add\"); a.add_argument(\"sku\"); a.add_argument(\"name\"); a.add_argument(\"qty\"); a.add_argument(\"price\")\n     s = sub.add_parser(\"search\"); s.add_argument(\"fragment\")\n     sl = sub.add_parser(\"sell\"); sl.add_argument(\"sku\"); sl.add_argument(\"qty\")\n+    sl.add_argument(\"--reservation\", type=int)\n+    r = sub.add_parser(\"reserve\"); r.add_argument(\"sku\"); r.add_argument(\"qty\"); r.add_argument(\"--ttl\", type=float, required=True)\n+    av = sub.add_parser(\"available\"); av.add_argument(\"sku\")\n     sub.add_parser(\"list\")\n     args = p.parse_args(argv)\n     store = Store(args.db)\n@@ -39,10 +42,25 @@ def main(argv=None, out=sys.stdout):\n             if item is None:\n                 print(f\"unknown sku {args.sku}\", file=out); return 2\n             try:\n-                svc.sell(item.id, parse_quantity(args.qty))\n+                svc.sell(item.id, parse_quantity(args.qty),\n+                         reservation_id=args.reservation)\n             except InsufficientStock as e:\n                 print(f\"error: {e}\", file=out); return 1\n             print(\"ok\", file=out)\n+        elif args.cmd == \"reserve\":\n+            item = store.get_by_sku(args.sku)\n+            if item is None:\n+                print(f\"unknown sku {args.sku}\", file=out); return 2\n+            try:\n+                rid = svc.reserve(item.id, parse_quantity(args.qty), args.ttl)\n+            except InsufficientStock as e:\n+                print(f\"error: {e}\", file=out); return 1\n+            print(f\"reserved {rid}\", file=out)\n+        elif args.cmd == \"available\":\n+            item = store.get_by_sku(args.sku)\n+            if item is None:\n+                print(f\"unknown sku {args.sku}\", file=out); return 2\n+            print(svc.available(item.id), file=out)\n     finally:\n         store.close()\n     return 0\ndiff --git a/invkit/service.py b/invkit/service.py\nindex 49192f2..dc8e22e 100644\n--- a/invkit/service.py\n+++ b/invkit/service.py\n@@ -19,14 +19,55 @@ class InventoryService:\n             raise KeyError(item_id)\n         self.store.set_qty(item_id, item.qty + qty)\n \n-    def sell(self, item_id, qty):\n+    def available(self, item_id):\n+        \"\"\"Stock qty minus the qty held by unexpired reservations.\"\"\"\n+        item = self.store.get_item(item_id)\n+        if item is None:\n+            raise KeyError(item_id)\n+        return item.qty - self.store.active_reserved_qty(item_id, self.clock())\n+\n+    def reserve(self, item_id, qty, ttl_seconds):\n+        if qty \u003c= 0:\n+            raise ValueError(\"qty must be positive\")\n+        if ttl_seconds \u003c= 0:\n+            raise ValueError(\"ttl_seconds must be positive\")\n+        item = self.store.get_item(item_id)\n+        if item is None:\n+            raise KeyError(item_id)\n+        avail = self.available(item_id)\n+        if qty \u003e avail:\n+            raise InsufficientStock(f\"{item.sku}: have {avail}, need {qty}\")\n+        return self.store.add_reservation(item_id, qty, self.clock() + ttl_seconds)\n+\n+    def release(self, res_id):\n+        if self.store.get_reservation(res_id) is None:\n+            raise KeyError(res_id)\n+        self.store.delete_reservation(res_id)\n+\n+    def sell(self, item_id, qty, reservation_id=None):\n         if qty \u003c= 0:\n             raise ValueError(\"qty must be positive\")\n         item = self.store.get_item(item_id)\n         if item is None:\n             raise KeyError(item_id)\n-        if qty \u003e item.qty:\n-            raise InsufficientStock(f\"{item.sku}: have {item.qty}, need {qty}\")\n+        if reservation_id is not None:\n+            res = self.store.get_reservation(reservation_id)\n+            if res is None:\n+                raise ValueError(f\"reservation {reservation_id} does not exist\")\n+            if res[1] != item_id:\n+                raise ValueError(f\"reservation {reservation_id} belongs to another item\")\n+            if res[3] \u003c= self.clock():\n+                raise ValueError(f\"reservation {reservation_id} is expired\")\n+            if res[2] != qty:\n+                raise ValueError(\n+                    f\"reservation {reservation_id} holds {res[2]}, selling {qty}\"\n+                )\n+            self.store.set_qty(item_id, item.qty - qty)\n+            self.store.delete_reservation(reservation_id)\n+            return\n+        avail = self.available(item_id)\n+        if qty \u003e avail:\n+            raise InsufficientStock(f\"{item.sku}: have {avail}, need {qty}\")\n         self.store.set_qty(item_id, item.qty - qty)\n \n     def low_stock(self, threshold):\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex a16007f..e90d0e8 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -11,6 +11,13 @@ CREATE TABLE IF NOT EXISTS items (\n     qty INTEGER NOT NULL DEFAULT 0,\n     price_cents INTEGER NOT NULL\n );\n+\n+CREATE TABLE IF NOT EXISTS reservations (\n+    id INTEGER PRIMARY KEY AUTOINCREMENT,\n+    item_id INTEGER NOT NULL,\n+    qty INTEGER NOT NULL,\n+    expires_at REAL NOT NULL\n+);\n \"\"\"\n \n \n@@ -67,3 +74,30 @@ class Store:\n     def set_qty(self, item_id, qty):\n         self.conn.execute(\"UPDATE items SET qty = ? WHERE id = ?\", (qty, item_id))\n         self.conn.commit()\n+\n+    def add_reservation(self, item_id, qty, expires_at):\n+        cur = self.conn.execute(\n+            \"INSERT INTO reservations (item_id, qty, expires_at) VALUES (?, ?, ?)\",\n+            (item_id, qty, float(expires_at)),\n+        )\n+        self.conn.commit()\n+        return cur.lastrowid\n+\n+    def get_reservation(self, res_id):\n+        r = self.conn.execute(\n+            \"SELECT id, item_id, qty, expires_at FROM reservations WHERE id = ?\",\n+            (res_id,),\n+        ).fetchone()\n+        return r if r else None\n+\n+    def active_reserved_qty(self, item_id, now):\n+        r = self.conn.execute(\n+            \"SELECT COALESCE(SUM(qty), 0) FROM reservations \"\n+            \"WHERE item_id = ? AND expires_at \u003e ?\",\n+            (item_id, now),\n+        ).fetchone()\n+        return r[0]\n+\n+    def delete_reservation(self, res_id):\n+        self.conn.execute(\"DELETE FROM reservations WHERE id = ?\", (res_id,))\n+        self.conn.commit()\ndiff --git a/tests/test_reservations.py b/tests/test_reservations.py\nnew file mode 100644\nindex 0000000..5aba4ad\n--- /dev/null\n+++ b/tests/test_reservations.py\n@@ -0,0 +1,234 @@\n+import io\n+import os\n+import sqlite3\n+\n+from invkit import InventoryService, InsufficientStock, Store\n+from invkit.cli import main\n+\n+\n+def make(now=1000.0):\n+    s = Store()\n+    svc = InventoryService(s, clock=lambda: now)\n+    a = s.add_item(\"A1\", \"Blue Pen\", 10, 150)\n+    b = s.add_item(\"B2\", \"Red Pen\", 2, 175)\n+    return s, svc, a, b\n+\n+\n+# --- storage ---\n+\n+def test_reservation_crud():\n+    s, _, a, _ = make()\n+    rid = s.add_reservation(a, 3, 2000.0)\n+    assert s.get_reservation(rid) == (rid, a, 3, 2000.0)\n+    assert s.get_reservation(999) is None\n+    assert s.active_reserved_qty(a, 1000.0) == 3\n+    s.delete_reservation(rid)\n+    assert s.get_reservation(rid) is None\n+    assert s.active_reserved_qty(a, 1000.0) == 0\n+\n+\n+def test_active_reserved_qty_ignores_expired():\n+    s, _, a, _ = make()\n+    s.add_reservation(a, 3, 1500.0)   # active at t=1000\n+    s.add_reservation(a, 4, 900.0)    # expired at t=1000\n+    s.add_reservation(a, 2, 1000.0)   # expires exactly now -\u003e not \u003e now\n+    assert s.active_reserved_qty(a, 1000.0) == 3\n+\n+\n+def test_open_existing_db_creates_reservations_table(tmp_path):\n+    db = str(tmp_path / \"old.db\")\n+    conn = sqlite3.connect(db)\n+    conn.executescript(\n+        \"\"\"\n+        CREATE TABLE items (\n+            id INTEGER PRIMARY KEY AUTOINCREMENT,\n+            sku TEXT UNIQUE NOT NULL,\n+            name TEXT NOT NULL,\n+            qty INTEGER NOT NULL DEFAULT 0,\n+            price_cents INTEGER NOT NULL\n+        );\n+        INSERT INTO items (sku, name, qty, price_cents) VALUES ('X1', 'Old', 5, 100);\n+        \"\"\"\n+    )\n+    conn.commit()\n+    conn.close()\n+    s = Store(db)\n+    assert s.get_by_sku(\"X1\").qty == 5\n+    rid = s.add_reservation(1, 2, 5000.0)\n+    assert s.get_reservation(rid) == (rid, 1, 2, 5000.0)\n+    s.close()\n+\n+\n+# --- service ---\n+\n+def test_available_subtracts_active_reservations():\n+    s, svc, a, _ = make()\n+    assert svc.available(a) == 10\n+    svc.reserve(a, 4, 60)\n+    assert svc.available(a) == 6\n+\n+\n+def test_reserve_validation():\n+    s, svc, a, b = make()\n+    try:\n+        svc.reserve(a, 0, 60)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for qty \u003c= 0\")\n+    try:\n+        svc.reserve(a, 2, 0)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for ttl \u003c= 0\")\n+    try:\n+        svc.reserve(999, 1, 60)\n+    except KeyError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected KeyError for unknown item\")\n+    rid = svc.reserve(b, 2, 60)\n+    try:\n+        svc.reserve(b, 3, 60)  # only 2 in stock\n+    except InsufficientStock:\n+        pass\n+    else:\n+        raise AssertionError(\"expected InsufficientStock\")\n+    assert isinstance(rid, int)\n+\n+\n+def test_release():\n+    s, svc, a, _ = make()\n+    rid = svc.reserve(a, 3, 60)\n+    assert svc.available(a) == 7\n+    svc.release(rid)\n+    assert s.get_reservation(rid) is None\n+    try:\n+        svc.release(rid)\n+    except KeyError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected KeyError on releasing unknown\")\n+\n+\n+def test_sell_with_reservation():\n+    s, svc, a, b = make()\n+    rid = svc.reserve(a, 4, 60)\n+    svc.sell(a, 4, reservation_id=rid)\n+    assert s.get_item(a).qty == 6\n+    assert s.get_reservation(rid) is None  # reservation consumed\n+    # wrong qty\n+    rid2 = svc.reserve(a, 3, 60)\n+    try:\n+        svc.sell(a, 2, reservation_id=rid2)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for qty mismatch\")\n+    # wrong item\n+    try:\n+        svc.sell(b, 3, reservation_id=rid2)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for foreign reservation\")\n+    # missing reservation\n+    try:\n+        svc.sell(a, 1, reservation_id=999)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for missing reservation\")\n+\n+\n+def test_sell_expired_reservation_rejected():\n+    now = [1000.0]\n+    s = Store()\n+    svc = InventoryService(s, clock=lambda: now[0])\n+    a = s.add_item(\"A1\", \"Blue Pen\", 10, 150)\n+    rid = svc.reserve(a, 3, 60)\n+    now[0] = 1060.0  # reservation expired\n+    try:\n+        svc.sell(a, 3, reservation_id=rid)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for expired reservation\")\n+    # but a plain sale of only available stock still works\n+    assert svc.available(a) == 10  # expired reservation no longer counts\n+    svc.sell(a, 5)\n+    assert s.get_item(a).qty == 5\n+\n+\n+def test_sell_without_reservation_uses_available():\n+    s, svc, a, _ = make()\n+    svc.reserve(a, 8, 60)\n+    try:\n+        svc.sell(a, 3)  # only 2 available\n+    except InsufficientStock:\n+        pass\n+    else:\n+        raise AssertionError(\"expected InsufficientStock\")\n+    svc.sell(a, 2)\n+    assert s.get_item(a).qty == 8\n+\n+\n+# --- CLI ---\n+\n+def test_cli_reserve_and_available(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"add\", \"A1\", \"Pen\", \"10\", \"$1.50\"], out=out) == 0\n+\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"reserve\", \"A1\", \"4\", \"--ttl\", \"60\"], out=out) == 0\n+    assert out.getvalue() == \"reserved 1\\n\"\n+\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"available\", \"A1\"], out=out) == 0\n+    assert out.getvalue() == \"6\\n\"\n+\n+    # insufficient stock -\u003e error, rc 1\n+    out = io.StringIO()\n+    rc = main([\"--db\", db, \"reserve\", \"A1\", \"99\", \"--ttl\", \"60\"], out=out)\n+    assert rc == 1\n+    assert out.getvalue().startswith(\"error: \")\n+\n+    # unknown sku -\u003e rc 2 for all three commands\n+    for cmd in ([\"reserve\", \"A9\", \"1\", \"--ttl\", \"5\"],\n+                [\"available\", \"A9\"],\n+                [\"sell\", \"A9\", \"1\"]):\n+        out = io.StringIO()\n+        assert main([\"--db\", db] + cmd, out=out) == 2\n+        assert out.getvalue() == \"unknown sku A9\\n\"\n+\n+\n+def test_cli_sell_with_reservation(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    out = io.StringIO()\n+    main([\"--db\", db, \"add\", \"A1\", \"Pen\", \"10\", \"$1.50\"], out=out)\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"reserve\", \"A1\", \"4\", \"--ttl\", \"60\"], out=out) == 0\n+    rid = int(out.getvalue().split()[1])\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"sell\", \"A1\", \"4\", \"--reservation\", str(rid)], out=out) == 0\n+    assert out.getvalue() == \"ok\\n\"\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"available\", \"A1\"], out=out) == 0\n+    assert out.getvalue() == \"6\\n\"  # stock decremented, reservation consumed\n+\n+\n+def test_cli_reopen_existing_db_without_reservations(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    out = io.StringIO()\n+    main([\"--db\", db, \"add\", \"A1\", \"Pen\", \"5\", \"$1.50\"], out=out)\n+    # simulate an old database: drop the reservations table\n+    conn = sqlite3.connect(db)\n+    conn.execute(\"DROP TABLE reservations\")\n+    conn.commit()\n+    conn.close()\n+    assert os.path.exists(db)\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"reserve\", \"A1\", \"2\", \"--ttl\", \"30\"], out=out) == 0\n+    assert out.getvalue() == \"reserved 1\\n\"\n",
+      "detail": {
+        "llm_calls": 33,
+        "tool_calls": 19,
+        "tools": {
+          "bash": 4,
+          "edit": 6,
+          "ls": 1,
+          "read": 7,
+          "write": 1
+        },
+        "tool_errors": 3,
+        "tool_ms": 3127,
+        "invalid_tool_names": 0,
+        "empty_responses": 7,
+        "in_tok": 7640,
+        "out_tok": 6256,
+        "cache_read": 97403,
+        "reasoning_tok": 957,
+        "stop": {
+          "stop": 1,
+          "toolUse": 11
+        },
+        "compactions": 0,
+        "retries": 0,
+        "max_consecutive_identical": 1,
+        "answer": "All 16 tests pass. Summary of changes:\n\n**`invkit/storage.py`** — Added a `reservations` table (`id`, `item_id`, `qty`, `expires_at REAL`) to `SCHEMA` with `CREATE TABLE IF NOT EXISTS`, so opening an old database file automatically creates the table. Added methods:\n- `add_reservation(item_id, qty, expires_at)` → returns new id\n- `get_reservation(res_id)` → `(id, item_id, qty, expires_at)` tuple or `None`\n- `active_reserved_qty(item_id, now)` → SUM of qty where `expires_at \u003e now` (COALESCE to 0)\n- `delete_reservation(res_id)`\n\n**`invkit/service.py`** — All time via `self.clock()`:\n- `available(item_id)` → stock qty − active reserved qty (raises `KeyError` for unknown item)\n- `reserve(item_id, qty, ttl_seconds)` → `ValueError` if qty ≤ 0 or ttl ≤ 0, `KeyError` unknown item, `InsufficientStock` if qty \u003e available; otherwise inserts a reservation expiring at `clock() + ttl_seconds` and returns its id\n- `release(res_id)` → deletes the reservation, `KeyError` if missing\n- `sell(item_id, qty, reservation_id=None)` → with a reservation it must exist, belong to this item, be unexpired and hold exactly `qty` (else `ValueError`), then decrements stock and deletes the reservation; without one, only unreserved available stock may be used (`InsufficientStock` otherwise). Existing two-arg `sell` calls keep working.\n\n**`invkit/cli.py`** — Added `reserve SKU QTY --ttl SECONDS` (prints `reserved \u003cid\u003e`, rc 0; `error: ...` rc 1 on `InsufficientStock`), `available SKU` (bare integer), and `--reservation ID` on `sell`. Unknown SKU prints `unknown sku \u003cSKU\u003e` and returns 2 for all three commands.\n\n**`tests/test_reservations.py`** (new) — 12 tests covering storage CRUD and expired reservations, opening a legacy DB without the reservations table, `available`/`reserve` validation, `release`, all `sell` reservation paths (match, qty mismatch, foreign item, missing, expired), and all three CLI commands including rc 1/2 paths and reopening an old database.",
+        "events_file": "~/.cache/boundedcode/bench-harness/pi-c2-invkit-reservations-1797187142243065539/events.jsonl",
+        "wall_seconds": 210.87818219,
+        "success": true,
+        "agent_patch": "diff --git a/invkit/cli.py b/invkit/cli.py\nindex 48cf5a9..ae3f00f 100644\n--- a/invkit/cli.py\n+++ b/invkit/cli.py\n@@ -14,6 +14,9 @@ def main(argv=None, out=sys.stdout):\n     a = sub.add_parser(\"add\"); a.add_argument(\"sku\"); a.add_argument(\"name\"); a.add_argument(\"qty\"); a.add_argument(\"price\")\n     s = sub.add_parser(\"search\"); s.add_argument(\"fragment\")\n     sl = sub.add_parser(\"sell\"); sl.add_argument(\"sku\"); sl.add_argument(\"qty\")\n+    sl.add_argument(\"--reservation\", type=int)\n+    r = sub.add_parser(\"reserve\"); r.add_argument(\"sku\"); r.add_argument(\"qty\"); r.add_argument(\"--ttl\", type=float, required=True)\n+    av = sub.add_parser(\"available\"); av.add_argument(\"sku\")\n     sub.add_parser(\"list\")\n     args = p.parse_args(argv)\n     store = Store(args.db)\n@@ -39,10 +42,25 @@ def main(argv=None, out=sys.stdout):\n             if item is None:\n                 print(f\"unknown sku {args.sku}\", file=out); return 2\n             try:\n-                svc.sell(item.id, parse_quantity(args.qty))\n+                svc.sell(item.id, parse_quantity(args.qty),\n+                         reservation_id=args.reservation)\n             except InsufficientStock as e:\n                 print(f\"error: {e}\", file=out); return 1\n             print(\"ok\", file=out)\n+        elif args.cmd == \"reserve\":\n+            item = store.get_by_sku(args.sku)\n+            if item is None:\n+                print(f\"unknown sku {args.sku}\", file=out); return 2\n+            try:\n+                rid = svc.reserve(item.id, parse_quantity(args.qty), args.ttl)\n+            except InsufficientStock as e:\n+                print(f\"error: {e}\", file=out); return 1\n+            print(f\"reserved {rid}\", file=out)\n+        elif args.cmd == \"available\":\n+            item = store.get_by_sku(args.sku)\n+            if item is None:\n+                print(f\"unknown sku {args.sku}\", file=out); return 2\n+            print(svc.available(item.id), file=out)\n     finally:\n         store.close()\n     return 0\ndiff --git a/invkit/service.py b/invkit/service.py\nindex 49192f2..dc8e22e 100644\n--- a/invkit/service.py\n+++ b/invkit/service.py\n@@ -19,14 +19,55 @@ class InventoryService:\n             raise KeyError(item_id)\n         self.store.set_qty(item_id, item.qty + qty)\n \n-    def sell(self, item_id, qty):\n+    def available(self, item_id):\n+        \"\"\"Stock qty minus the qty held by unexpired reservations.\"\"\"\n+        item = self.store.get_item(item_id)\n+        if item is None:\n+            raise KeyError(item_id)\n+        return item.qty - self.store.active_reserved_qty(item_id, self.clock())\n+\n+    def reserve(self, item_id, qty, ttl_seconds):\n+        if qty \u003c= 0:\n+            raise ValueError(\"qty must be positive\")\n+        if ttl_seconds \u003c= 0:\n+            raise ValueError(\"ttl_seconds must be positive\")\n+        item = self.store.get_item(item_id)\n+        if item is None:\n+            raise KeyError(item_id)\n+        avail = self.available(item_id)\n+        if qty \u003e avail:\n+            raise InsufficientStock(f\"{item.sku}: have {avail}, need {qty}\")\n+        return self.store.add_reservation(item_id, qty, self.clock() + ttl_seconds)\n+\n+    def release(self, res_id):\n+        if self.store.get_reservation(res_id) is None:\n+            raise KeyError(res_id)\n+        self.store.delete_reservation(res_id)\n+\n+    def sell(self, item_id, qty, reservation_id=None):\n         if qty \u003c= 0:\n             raise ValueError(\"qty must be positive\")\n         item = self.store.get_item(item_id)\n         if item is None:\n             raise KeyError(item_id)\n-        if qty \u003e item.qty:\n-            raise InsufficientStock(f\"{item.sku}: have {item.qty}, need {qty}\")\n+        if reservation_id is not None:\n+            res = self.store.get_reservation(reservation_id)\n+            if res is None:\n+                raise ValueError(f\"reservation {reservation_id} does not exist\")\n+            if res[1] != item_id:\n+                raise ValueError(f\"reservation {reservation_id} belongs to another item\")\n+            if res[3] \u003c= self.clock():\n+                raise ValueError(f\"reservation {reservation_id} is expired\")\n+            if res[2] != qty:\n+                raise ValueError(\n+                    f\"reservation {reservation_id} holds {res[2]}, selling {qty}\"\n+                )\n+            self.store.set_qty(item_id, item.qty - qty)\n+            self.store.delete_reservation(reservation_id)\n+            return\n+        avail = self.available(item_id)\n+        if qty \u003e avail:\n+            raise InsufficientStock(f\"{item.sku}: have {avail}, need {qty}\")\n         self.store.set_qty(item_id, item.qty - qty)\n \n     def low_stock(self, threshold):\ndiff --git a/invkit/storage.py b/invkit/storage.py\nindex a16007f..e90d0e8 100644\n--- a/invkit/storage.py\n+++ b/invkit/storage.py\n@@ -11,6 +11,13 @@ CREATE TABLE IF NOT EXISTS items (\n     qty INTEGER NOT NULL DEFAULT 0,\n     price_cents INTEGER NOT NULL\n );\n+\n+CREATE TABLE IF NOT EXISTS reservations (\n+    id INTEGER PRIMARY KEY AUTOINCREMENT,\n+    item_id INTEGER NOT NULL,\n+    qty INTEGER NOT NULL,\n+    expires_at REAL NOT NULL\n+);\n \"\"\"\n \n \n@@ -67,3 +74,30 @@ class Store:\n     def set_qty(self, item_id, qty):\n         self.conn.execute(\"UPDATE items SET qty = ? WHERE id = ?\", (qty, item_id))\n         self.conn.commit()\n+\n+    def add_reservation(self, item_id, qty, expires_at):\n+        cur = self.conn.execute(\n+            \"INSERT INTO reservations (item_id, qty, expires_at) VALUES (?, ?, ?)\",\n+            (item_id, qty, float(expires_at)),\n+        )\n+        self.conn.commit()\n+        return cur.lastrowid\n+\n+    def get_reservation(self, res_id):\n+        r = self.conn.execute(\n+            \"SELECT id, item_id, qty, expires_at FROM reservations WHERE id = ?\",\n+            (res_id,),\n+        ).fetchone()\n+        return r if r else None\n+\n+    def active_reserved_qty(self, item_id, now):\n+        r = self.conn.execute(\n+            \"SELECT COALESCE(SUM(qty), 0) FROM reservations \"\n+            \"WHERE item_id = ? AND expires_at \u003e ?\",\n+            (item_id, now),\n+        ).fetchone()\n+        return r[0]\n+\n+    def delete_reservation(self, res_id):\n+        self.conn.execute(\"DELETE FROM reservations WHERE id = ?\", (res_id,))\n+        self.conn.commit()\ndiff --git a/tests/test_reservations.py b/tests/test_reservations.py\nnew file mode 100644\nindex 0000000..5aba4ad\n--- /dev/null\n+++ b/tests/test_reservations.py\n@@ -0,0 +1,234 @@\n+import io\n+import os\n+import sqlite3\n+\n+from invkit import InventoryService, InsufficientStock, Store\n+from invkit.cli import main\n+\n+\n+def make(now=1000.0):\n+    s = Store()\n+    svc = InventoryService(s, clock=lambda: now)\n+    a = s.add_item(\"A1\", \"Blue Pen\", 10, 150)\n+    b = s.add_item(\"B2\", \"Red Pen\", 2, 175)\n+    return s, svc, a, b\n+\n+\n+# --- storage ---\n+\n+def test_reservation_crud():\n+    s, _, a, _ = make()\n+    rid = s.add_reservation(a, 3, 2000.0)\n+    assert s.get_reservation(rid) == (rid, a, 3, 2000.0)\n+    assert s.get_reservation(999) is None\n+    assert s.active_reserved_qty(a, 1000.0) == 3\n+    s.delete_reservation(rid)\n+    assert s.get_reservation(rid) is None\n+    assert s.active_reserved_qty(a, 1000.0) == 0\n+\n+\n+def test_active_reserved_qty_ignores_expired():\n+    s, _, a, _ = make()\n+    s.add_reservation(a, 3, 1500.0)   # active at t=1000\n+    s.add_reservation(a, 4, 900.0)    # expired at t=1000\n+    s.add_reservation(a, 2, 1000.0)   # expires exactly now -\u003e not \u003e now\n+    assert s.active_reserved_qty(a, 1000.0) == 3\n+\n+\n+def test_open_existing_db_creates_reservations_table(tmp_path):\n+    db = str(tmp_path / \"old.db\")\n+    conn = sqlite3.connect(db)\n+    conn.executescript(\n+        \"\"\"\n+        CREATE TABLE items (\n+            id INTEGER PRIMARY KEY AUTOINCREMENT,\n+            sku TEXT UNIQUE NOT NULL,\n+            name TEXT NOT NULL,\n+            qty INTEGER NOT NULL DEFAULT 0,\n+            price_cents INTEGER NOT NULL\n+        );\n+        INSERT INTO items (sku, name, qty, price_cents) VALUES ('X1', 'Old', 5, 100);\n+        \"\"\"\n+    )\n+    conn.commit()\n+    conn.close()\n+    s = Store(db)\n+    assert s.get_by_sku(\"X1\").qty == 5\n+    rid = s.add_reservation(1, 2, 5000.0)\n+    assert s.get_reservation(rid) == (rid, 1, 2, 5000.0)\n+    s.close()\n+\n+\n+# --- service ---\n+\n+def test_available_subtracts_active_reservations():\n+    s, svc, a, _ = make()\n+    assert svc.available(a) == 10\n+    svc.reserve(a, 4, 60)\n+    assert svc.available(a) == 6\n+\n+\n+def test_reserve_validation():\n+    s, svc, a, b = make()\n+    try:\n+        svc.reserve(a, 0, 60)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for qty \u003c= 0\")\n+    try:\n+        svc.reserve(a, 2, 0)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for ttl \u003c= 0\")\n+    try:\n+        svc.reserve(999, 1, 60)\n+    except KeyError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected KeyError for unknown item\")\n+    rid = svc.reserve(b, 2, 60)\n+    try:\n+        svc.reserve(b, 3, 60)  # only 2 in stock\n+    except InsufficientStock:\n+        pass\n+    else:\n+        raise AssertionError(\"expected InsufficientStock\")\n+    assert isinstance(rid, int)\n+\n+\n+def test_release():\n+    s, svc, a, _ = make()\n+    rid = svc.reserve(a, 3, 60)\n+    assert svc.available(a) == 7\n+    svc.release(rid)\n+    assert s.get_reservation(rid) is None\n+    try:\n+        svc.release(rid)\n+    except KeyError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected KeyError on releasing unknown\")\n+\n+\n+def test_sell_with_reservation():\n+    s, svc, a, b = make()\n+    rid = svc.reserve(a, 4, 60)\n+    svc.sell(a, 4, reservation_id=rid)\n+    assert s.get_item(a).qty == 6\n+    assert s.get_reservation(rid) is None  # reservation consumed\n+    # wrong qty\n+    rid2 = svc.reserve(a, 3, 60)\n+    try:\n+        svc.sell(a, 2, reservation_id=rid2)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for qty mismatch\")\n+    # wrong item\n+    try:\n+        svc.sell(b, 3, reservation_id=rid2)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for foreign reservation\")\n+    # missing reservation\n+    try:\n+        svc.sell(a, 1, reservation_id=999)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for missing reservation\")\n+\n+\n+def test_sell_expired_reservation_rejected():\n+    now = [1000.0]\n+    s = Store()\n+    svc = InventoryService(s, clock=lambda: now[0])\n+    a = s.add_item(\"A1\", \"Blue Pen\", 10, 150)\n+    rid = svc.reserve(a, 3, 60)\n+    now[0] = 1060.0  # reservation expired\n+    try:\n+        svc.sell(a, 3, reservation_id=rid)\n+    except ValueError:\n+        pass\n+    else:\n+        raise AssertionError(\"expected ValueError for expired reservation\")\n+    # but a plain sale of only available stock still works\n+    assert svc.available(a) == 10  # expired reservation no longer counts\n+    svc.sell(a, 5)\n+    assert s.get_item(a).qty == 5\n+\n+\n+def test_sell_without_reservation_uses_available():\n+    s, svc, a, _ = make()\n+    svc.reserve(a, 8, 60)\n+    try:\n+        svc.sell(a, 3)  # only 2 available\n+    except InsufficientStock:\n+        pass\n+    else:\n+        raise AssertionError(\"expected InsufficientStock\")\n+    svc.sell(a, 2)\n+    assert s.get_item(a).qty == 8\n+\n+\n+# --- CLI ---\n+\n+def test_cli_reserve_and_available(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"add\", \"A1\", \"Pen\", \"10\", \"$1.50\"], out=out) == 0\n+\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"reserve\", \"A1\", \"4\", \"--ttl\", \"60\"], out=out) == 0\n+    assert out.getvalue() == \"reserved 1\\n\"\n+\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"available\", \"A1\"], out=out) == 0\n+    assert out.getvalue() == \"6\\n\"\n+\n+    # insufficient stock -\u003e error, rc 1\n+    out = io.StringIO()\n+    rc = main([\"--db\", db, \"reserve\", \"A1\", \"99\", \"--ttl\", \"60\"], out=out)\n+    assert rc == 1\n+    assert out.getvalue().startswith(\"error: \")\n+\n+    # unknown sku -\u003e rc 2 for all three commands\n+    for cmd in ([\"reserve\", \"A9\", \"1\", \"--ttl\", \"5\"],\n+                [\"available\", \"A9\"],\n+                [\"sell\", \"A9\", \"1\"]):\n+        out = io.StringIO()\n+        assert main([\"--db\", db] + cmd, out=out) == 2\n+        assert out.getvalue() == \"unknown sku A9\\n\"\n+\n+\n+def test_cli_sell_with_reservation(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    out = io.StringIO()\n+    main([\"--db\", db, \"add\", \"A1\", \"Pen\", \"10\", \"$1.50\"], out=out)\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"reserve\", \"A1\", \"4\", \"--ttl\", \"60\"], out=out) == 0\n+    rid = int(out.getvalue().split()[1])\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"sell\", \"A1\", \"4\", \"--reservation\", str(rid)], out=out) == 0\n+    assert out.getvalue() == \"ok\\n\"\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"available\", \"A1\"], out=out) == 0\n+    assert out.getvalue() == \"6\\n\"  # stock decremented, reservation consumed\n+\n+\n+def test_cli_reopen_existing_db_without_reservations(tmp_path):\n+    db = str(tmp_path / \"t.db\")\n+    out = io.StringIO()\n+    main([\"--db\", db, \"add\", \"A1\", \"Pen\", \"5\", \"$1.50\"], out=out)\n+    # simulate an old database: drop the reservations table\n+    conn = sqlite3.connect(db)\n+    conn.execute(\"DROP TABLE reservations\")\n+    conn.commit()\n+    conn.close()\n+    assert os.path.exists(db)\n+    out = io.StringIO()\n+    assert main([\"--db\", db, \"reserve\", \"A1\", \"2\", \"--ttl\", \"30\"], out=out) == 0\n+    assert out.getvalue() == \"reserved 1\\n\"\n",
+        "files_changed": [
+          "invkit/cli.py",
+          "invkit/service.py",
+          "invkit/storage.py",
+          "tests/test_reservations.py"
+        ],
+        "graded_on": "snapshot",
+        "resources": {
+          "harness_rss_mib": 39.390625,
+          "gpu_mem_used_mib": 7501,
+          "child_rss_mib": 130.37109375,
+          "cpu_percent_peak": 41.78745961998182,
+          "samples": 212
+        },
+        "pi_version": "1.9.1"
+      }
+    },
+    {
+      "task": "c2-invkit-reservations",
+      "arm": "direct",
+      "trial": 1,
+      "outcome": "error",
+      "graded_on": "snapshot",
+      "tokens": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "seconds": {
+        "agent": 0.019854834,
+        "inference": 0.000921312,
+        "tools": 0,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 0,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0
+      },
+      "stop": {
+        "loops": 0,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 37.609375,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 100.93445624261696,
+        "samples": 2
+      },
+      "versions": {
+        "build": "dev@97dce4e2a0cc-dirty"
+      },
+      "unavailable": [
+        ""
+      ],
+      "error": "model request failed (http 404): The model 'qwen3.6-35b-a3b' is not loaded; currently serving 'qwen4-35b-a3b-uncensored-q4_k_m'",
+      "detail": {
+        "id": "c2-invkit-reservations",
+        "category": "custom-bugfix",
+        "model": "qwen3.6-35b-a3b",
+        "success": false,
+        "mode": "code",
+        "routed": "the request asks for a verified or test-backed change; verification is unavailable (benchmark: direct mode only), so a change needs your go-ahead (direct.verify_fallback) (verify)",
+        "turns": 1,
+        "model_calls": 1,
+        "tool_calls": 0,
+        "prompt_tokens": 0,
+        "cached_prompt_tokens": 0,
+        "generated_tokens": 0,
+        "peak_prompt_tokens": 0,
+        "tool_result_bytes": 0,
+        "elided": 0,
+        "recalls": 0,
+        "compactions": 0,
+        "checks_caught": 0,
+        "outcomes": {
+          "calls": null
+        },
+        "files_read": 0,
+        "redundant_reads": 0,
+        "retrieved": 3,
+        "wall_seconds": 1.23208324,
+        "failed_checks": [
+          "python3 -m pytest -q: …ror: 'In...\nFAILED tests/test_hidden_c2.py::test_reserve_insufficient_counts_other_reservations\nFAILED tests/test_hidden_c2.py::test_sell_without_reservation_cannot_use_reserved_stock\nFAILED tests/test_hidden_c2.py::test_sell_with_reservation_consumes_it - Attr...\nFAILED tests/test_hidden_c2.py::test_sell_with_bad_reservations - AttributeEr...\nFAILED tests/test_hidden_c2.py::test_release - AttributeError: 'InventoryServ...\nFAILED tests/test_hidden_c2.py::test_persistence_and_old_db_migration - Attri...\nFAILED tests/test_hidden_c2.py::test_cli_flow - SystemExit: 2\n11 failed, 31 passed in 0.67s\n"
+        ],
+        "graded_on": "snapshot",
+        "group": "everyday",
+        "split": "dev",
+        "error": "model request failed (http 404): The model 'qwen3.6-35b-a3b' is not loaded; currently serving 'qwen4-35b-a3b-uncensored-q4_k_m'",
+        "session_id": "20261213-184233-16b9",
+        "language": "python",
+        "failure_class": "environment",
+        "agent_seconds": 0.019854834,
+        "tool_seconds": 0,
+        "harness_seconds": 0.018933521999999998,
+        "phase_seconds": {
+          "project_map": 0.000227551,
+          "seed_pack": 0.004231381,
+          "working_set": 0.000944194
+        },
+        "call_stats": {
+          "calls": 1,
+          "inference_seconds": 0.000921312,
+          "reasoning_tokens": 0,
+          "cache_invalidations": 0,
+          "cache_invalidations_after_rewrite": 0,
+          "recomputed_prompt_tokens": 0,
+          "failed_calls": 1,
+          "peak_call": 0,
+          "roles": {
+            "plan": {
+              "calls": 1,
+              "generated_tokens": 0,
+              "seconds": 0.000921312
+            }
+          }
+        },
+        "call_log": [
+          {
+            "prompt_tokens": 0,
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "total_ms": 0.921312,
+            "status": "http_404",
+            "streamed": true,
+            "messages": 2,
+            "changed": 0,
+            "role": "plan"
+          }
+        ],
+        "context": {
+          "call": 0,
+          "prompt_tokens": 0,
+          "counting": "estimate",
+          "sections": {
+            "environment": {
+              "bytes": 694,
+              "tokens": 217
+            },
+            "project_map": {
+              "bytes": 286,
+              "tokens": 90
+            },
+            "seed_pack": {
+              "bytes": 340,
+              "tokens": 107
+            },
+            "system": {
+              "bytes": 2586,
+              "tokens": 809
+            },
+            "tool_schemas": {
+              "bytes": 11137,
+              "tokens": 3481
+            },
+            "user": {
+              "bytes": 2156,
+              "tokens": 674
+            }
+          },
+          "framing_tokens": -5378
+        },
+        "resources": {
+          "harness_rss_mib": 37.609375,
+          "gpu_mem_used_mib": 7501,
+          "cpu_percent_peak": 100.93445624261696,
+          "samples": 2
+        }
+      }
+    },
+    {
+      "task": "c3-go-workspace-refactor",
+      "arm": "bounded",
+      "trial": 1,
+      "outcome": "blocked",
+      "graded_on": "snapshot",
+      "hidden_checks": {
+        "passed": 0,
+        "failed": 5,
+        "total": 5
+      },
+      "tokens": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "seconds": {
+        "agent": 23.598756142,
+        "inference": 0.0056608909999999995,
+        "tools": 0,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 0,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0
+      },
+      "stop": {
+        "reason": "blocked: attempt budget exhausted (6)",
+        "loops": 0,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 38.6171875,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 19.2218399468124,
+        "samples": 25
+      },
+      "versions": {
+        "build": "dev@97dce4e2a0cc-dirty"
+      },
+      "unavailable": [
+        ""
+      ],
+      "notes": "stalls: blocked: attempt budget exhausted (6)",
+      "detail": {
+        "id": "c3-go-workspace-refactor",
+        "category": "custom-refactor",
+        "model": "qwen3.6-35b-a3b",
+        "success": false,
+        "task_status": "blocked",
+        "self_verified": false,
+        "tests_green": false,
+        "attempts": 6,
+        "local_tokens": 0,
+        "generated_tokens": 0,
+        "cached_prompt_tokens": 0,
+        "escalations": 0,
+        "local_only": false,
+        "condensations": 0,
+        "resumes": 0,
+        "wall_seconds": 23.598756142,
+        "failed_checks": [
+          "audit-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/audit/audit.go:7:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/audit/audit.go:8:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n",
+          "auth-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/auth/service.go:13:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/auth/service.go:14:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n",
+          "kafkax: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: # github.com/acme/kafkax\n# [github.com/acme/kafkax]\nvet: ./zz_hidden_mem_test.go:54:5: cannot use Producer(nil) (value of interface type Producer) as interface{Publish(context.Context, string, []byte, any) error} value in variable declaration: Producer does not implement interface{Publish(context.Context, string, []byte, any) error} (wrong type for method Publish)\n\t\thave Publish(context.Context, string, string, any) error\n\t\twant Publish(context.Context, string, []byte, any) error\n",
+          "notification-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/consumer/consumer.go:9:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/consumer/consumer.go:10:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n",
+          "payment-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/payments/service.go:6:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/payments/service.go:7:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n"
+        ],
+        "graded_on": "snapshot",
+        "group": "everyday",
+        "split": "dev",
+        "task_id": "t20261213-9c7a50",
+        "state_dir": "~/.cache/boundedcode/bench-harness/c3-go-workspace-refactor-1797187354368261796/state",
+        "intel": {
+          "context_packs": 6,
+          "pack_tokens": 8482,
+          "code_tokens": 2040,
+          "serena_calls": 0,
+          "serena_errors": 0,
+          "serena_ms": 0,
+          "graph_calls": 60,
+          "graph_ms": 668.022,
+          "serena_symbols": 0,
+          "graph_symbols": 12,
+          "fallbacks": 0,
+          "agent_tool_calls": 0
+        },
+        "language": "go",
+        "calls": {
+          "calls": 7,
+          "inference_seconds": 0.0056608909999999995,
+          "reasoning_tokens": 0,
+          "cache_invalidations": 0,
+          "cache_invalidations_after_rewrite": 0,
+          "recomputed_prompt_tokens": 0,
+          "failed_calls": 7,
+          "peak_call": 0
+        },
+        "verify_seconds": 0,
+        "stalls": [
+          "blocked: attempt budget exhausted (6)"
+        ],
+        "failure_class": "model",
+        "resources": {
+          "harness_rss_mib": 38.6171875,
+          "gpu_mem_used_mib": 7501,
+          "cpu_percent_peak": 19.2218399468124,
+          "samples": 25
+        }
+      }
+    },
+    {
+      "task": "c3-go-workspace-refactor",
+      "arm": "pi",
+      "trial": 1,
+      "outcome": "failed",
+      "graded_on": "snapshot",
+      "tokens": {
+        "input": 5558,
+        "cached": 55121,
+        "output": 4179,
+        "reasoning": 567
+      },
+      "seconds": {
+        "agent": 120.135078839,
+        "inference": 0,
+        "tools": 5.275,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 12,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0,
+        "by_name": {
+          "bash": 8,
+          "edit": 3,
+          "write": 1
+        }
+      },
+      "stop": {
+        "loops": 1,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 39.8203125,
+        "gpu_mem_used_mib": 7501,
+        "child_rss_mib": 128.0625,
+        "cpu_percent_peak": 30.892291584898217,
+        "samples": 122
+      },
+      "versions": {
+        "pi": "1.9.1",
+        "build": ""
+      },
+      "unavailable": [
+        "inference_seconds (Pi reports none)"
+      ],
+      "detail": {
+        "llm_calls": 25,
+        "tool_calls": 12,
+        "tools": {
+          "bash": 8,
+          "edit": 3,
+          "write": 1
+        },
+        "tool_errors": 0,
+        "tool_ms": 5275,
+        "invalid_tool_names": 0,
+        "empty_responses": 8,
+        "in_tok": 5558,
+        "out_tok": 4179,
+        "cache_read": 55121,
+        "reasoning_tok": 567,
+        "stop": {
+          "stop": 1,
+          "toolUse": 10
+        },
+        "compactions": 0,
+        "retries": 0,
+        "max_consecutive_identical": 1,
+        "answer": "All green. Short report:\n\n## Report\n\n**Inventory (before editing)** — `Publish` exists in 1 interface, 1 implementation, 3 call sites:\n\n| Location | Kind | Change |\n|---|---|---|\n| `kafkax/kafkax.go:10` | `Producer` interface | `key string` → `key []byte` |\n| `kafkax/kafkax.go:26` | `MemProducer.Publish` | only implementation — updated |\n| `payment-service/.../payments/service.go:13` | caller | `userID` → `[]byte(userID)` |\n| `auth-service/.../auth/service.go:54,71` | callers | `u.ID` → `[]byte(u.ID)` |\n\nNo other modules touch `Producer` (audit-service and notification-service only use `Consumer`/`Handler`, unchanged).\n\n**kafkax changes** (`kafkax/kafkax.go`):\n- `MemProducer` gained a `Keys map[string][][]byte` field (per topic, publish order, parallel to `Sent`) and a `sync.Mutex`; `NewMemProducer()` and `Sent` behave as before, now concurrency-safe.\n- `Publish` stores its own copy of the key (`make`+`copy`), so later caller mutations don't affect the record; `nil` keys are recorded as nil/empty; marshal errors record nothing.\n\n**New tests** (`kafkax/kafkax_test.go`): value+key recording, ordering across multiple publishes, nil key, key copy isolation, marshal-error path, and a 50-goroutine concurrent-publish race test.\n\n**Verification** — in every module (`audit-service`, `auth-service`, `events`, `kafkax`, `notification-service`, `payment-service`): `go build ./...`, `go vet ./...`, and `go test -race ./...` all pass; tests in auth-service, kafkax, and notification-service pass with `-race` (no data races detected).",
+        "events_file": "~/.cache/boundedcode/bench-harness/pi-c3-go-workspace-refactor-1797187377972573128/events.jsonl",
+        "wall_seconds": 120.135078839,
+        "success": false,
+        "failed_checks": [
+          "sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: # github.com/acme/audit-service\n# [github.com/acme/audit-service]\nvet: ./zz_hidden_mem_test.go:51:7: undefined: Producer\n",
+          "auth-service: repo not in task",
+          "events: repo not in task",
+          "kafkax: repo not in task",
+          "notification-service: repo not in task",
+          "payment-service: repo not in task"
+        ],
+        "graded_on": "snapshot",
+        "resources": {
+          "harness_rss_mib": 39.8203125,
+          "gpu_mem_used_mib": 7501,
+          "child_rss_mib": 128.0625,
+          "cpu_percent_peak": 30.892291584898217,
+          "samples": 122
+        },
+        "pi_version": "1.9.1"
+      }
+    },
+    {
+      "task": "c3-go-workspace-refactor",
+      "arm": "direct",
+      "trial": 1,
+      "outcome": "error",
+      "tokens": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "seconds": {
+        "agent": 0,
+        "inference": 0,
+        "tools": 0,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 0,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0
+      },
+      "stop": {
+        "loops": 0,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 0,
+        "samples": 0
+      },
+      "versions": {
+        "build": "dev@97dce4e2a0cc-dirty"
+      },
+      "error": "the direct-mode suite needs exactly one repo per task",
+      "detail": {
+        "id": "c3-go-workspace-refactor",
+        "category": "custom-refactor",
+        "model": "qwen3.6-35b-a3b",
+        "success": false,
+        "mode": "",
+        "routed": "",
+        "turns": 0,
+        "model_calls": 0,
+        "tool_calls": 0,
+        "prompt_tokens": 0,
+        "cached_prompt_tokens": 0,
+        "generated_tokens": 0,
+        "peak_prompt_tokens": 0,
+        "tool_result_bytes": 0,
+        "elided": 0,
+        "recalls": 0,
+        "compactions": 0,
+        "checks_caught": 0,
+        "outcomes": {
+          "calls": null
+        },
+        "files_read": 0,
+        "redundant_reads": 0,
+        "wall_seconds": 0.000001096,
+        "group": "everyday",
+        "split": "dev",
+        "error": "the direct-mode suite needs exactly one repo per task",
+        "language": "go",
+        "failure_class": "harness",
+        "agent_seconds": 0,
+        "tool_seconds": 0,
+        "harness_seconds": 0,
+        "call_stats": {
+          "calls": 0,
+          "inference_seconds": 0,
+          "reasoning_tokens": 0,
+          "cache_invalidations": 0,
+          "cache_invalidations_after_rewrite": 0,
+          "recomputed_prompt_tokens": 0,
+          "peak_call": 0
+        },
+        "resources": {
+          "harness_rss_mib": 0,
+          "samples": 0
+        }
+      }
+    },
+    {
+      "task": "c4-jobq-retries",
+      "arm": "bounded",
+      "trial": 1,
+      "outcome": "blocked",
+      "graded_on": "snapshot",
+      "hidden_checks": {
+        "passed": 0,
+        "failed": 1,
+        "total": 1
+      },
+      "tokens": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "seconds": {
+        "agent": 41.033438863,
+        "inference": 0.00728559,
+        "tools": 0,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 0,
+        "errors": 0,
+        "invalid_json": 0,
+        "unknown_tool": 0
+      },
+      "stop": {
+        "reason": "blocked: attempt budget exhausted (6)",
+        "loops": 0,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 39.39453125,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 11.86430883124529,
+        "samples": 42
+      },
+      "versions": {
+        "build": "dev@97dce4e2a0cc-dirty"
+      },
+      "unavailable": [
+        ""
+      ],
+      "notes": "stalls: blocked: attempt budget exhausted (6)",
+      "detail": {
+        "id": "c4-jobq-retries",
+        "category": "custom-feature",
+        "model": "qwen3.6-35b-a3b",
+        "success": false,
+        "task_status": "blocked",
+        "self_verified": false,
+        "tests_green": false,
+        "attempts": 6,
+        "local_tokens": 0,
+        "generated_tokens": 0,
+        "cached_prompt_tokens": 0,
+        "escalations": 0,
+        "local_only": false,
+        "condensations": 0,
+        "resumes": 0,
+        "wall_seconds": 41.033438863,
+        "failed_checks": [
+          "jobq: sh -c JOBQ_ROOT=$(pwd) node --test: … 'throws',\n    diff: 'simple'\n  }\n\ntest at test/hidden.test.js:76:1\n✖ retries respect the concurrency limit (2.006926ms)\n  AssertionError [ERR_ASSERTION]: saw 3\n      at TestContext.\u003canonymous\u003e (~/.cache/boundedcode/bench-harness/c4-jobq-retries-1797187498126537568/grade/jobq/test/hidden.test.js:81:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n"
+        ],
+        "graded_on": "snapshot",
+        "group": "everyday",
+        "split": "dev",
+        "task_id": "t20261213-ace67f",
+        "state_dir": "~/.cache/boundedcode/bench-harness/c4-jobq-retries-1797187498126537568/state",
+        "intel": {
+          "context_packs": 6,
+          "pack_tokens": 12280,
+          "code_tokens": 5856,
+          "serena_calls": 0,
+          "serena_errors": 0,
+          "serena_ms": 0,
+          "graph_calls": 84,
+          "graph_ms": 645.605,
+          "serena_symbols": 0,
+          "graph_symbols": 12,
+          "fallbacks": 0,
+          "agent_tool_calls": 0
+        },
+        "language": "javascript",
+        "calls": {
+          "calls": 7,
+          "inference_seconds": 0.00728559,
+          "reasoning_tokens": 0,
+          "cache_invalidations": 0,
+          "cache_invalidations_after_rewrite": 0,
+          "recomputed_prompt_tokens": 0,
+          "failed_calls": 7,
+          "peak_call": 0
+        },
+        "verify_seconds": 0,
+        "stalls": [
+          "blocked: attempt budget exhausted (6)"
+        ],
+        "failure_class": "model",
+        "resources": {
+          "harness_rss_mib": 39.39453125,
+          "gpu_mem_used_mib": 7501,
+          "cpu_percent_peak": 11.86430883124529,
+          "samples": 42
+        }
+      }
+    },
+    {
+      "task": "c4-jobq-retries",
+      "arm": "pi",
+      "trial": 1,
+      "outcome": "error",
+      "tokens": {
+        "input": 4435,
+        "cached": 55802,
+        "output": 6507,
+        "reasoning": 1903
+      },
+      "seconds": {
+        "agent": 282.706348434,
+        "inference": 0,
+        "tools": 0.683,
+        "recovery": 0
+      },
+      "tools": {
+        "calls": 12,
+        "errors": 1,
+        "invalid_json": 0,
+        "unknown_tool": 0,
+        "by_name": {
+          "bash": 3,
+          "edit": 1,
+          "ls": 1,
+          "read": 3,
+          "write": 4
+        }
+      },
+      "stop": {
+        "loops": 1,
+        "budget_exhaust": false
+      },
+      "compactions": 0,
+      "retries": 0,
+      "denied": 0,
+      "peaks": {
+        "harness_rss_mib": 39.57421875,
+        "gpu_mem_used_mib": 7501,
+        "child_rss_mib": 129.69921875,
+        "cpu_percent_peak": 44.84239342635704,
+        "samples": 153
+      },
+      "versions": {
+        "pi": "1.9.1",
+        "build": ""
+      },
+      "unavailable": [
+        "inference_seconds (Pi reports none)"
+      ],
+      "error": "grading snapshot: git init -q -b main: context canceled: ",
+      "detail": {
+        "llm_calls": 23,
+        "tool_calls": 12,
+        "tools": {
+          "bash": 3,
+          "edit": 1,
+          "ls": 1,
+          "read": 3,
+          "write": 4
+        },
+        "tool_errors": 1,
+        "tool_ms": 683,
+        "invalid_tool_names": 0,
+        "empty_responses": 6,
+        "in_tok": 4435,
+        "out_tok": 6507,
+        "cache_read": 55802,
+        "reasoning_tok": 1903,
+        "stop": {
+          "stop": 1,
+          "toolUse": 8
+        },
+        "compactions": 0,
+        "retries": 0,
+        "max_consecutive_identical": 1,
+        "answer": "All 13 tests pass. Summary of changes:\n\n**Bug fixes (`lib/queue.js`)**\n1. **Concurrency exceeded** — `run()` spawned `concurrency + 1` workers, so `concurrency: 2` allowed 3 jobs at once. Now it spawns exactly `concurrency` workers.\n2. **Result order** — workers pushed results into an array as they finished (completion order). Now `run()` snapshots the jobs and writes each result to a preallocated `results[index]`, so results always come back in add order.\n\n**New feature — retries, exponential backoff, dead-letter**\n- `lib/backoff.js` (new): exports `computeDelay(retryNumber, baseMs, maxMs)` → `min(baseMs * 2^(n-1), maxMs)`, clamping n to ≥ 1.\n- New constructor options on `JobQueue`: `maxRetries` (0), `backoffMs` (100), `maxBackoffMs` (30000), `sleep` (default `ms =\u003e new Promise(r =\u003e setTimeout(r, ms))`), `onDeadLetter`.\n- Failing jobs retry up to `maxRetries` times, awaiting `sleep(computeDelay(n, backoffMs, maxBackoffMs))` before retry n.\n- Every result now carries `attempts` (total handler calls): `{ id, ok: true, value, attempts }` or `{ id, ok: false, error, attempts }`.\n- Jobs that exhaust retries get `onDeadLetter(job, error)` called exactly once with the last Error object.\n- Options validated in the constructor: `RangeError` for non-integer/negative `maxRetries`, non-number/negative `backoffMs`/`maxBackoffMs`.\n- `stats()` returns `{ succeeded, failed, retries }` for the last `run()` (retries = total retries performed across jobs).\n\n**Tests (`test/`)**\n- `test/backoff.test.js` (new): backoff doubling and capping.\n- `test/queue.test.js`: both bug regressions (live-job peak tracking; reverse-completion ordering), retry success/failure paths with a fake sleep, `maxBackoffMs` capping, dead-letter firing once with the last Error, no-retries-by-default, `stats()`, option validation, and real-timer sleep.\n\nExisting API (including the `{ id, ok, error }` string-message shape) is unchanged, apart from the additive `attempts` field.",
+        "events_file": "~/.cache/boundedcode/bench-harness/pi-c4-jobq-retries-1797187539172533853/events.jsonl",
+        "wall_seconds": 282.706348434,
+        "error": "grading snapshot: git init -q -b main: context canceled: ",
+        "success": false,
+        "resources": {
+          "harness_rss_mib": 39.57421875,
+          "gpu_mem_used_mib": 7501,
+          "child_rss_mib": 129.69921875,
+          "cpu_percent_peak": 44.84239342635704,
+          "samples": 153
+        }
+      }
+    }
+  ],
+  "summary": {},
+  "environment": {
+    "build": "dev 97dce4e2a0cc-dirty",
+    "os": "linux/amd64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpus": 16,
+    "mem_mib": 62741,
+    "model": {
+      "file": "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+      "profile": "qwen3.6-35b-a3b",
+      "provider": "local",
+      "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+      "revision": "a483e9e6cbd595906af30beda3187c2663a1118c",
+      "sampling": {
+        "min_p": 0,
+        "presence_penalty": 0,
+        "repeat_penalty": 0,
+        "temperature": 0.6,
+        "top_k": 20,
+        "top_p": 0.95
+      },
+      "server": {
+        "batch_size": 2048,
+        "cache_reuse": 0,
+        "cache_type_k": "q8_0",
+        "cache_type_v": "q8_0",
+        "ctx_size": 131072,
+        "extra_args": [],
+        "flash_attn": "on",
+        "gpu_layers": 999,
+        "jinja": true,
+        "mlock": false,
+        "n_cpu_moe": 35,
+        "no_mmap": false,
+        "parallel": 1,
+        "reasoning": "",
+        "reasoning_budget": 0,
+        "reasoning_budget_message": "",
+        "threads": 8,
+        "ubatch_size": 2048
+      },
+      "sha256": "ac0e2c1189e055faa36eff361580e79c5bd6f8e76bffb4ce547f167d53e31a61",
+      "size_bytes": 22134528992
+    },
+    "tasks_sha256": "bfd7df95e74ef535",
+    "fixtures_sha256": {
+      "acme-platform": "95ba295dcf0fb51b",
+      "invkit-app": "2b94b5abc5aff16a",
+      "invkit-fixed": "b05b11589fd5cadc",
+      "jobq": "218240d5c66a7bf6",
+      "shopapi": "b395d9b46bc4d2a3",
+      "syncsvc": "7bee18bc3b686ba0"
+    }
+  },
+  "settings": {
+    "arms": "pi,direct,bounded",
+    "pi_model": "qwen4-local/qwen4-35b-a3b-uncensored-q4_k_m",
+    "pi_version": "1.9.1",
+    "seed": 20261212,
+    "thinking": "high",
+    "timeout": "45m0s",
+    "trials": 1
+  }
+}

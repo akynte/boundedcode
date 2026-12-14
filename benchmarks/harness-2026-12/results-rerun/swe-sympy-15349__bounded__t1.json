@@ -1,0 +1,151 @@
+{
+  "task": "swe-sympy-15349",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "timeout",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 446769,
+    "cached": 1137644,
+    "output": 185374,
+    "reasoning": 170123
+  },
+  "seconds": {
+    "agent": 2754.849512922,
+    "inference": 2594.113887157999,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 75,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 67,
+      "edit": 1,
+      "read": 7
+    }
+  },
+  "stop": {
+    "reason": "timeout,governor: 41743 tokens generated since the last progress (none yet),governor: 41261 tokens generated since the last progress (none yet),governor: 44735 tokens generated since the last progress (none yet)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 3,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 57.76171875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 103.0653593098678,
+    "samples": 2759
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: timeout, governor: 41743 tokens generated since the last progress (none yet), governor: 41261 tokens generated since the last progress (none yet), governor: 44735 tokens generated since the last progress (none yet)",
+  "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+  "detail": {
+    "id": "swe-sympy-15349",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "active",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 5,
+    "local_tokens": 446769,
+    "generated_tokens": 185374,
+    "cached_prompt_tokens": 1137644,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 3,
+    "resumes": 0,
+    "wall_seconds": 2761.920512922,
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261214-9d4b09",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-sympy-15349-1797221757863445812/state",
+    "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+    "intel": {
+      "context_packs": 5,
+      "pack_tokens": 21779,
+      "code_tokens": 9452,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 10,
+      "graph_ms": 150.797,
+      "serena_symbols": 0,
+      "graph_symbols": 5,
+      "fallbacks": 0,
+      "agent_tool_calls": 75,
+      "agent_tools": {
+        "bash": 67,
+        "edit": 1,
+        "read": 7
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 55,
+      "inference_seconds": 2594.113887157999,
+      "prefill_seconds": 192.33040000000005,
+      "decode_seconds": 1900.3980999999997,
+      "reasoning_tokens": 170123,
+      "reasoning_count": "provider",
+      "cache_invalidations": 8,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 34791,
+      "failed_calls": 3,
+      "prompt_tokens": 1400485,
+      "peak_call": 31,
+      "generated_tokens": 185706
+    },
+    "verify_seconds": 7.071,
+    "verify_runs": [
+      {
+        "repo": "sympy",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.974
+      },
+      {
+        "repo": "sympy",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.945
+      },
+      {
+        "repo": "sympy",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.572
+      },
+      {
+        "repo": "sympy",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.58
+      }
+    ],
+    "stalls": [
+      "timeout",
+      "governor: 41743 tokens generated since the last progress (none yet)",
+      "governor: 41261 tokens generated since the last progress (none yet)",
+      "governor: 44735 tokens generated since the last progress (none yet)"
+    ],
+    "verification_missed": true,
+    "resources": {
+      "harness_rss_mib": 57.76171875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 103.0653593098678,
+      "samples": 2759
+    }
+  }
+}

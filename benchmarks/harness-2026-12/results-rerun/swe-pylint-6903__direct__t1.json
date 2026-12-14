@@ -1,0 +1,396 @@
+{
+  "task": "swe-pylint-6903",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 62959,
+    "cached": 55009,
+    "output": 1522,
+    "reasoning": 542
+  },
+  "seconds": {
+    "agent": 28.095610329,
+    "inference": 23.356662602999997,
+    "tools": 4.566947959,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 7,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 4,
+      "edit": 1,
+      "grep": 1,
+      "read": 1
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 50.5078125,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 5.974967265195801,
+    "samples": 30
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..7171568 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -52,12 +52,13 @@ def _query_cpu() -\u003e int | None:\n         with open(\"/sys/fs/cgroup/cpu/cpu.cfs_period_us\", encoding=\"utf-8\") as file:\n             cpu_period = int(file.read().rstrip())\n         # Divide quota by period and you should get num of allotted CPU to the container, rounded down if fractional.\n-        avail_cpu = int(cpu_quota / cpu_period)\n+        # Make sure it is at least 1, as ``multiprocessing.Pool`` requires at least one process.\n+        avail_cpu = max(int(cpu_quota / cpu_period), 1)\n     elif Path(\"/sys/fs/cgroup/cpu/cpu.shares\").is_file():\n         with open(\"/sys/fs/cgroup/cpu/cpu.shares\", encoding=\"utf-8\") as file:\n             cpu_shares = int(file.read().rstrip())\n-        # For AWS, gives correct value * 1024.\n-        avail_cpu = int(cpu_shares / 1024)\n+        # For AWS, gives correct value * 1024. Make sure it is at least 1.\n+        avail_cpu = max(int(cpu_shares / 1024), 1)\n     return avail_cpu\n \n \n",
+  "detail": {
+    "id": "swe-pylint-6903",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "mode": "code",
+    "routed": "the change concerns kubernetes; verification is unavailable (benchmark: direct mode only), so a change needs your go-ahead (direct.verify_fallback) (verify)",
+    "turns": 1,
+    "model_calls": 8,
+    "tool_calls": 7,
+    "tools": {
+      "bash": 4,
+      "edit": 1,
+      "grep": 1,
+      "read": 1
+    },
+    "prompt_tokens": 62959,
+    "cached_prompt_tokens": 55009,
+    "generated_tokens": 1522,
+    "peak_prompt_tokens": 9198,
+    "tool_result_bytes": 10967,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "outcomes": {
+      "calls": {
+        "bash": 4,
+        "edit": 1,
+        "grep": 1,
+        "read": 1
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 1,
+    "redundant_reads": 0,
+    "retrieved": 4,
+    "wall_seconds": 29.990516774,
+    "files_changed": [
+      "pylint/lint/run.py"
+    ],
+    "answer": "Fixed in `pylint/lint/run.py::_query_cpu()`: both cgroup computations now clamp to a minimum of 1 with `max(..., 1)`, so the returned CPU count can never be 0 even when the pod is limited to less than one full CPU (e.g. `cpu.shares=2` → previously `int(2/1024) = 0`, or a sub-1 `cpu.cfs_quota_us / cpu.cfs_period_us` ratio). This means `linter.config.jobs = _cpu_count()` in `Run.__init__` is always ≥ 1, so `multiprocessing.Pool` no longer raises `ValueError: Number of processes must be at least 1`.\n\nVerification:\n- `python3 -m pytest tests/test_self.py -q -k jobs` → passes.\n- `python3 -m pytest tests/test_pylint_runners.py -q` → 4 failed / 4 passed, identical results with the change stashed, so those failures are pre-existing and unrelated to this edit.",
+    "failed_checks": [
+      "python3 -m pytest tests/test_pylint_runners.py -q: …                ^^^^^^^^^^^^^^^^\nAttributeError: module 'ast' has no attribute 'Str'\n=========================== short test summary info ============================\nFAILED tests/test_pylint_runners.py::test_runner[run_epylint] - assert 1 == 0\nFAILED tests/test_pylint_runners.py::test_runner[run_pylint] - assert 1 == 0\nFAILED tests/test_pylint_runners.py::test_runner_with_arguments[run_epylint]\nFAILED tests/test_pylint_runners.py::test_runner_with_arguments[run_pylint]\nFAILED tests/test_pylint_runners.py::test_pylint_run_jobs_equal_zero_dont_crash_with_cpu_fraction\n5 failed, 4 passed in 0.54s\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..7171568 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -52,12 +52,13 @@ def _query_cpu() -\u003e int | None:\n         with open(\"/sys/fs/cgroup/cpu/cpu.cfs_period_us\", encoding=\"utf-8\") as file:\n             cpu_period = int(file.read().rstrip())\n         # Divide quota by period and you should get num of allotted CPU to the container, rounded down if fractional.\n-        avail_cpu = int(cpu_quota / cpu_period)\n+        # Make sure it is at least 1, as ``multiprocessing.Pool`` requires at least one process.\n+        avail_cpu = max(int(cpu_quota / cpu_period), 1)\n     elif Path(\"/sys/fs/cgroup/cpu/cpu.shares\").is_file():\n         with open(\"/sys/fs/cgroup/cpu/cpu.shares\", encoding=\"utf-8\") as file:\n             cpu_shares = int(file.read().rstrip())\n-        # For AWS, gives correct value * 1024.\n-        avail_cpu = int(cpu_shares / 1024)\n+        # For AWS, gives correct value * 1024. Make sure it is at least 1.\n+        avail_cpu = max(int(cpu_shares / 1024), 1)\n     return avail_cpu\n \n \n",
+    "session_id": "20261213-232606-f30c",
+    "language": "python",
+    "failure_class": "model",
+    "agent_seconds": 28.095610329,
+    "tool_seconds": 4.566947959,
+    "harness_seconds": 0.17199976700000263,
+    "phase_seconds": {
+      "checks": 0.05659331,
+      "history_notes": 0.014502133,
+      "project_map": 0.004863953,
+      "seed_pack": 0.043459876,
+      "working_set": 0.000929844
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 4,
+        "seconds": 4.4801687040000004,
+        "max_seconds": 1.989651262,
+        "result_bytes": 1004
+      },
+      "edit": {
+        "calls": 1,
+        "seconds": 0.076103969,
+        "max_seconds": 0.076103969,
+        "result_bytes": 69
+      },
+      "grep": {
+        "calls": 1,
+        "seconds": 0.010552865,
+        "max_seconds": 0.010552865,
+        "result_bytes": 12
+      },
+      "read": {
+        "calls": 1,
+        "seconds": 0.000122421,
+        "max_seconds": 0.000122421,
+        "result_bytes": 9882
+      }
+    },
+    "call_stats": {
+      "calls": 8,
+      "inference_seconds": 23.356662602999997,
+      "prefill_seconds": 8.0044,
+      "decode_seconds": 15.265199999999998,
+      "ttft_median_ms": 527.295562,
+      "ttft_max_ms": 4277.188541,
+      "reasoning_tokens": 542,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 7950,
+      "peak_call": 7,
+      "generated_tokens": 1522,
+      "drafted_tokens": 1096,
+      "accepted_tokens": 905,
+      "roles": {
+        "debug": {
+          "calls": 1,
+          "generated_tokens": 63,
+          "reasoning_tokens": 1,
+          "seconds": 0.802078523
+        },
+        "edit": {
+          "calls": 3,
+          "generated_tokens": 515,
+          "reasoning_tokens": 84,
+          "seconds": 6.397912264
+        },
+        "explore": {
+          "calls": 3,
+          "generated_tokens": 914,
+          "reasoning_tokens": 456,
+          "seconds": 11.634787123
+        },
+        "plan": {
+          "calls": 1,
+          "generated_tokens": 30,
+          "reasoning_tokens": 1,
+          "seconds": 4.521884693
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 4426,
+        "cached_tokens": 0,
+        "completion_tokens": 30,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 4277.188541,
+        "prefill_ms": 4191.3,
+        "decode_ms": 320.6,
+        "total_ms": 4521.884693,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 4426,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 22,
+        "accepted_tokens": 18,
+        "role": "plan"
+      },
+      {
+        "prompt_tokens": 7552,
+        "cached_tokens": 4455,
+        "completion_tokens": 188,
+        "reasoning_tokens": 120,
+        "reasoning_source": "provider",
+        "ttft_ms": 2192.678605,
+        "prefill_ms": 2168.2,
+        "decode_ms": 2028.4,
+        "total_ms": 4206.996229,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 3097,
+        "messages": 4,
+        "changed": -1,
+        "drafted_tokens": 137,
+        "accepted_tokens": 101,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 7754,
+        "cached_tokens": 7739,
+        "completion_tokens": 59,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 196.282237,
+        "prefill_ms": 104,
+        "decode_ms": 516.1,
+        "total_ms": 631.001621,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 15,
+        "messages": 6,
+        "changed": -1,
+        "drafted_tokens": 40,
+        "accepted_tokens": 37,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 7827,
+        "cached_tokens": 7812,
+        "completion_tokens": 667,
+        "reasoning_tokens": 335,
+        "reasoning_source": "provider",
+        "ttft_ms": 122.7214,
+        "prefill_ms": 98.9,
+        "decode_ms": 6687.7,
+        "total_ms": 6796.789273,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 15,
+        "messages": 8,
+        "changed": -1,
+        "drafted_tokens": 502,
+        "accepted_tokens": 418,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 8524,
+        "cached_tokens": 8493,
+        "completion_tokens": 63,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 314.190717,
+        "prefill_ms": 201.9,
+        "decode_ms": 584.8,
+        "total_ms": 802.078523,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 31,
+        "messages": 10,
+        "changed": -1,
+        "drafted_tokens": 41,
+        "accepted_tokens": 41,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 8700,
+        "cached_tokens": 8586,
+        "completion_tokens": 75,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 527.295562,
+        "prefill_ms": 429.5,
+        "decode_ms": 642,
+        "total_ms": 1082.107624,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 114,
+        "messages": 12,
+        "changed": -1,
+        "drafted_tokens": 52,
+        "accepted_tokens": 48,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 8978,
+        "cached_tokens": 8774,
+        "completion_tokens": 173,
+        "reasoning_tokens": 41,
+        "reasoning_source": "provider",
+        "ttft_ms": 534.605118,
+        "prefill_ms": 510.6,
+        "decode_ms": 1736.1,
+        "total_ms": 2256.877173,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 204,
+        "messages": 14,
+        "changed": -1,
+        "drafted_tokens": 117,
+        "accepted_tokens": 97,
+        "role": "edit"
+      },
+      {
+        "prompt_tokens": 9198,
+        "cached_tokens": 9150,
+        "completion_tokens": 267,
+        "reasoning_tokens": 42,
+        "reasoning_source": "provider",
+        "ttft_ms": 323.958449,
+        "prefill_ms": 300,
+        "decode_ms": 2749.5,
+        "total_ms": 3058.927467,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 48,
+        "messages": 16,
+        "changed": -1,
+        "drafted_tokens": 185,
+        "accepted_tokens": 145,
+        "role": "edit"
+      }
+    ],
+    "context": {
+      "call": 7,
+      "prompt_tokens": 9198,
+      "counting": "estimate",
+      "sections": {
+        "environment": {
+          "bytes": 680,
+          "tokens": 213
+        },
+        "project_map": {
+          "bytes": 1137,
+          "tokens": 356
+        },
+        "seed_pack": {
+          "bytes": 387,
+          "tokens": 121
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 1001,
+          "tokens": 313
+        },
+        "tool:edit": {
+          "bytes": 69,
+          "tokens": 22
+        },
+        "tool:grep": {
+          "bytes": 12,
+          "tokens": 4
+        },
+        "tool:read": {
+          "bytes": 9882,
+          "tokens": 3089
+        },
+        "tool_calls": {
+          "bytes": 2021,
+          "tokens": 632
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 670,
+          "tokens": 210
+        }
+      },
+      "framing_tokens": -52
+    },
+    "resources": {
+      "harness_rss_mib": 50.5078125,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 5.974967265195801,
+      "samples": 30
+    }
+  }
+}

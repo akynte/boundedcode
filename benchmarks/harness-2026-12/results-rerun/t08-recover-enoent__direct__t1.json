@@ -1,0 +1,317 @@
+{
+  "task": "t08-recover-enoent",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 25524,
+    "cached": 21108,
+    "output": 316,
+    "reasoning": 50
+  },
+  "seconds": {
+    "agent": 8.633271133000001,
+    "inference": 8.603143498000001,
+    "tools": 0.0008220430000000001,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 6,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "ls": 2,
+      "read": 4
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 48.96484375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 3.185342846206847,
+    "samples": 10
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "detail": {
+    "id": "t08-recover-enoent",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "chat",
+    "routed": "no change requested",
+    "turns": 1,
+    "model_calls": 6,
+    "tool_calls": 6,
+    "tools": {
+      "ls": 2,
+      "read": 4
+    },
+    "prompt_tokens": 25524,
+    "cached_prompt_tokens": 21108,
+    "generated_tokens": 316,
+    "peak_prompt_tokens": 4613,
+    "tool_result_bytes": 1115,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "batches": 1,
+    "batch_calls": 2,
+    "batch_wall_seconds": 0.000424,
+    "batch_sum_seconds": 0.000533,
+    "outcomes": {
+      "calls": {
+        "ls": 2,
+        "read": 4
+      },
+      "outcomes": {
+        "read": {
+          "failed": 1
+        }
+      }
+    },
+    "files_read": 3,
+    "redundant_reads": 0,
+    "retrieved": 1,
+    "wall_seconds": 9.198698903,
+    "answer": "There's no `src/settings.py` in the repo — `src/` only contains `app.py` and `config.py`. The database host comes from `config/app.ini`:\n\n- **host = `db.internal.shop`** (port 5432, database `shop`)\n\nNote: `config.py`/`app.py` parse `KEY: value`-style text, while `app.ini` uses `key = value` under a `[database]` section, so the host value itself is `db.internal.shop`.",
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "session_id": "20261214-051632-e101",
+    "language": "python",
+    "agent_seconds": 8.633271133000001,
+    "tool_seconds": 0.0008220430000000001,
+    "harness_seconds": 0.029305591999999485,
+    "phase_seconds": {
+      "project_map": 0.000446347,
+      "seed_pack": 0.001651305,
+      "working_set": 0.000843774
+    },
+    "tool_times": {
+      "ls": {
+        "calls": 2,
+        "seconds": 0.000347505,
+        "max_seconds": 0.000272244,
+        "result_bytes": 36
+      },
+      "read": {
+        "calls": 4,
+        "seconds": 0.00047453800000000004,
+        "max_seconds": 0.000261066,
+        "result_bytes": 1079
+      }
+    },
+    "call_stats": {
+      "calls": 6,
+      "inference_seconds": 8.603143498000001,
+      "prefill_seconds": 5.3374999999999995,
+      "decode_seconds": 3.211,
+      "ttft_median_ms": 574.64185,
+      "ttft_max_ms": 3456.546308,
+      "reasoning_tokens": 50,
+      "reasoning_count": "provider",
+      "cache_invalidations": 0,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 0,
+      "evaluated_prompt_tokens": 4416,
+      "peak_call": 5,
+      "generated_tokens": 316,
+      "drafted_tokens": 230,
+      "accepted_tokens": 184,
+      "roles": {
+        "answer": {
+          "calls": 5,
+          "generated_tokens": 290,
+          "reasoning_tokens": 49,
+          "seconds": 7.976926133
+        },
+        "debug": {
+          "calls": 1,
+          "generated_tokens": 26,
+          "reasoning_tokens": 1,
+          "seconds": 0.626217365
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 3946,
+        "cached_tokens": 0,
+        "completion_tokens": 27,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 3456.546308,
+        "prefill_ms": 3377.3,
+        "decode_ms": 271.9,
+        "total_ms": 3659.573933,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 3946,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 20,
+        "accepted_tokens": 16,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4040,
+        "cached_tokens": 3972,
+        "completion_tokens": 26,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 486.497619,
+        "prefill_ms": 395.3,
+        "decode_ms": 222.8,
+        "total_ms": 626.217365,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 68,
+        "messages": 4,
+        "changed": -1,
+        "drafted_tokens": 18,
+        "accepted_tokens": 16,
+        "role": "debug"
+      },
+      {
+        "prompt_tokens": 4087,
+        "cached_tokens": 4065,
+        "completion_tokens": 41,
+        "reasoning_tokens": 15,
+        "reasoning_source": "provider",
+        "ttft_ms": 158.189686,
+        "prefill_ms": 136.4,
+        "decode_ms": 433.6,
+        "total_ms": 577.968259,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 22,
+        "messages": 6,
+        "changed": -1,
+        "drafted_tokens": 31,
+        "accepted_tokens": 23,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4308,
+        "cached_tokens": 4127,
+        "completion_tokens": 81,
+        "reasoning_tokens": 31,
+        "reasoning_source": "provider",
+        "ttft_ms": 586.804208,
+        "prefill_ms": 564.9,
+        "decode_ms": 777.9,
+        "total_ms": 1350.973781,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 181,
+        "messages": 8,
+        "changed": -1,
+        "drafted_tokens": 58,
+        "accepted_tokens": 49,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4530,
+        "cached_tokens": 4388,
+        "completion_tokens": 27,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 574.64185,
+        "prefill_ms": 505,
+        "decode_ms": 284.7,
+        "total_ms": 798.372277,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 142,
+        "messages": 11,
+        "changed": -1,
+        "drafted_tokens": 20,
+        "accepted_tokens": 16,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4613,
+        "cached_tokens": 4556,
+        "completion_tokens": 114,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 408.929976,
+        "prefill_ms": 358.6,
+        "decode_ms": 1220.1,
+        "total_ms": 1590.037883,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 57,
+        "messages": 13,
+        "changed": -1,
+        "drafted_tokens": 83,
+        "accepted_tokens": 64,
+        "role": "answer"
+      }
+    ],
+    "context": {
+      "call": 5,
+      "prompt_tokens": 4613,
+      "counting": "estimate",
+      "sections": {
+        "environment": {
+          "bytes": 655,
+          "tokens": 205
+        },
+        "project_map": {
+          "bytes": 301,
+          "tokens": 95
+        },
+        "seed_pack": {
+          "bytes": 116,
+          "tokens": 37
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:ls": {
+          "bytes": 36,
+          "tokens": 12
+        },
+        "tool:read": {
+          "bytes": 1229,
+          "tokens": 385
+        },
+        "tool_calls": {
+          "bytes": 147,
+          "tokens": 46
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 134,
+          "tokens": 42
+        }
+      },
+      "framing_tokens": -499
+    },
+    "resources": {
+      "harness_rss_mib": 48.96484375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 3.185342846206847,
+      "samples": 10
+    }
+  }
+}

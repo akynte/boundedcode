@@ -91,7 +91,7 @@ func (a *App) directEndpoint(ctx context.Context, modelOverride string) (*direct
 		newGateway: func(id string) *inference.Gateway {
 			return &inference.Gateway{Model: ep.Model,
 				Upstream: inference.LocalUpstream(inference.NewClient(ep.BaseURL, timeout), a.Config.Inference.ReasoningHistory, nil,
-					a.Config.Inference.Compat, a.Config.Inference.ThinkingBudget),
+					a.Config.Inference.Compat, turnThinkingBudget(p, a.Config.Inference)),
 				DB: db, TaskID: id, Source: "direct", MaxTokens: maxTokens}
 		}}, nil
 }

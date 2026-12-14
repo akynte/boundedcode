@@ -1,0 +1,90 @@
+{
+  "task": "t08-recover-enoent",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 2475,
+    "cached": 12070,
+    "output": 336,
+    "reasoning": 47
+  },
+  "seconds": {
+    "agent": 12.139915551,
+    "inference": 0,
+    "tools": 0.067,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 6,
+    "errors": 1,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 1,
+      "find": 1,
+      "ls": 1,
+      "read": 3
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 51.50390625,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 129.19921875,
+    "cpu_percent_peak": 34.79871120487431,
+    "samples": 14
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "detail": {
+    "llm_calls": 14,
+    "tool_calls": 6,
+    "tools": {
+      "bash": 1,
+      "find": 1,
+      "ls": 1,
+      "read": 3
+    },
+    "tool_errors": 1,
+    "tool_ms": 67,
+    "invalid_tool_names": 0,
+    "empty_responses": 4,
+    "in_tok": 2475,
+    "out_tok": 336,
+    "cache_read": 12070,
+    "reasoning_tok": 47,
+    "stop": {
+      "stop": 1,
+      "toolUse": 5
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "There is no `src/settings.py` in this repo — you might be thinking of another project. What exists:\n\n- `src/config.py` — just a config-file parser (no DB host defined there)\n- `config/app.ini` — the actual application config\n\nThe database host the app uses is **`db.internal.shop`** (from `config/app.ini`, port 5432, database `shop`).",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-t08-recover-enoent-1797225380473287672/events.jsonl",
+    "wall_seconds": 12.139915551,
+    "success": true,
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 51.50390625,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 129.19921875,
+      "cpu_percent_peak": 34.79871120487431,
+      "samples": 14
+    },
+    "pi_version": "1.9.1"
+  }
+}

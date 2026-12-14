@@ -37,6 +37,7 @@ type Gateway struct {
 	mu        sync.Mutex
 	used      int // processed tokens: uncached prompt + completion
 	generated int // completion tokens
+	reasoning int // reasoning (thinking) tokens within generated, as reported
 	cached    int // prompt tokens served from the server's prompt cache
 	calls     int // requests forwarded
 	peak      int // the largest prompt of one request, cached tokens included
@@ -119,6 +120,15 @@ func (g *Gateway) Stats() (processed, generated, cached int) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.used, g.generated, g.cached
+}
+
+// Reasoning is the reasoning (thinking) token count the provider reported
+// across the gateway's calls — the thinking part of generated. Providers
+// that report none contribute 0.
+func (g *Gateway) Reasoning() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.reasoning
 }
 
 // Calls is how many requests were forwarded.
@@ -278,6 +288,9 @@ func (g *Gateway) account(ctx context.Context, status int, resp []byte, cs CallS
 	g.calls++
 	g.used += max(parsed.Usage.PromptTokens-cached, 0) + parsed.Usage.CompletionTokens
 	g.generated += parsed.Usage.CompletionTokens
+	if parsed.Usage.Completion != nil {
+		g.reasoning += parsed.Usage.Completion.Reasoning
+	}
 	g.cached += cached
 	g.peak = max(g.peak, parsed.Usage.PromptTokens)
 	g.mu.Unlock()

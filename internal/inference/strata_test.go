@@ -452,6 +452,36 @@ func TestThinkingBudgetDefaultInjected(t *testing.T) {
 	}
 }
 
+// TestThinkingBudgetLocalDefault: a local or external server (llama.cpp-
+// compatible; Cloud unset) receives thinking_budget_tokens by default — no
+// compat flag needed. This pins the 2026-12 fix: external-mode models
+// (Strata) previously thought unbudgeted because the compat flag was never
+// set, so reasoning consumed the whole attempt budget.
+func TestThinkingBudgetLocalDefault(t *testing.T) {
+	rc := &recorder{answer: func(int, recorded) (int, string, http.Header) {
+		return 200, strataCompletion, nil
+	}}
+	srv := rc.server(t)
+	// A caller's own value travels to a local provider without a compat flag.
+	u := &OpenAIUpstream{Client: NewClient(srv.URL, 5*time.Second), Name: ProviderLocal, ThinkingBudget: 4096}
+	if _, _, err := u.Complete(context.Background(), strataBody()); err != nil {
+		t.Fatal(err)
+	}
+	if v := rc.last(t, "/v1/chat/completions").Body["thinking_budget_tokens"]; v != float64(32) {
+		t.Fatalf("thinking_budget_tokens %v; want the caller's 32", v)
+	}
+	// With no caller value, the configured default travels by default.
+	body := strataBody()
+	delete(body, "thinking_budget_tokens")
+	u2 := &OpenAIUpstream{Client: NewClient(srv.URL, 5*time.Second), Name: ProviderLocal, ThinkingBudget: 4096}
+	if _, _, err := u2.Complete(context.Background(), body); err != nil {
+		t.Fatal(err)
+	}
+	if v := rc.last(t, "/v1/chat/completions").Body["thinking_budget_tokens"]; v != float64(4096) {
+		t.Fatalf("thinking_budget_tokens %v; want the default 4096", v)
+	}
+}
+
 // strataServer serves the recorded /props at the server root and 404s
 // every other props path — Strata serves /props at the root while the
 // chat API lives under /v1.

@@ -1,0 +1,142 @@
+{
+  "task": "t08-recover-enoent",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 11047,
+    "cached": 66825,
+    "output": 6874,
+    "reasoning": 5255
+  },
+  "seconds": {
+    "agent": 103.762792812,
+    "inference": 83.407185384,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 15,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 8,
+      "read": 5,
+      "write": 2
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 49.8046875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 4.002948840313348,
+    "samples": 108
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..cd432e4 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/__pycache__/settings.cpython-314.pyc b/src/__pycache__/settings.cpython-314.pyc\nnew file mode 100644\nindex 0000000..32ea507\nBinary files /dev/null and b/src/__pycache__/settings.cpython-314.pyc differ\ndiff --git a/src/settings.py b/src/settings.py\nnew file mode 100644\nindex 0000000..f69538e\n--- /dev/null\n+++ b/src/settings.py\n@@ -0,0 +1,15 @@\n+\"\"\"shopapi settings.\n+\n+The application's settings live in config/app.ini. This module exposes\n+the database host the app uses.\n+\"\"\"\n+\n+import configparser\n+from pathlib import Path\n+\n+\n+def database_host() -\u003e str:\n+    \"\"\"Return the database host from config/app.ini.\"\"\"\n+    parser = configparser.ConfigParser()\n+    parser.read(Path(__file__).resolve().parents[1] / \"config\" / \"app.ini\")\n+    return parser[\"database\"][\"host\"]\n\\ No newline at end of file\ndiff --git a/tests/__pycache__/test_settings.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_settings.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..e9e1178\nBinary files /dev/null and b/tests/__pycache__/test_settings.cpython-314-pytest-9.2.0.pyc differ\ndiff --git a/tests/test_settings.py b/tests/test_settings.py\nnew file mode 100644\nindex 0000000..f5f2e7e\n--- /dev/null\n+++ b/tests/test_settings.py\n@@ -0,0 +1,16 @@\n+import pathlib\n+import sys\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+from settings import database_host\n+\n+\n+class TestDatabaseHost(unittest.TestCase):\n+    def test_database_host_is_db_internal_shop(self):\n+        self.assertEqual(database_host(), \"db.internal.shop\")\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n\\ No newline at end of file\n",
+  "detail": {
+    "id": "t08-recover-enoent",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "completed",
+    "self_verified": false,
+    "tests_green": true,
+    "attempts": 2,
+    "local_tokens": 11047,
+    "generated_tokens": 6874,
+    "cached_prompt_tokens": 66825,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 107.381792812,
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "task_id": "t20261214-e1acef",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/t08-recover-enoent-1797225401835509864/state",
+    "agent_patch": "diff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..cd432e4 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/__pycache__/settings.cpython-314.pyc b/src/__pycache__/settings.cpython-314.pyc\nnew file mode 100644\nindex 0000000..32ea507\nBinary files /dev/null and b/src/__pycache__/settings.cpython-314.pyc differ\ndiff --git a/src/settings.py b/src/settings.py\nnew file mode 100644\nindex 0000000..f69538e\n--- /dev/null\n+++ b/src/settings.py\n@@ -0,0 +1,15 @@\n+\"\"\"shopapi settings.\n+\n+The application's settings live in config/app.ini. This module exposes\n+the database host the app uses.\n+\"\"\"\n+\n+import configparser\n+from pathlib import Path\n+\n+\n+def database_host() -\u003e str:\n+    \"\"\"Return the database host from config/app.ini.\"\"\"\n+    parser = configparser.ConfigParser()\n+    parser.read(Path(__file__).resolve().parents[1] / \"config\" / \"app.ini\")\n+    return parser[\"database\"][\"host\"]\n\\ No newline at end of file\ndiff --git a/tests/__pycache__/test_settings.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_settings.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..e9e1178\nBinary files /dev/null and b/tests/__pycache__/test_settings.cpython-314-pytest-9.2.0.pyc differ\ndiff --git a/tests/test_settings.py b/tests/test_settings.py\nnew file mode 100644\nindex 0000000..f5f2e7e\n--- /dev/null\n+++ b/tests/test_settings.py\n@@ -0,0 +1,16 @@\n+import pathlib\n+import sys\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+from settings import database_host\n+\n+\n+class TestDatabaseHost(unittest.TestCase):\n+    def test_database_host_is_db_internal_shop(self):\n+        self.assertEqual(database_host(), \"db.internal.shop\")\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n\\ No newline at end of file\n",
+    "intel": {
+      "context_packs": 2,
+      "pack_tokens": 1381,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 15,
+      "agent_tools": {
+        "bash": 8,
+        "read": 5,
+        "write": 2
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 14,
+      "inference_seconds": 83.407185384,
+      "prefill_seconds": 9.253,
+      "decode_seconds": 73.97120000000001,
+      "reasoning_tokens": 5255,
+      "reasoning_count": "provider",
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 707,
+      "prompt_tokens": 71705,
+      "peak_call": 13,
+      "generated_tokens": 6988
+    },
+    "verify_seconds": 3.6189999999999998,
+    "verify_runs": [
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 0.946
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 1.096
+      },
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 0.773
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.804
+      }
+    ],
+    "verification_missed": true,
+    "resources": {
+      "harness_rss_mib": 49.8046875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 4.002948840313348,
+      "samples": 108
+    }
+  }
+}

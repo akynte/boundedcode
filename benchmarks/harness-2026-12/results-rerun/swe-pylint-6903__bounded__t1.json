@@ -1,0 +1,166 @@
+{
+  "task": "swe-pylint-6903",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "timeout",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 652939,
+    "cached": 4774008,
+    "output": 210942,
+    "reasoning": 167186
+  },
+  "seconds": {
+    "agent": 2707.000850804,
+    "inference": 2563.634594050001,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 224,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 204,
+      "edit": 2,
+      "read": 18
+    }
+  },
+  "stop": {
+    "reason": "timeout,governor: 40087 tokens generated since the last progress (none yet),governor: the attempt generated 50748 tokens,governor: 42243 tokens generated since the last progress (none yet),governor: 44017 tokens generated since the last progress (none yet)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 7,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 54.890625,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 41.02919748471845,
+    "samples": 2715
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: timeout, governor: 40087 tokens generated since the last progress (none yet), governor: the attempt generated 50748 tokens, governor: 42243 tokens generated since the last progress (none yet), governor: 44017 tokens generated since the last progress (none yet)",
+  "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..c3b9ef5 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -58,6 +58,10 @@ def _query_cpu() -\u003e int | None:\n             cpu_shares = int(file.read().rstrip())\n         # For AWS, gives correct value * 1024.\n         avail_cpu = int(cpu_shares / 1024)\n+    if avail_cpu is not None and avail_cpu \u003c 1:\n+        # Number of processes must be at least 1 for multiprocessing.Pool,\n+        # e.g. a cgroup with cpu.shares \u003c 1024 would give 0.\n+        avail_cpu = 1\n     return avail_cpu\n \n \n",
+  "detail": {
+    "id": "swe-pylint-6903",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "active",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 6,
+    "local_tokens": 652939,
+    "generated_tokens": 210942,
+    "cached_prompt_tokens": 4774008,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 7,
+    "resumes": 0,
+    "wall_seconds": 2715.642850804,
+    "failed_checks": [
+      "pylint: python3 -m pytest tests/test_pylint_runners.py -q: …                ^^^^^^^^^^^^^^^^\nAttributeError: module 'ast' has no attribute 'Str'\n=========================== short test summary info ============================\nFAILED tests/test_pylint_runners.py::test_runner[run_epylint] - assert 1 == 0\nFAILED tests/test_pylint_runners.py::test_runner[run_pylint] - assert 1 == 0\nFAILED tests/test_pylint_runners.py::test_runner_with_arguments[run_epylint]\nFAILED tests/test_pylint_runners.py::test_runner_with_arguments[run_pylint]\nFAILED tests/test_pylint_runners.py::test_pylint_run_jobs_equal_zero_dont_crash_with_cpu_fraction\n5 failed, 4 passed in 0.55s\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-1bc73c",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-pylint-6903-1797204396121837412/state",
+    "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..c3b9ef5 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -58,6 +58,10 @@ def _query_cpu() -\u003e int | None:\n             cpu_shares = int(file.read().rstrip())\n         # For AWS, gives correct value * 1024.\n         avail_cpu = int(cpu_shares / 1024)\n+    if avail_cpu is not None and avail_cpu \u003c 1:\n+        # Number of processes must be at least 1 for multiprocessing.Pool,\n+        # e.g. a cgroup with cpu.shares \u003c 1024 would give 0.\n+        avail_cpu = 1\n     return avail_cpu\n \n \n",
+    "intel": {
+      "context_packs": 6,
+      "pack_tokens": 32498,
+      "code_tokens": 15499,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 24,
+      "graph_ms": 292.89799999999997,
+      "serena_symbols": 0,
+      "graph_symbols": 6,
+      "fallbacks": 0,
+      "agent_tool_calls": 224,
+      "agent_tools": {
+        "bash": 204,
+        "edit": 2,
+        "read": 18
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 184,
+      "inference_seconds": 2563.634594050001,
+      "prefill_seconds": 354.72340000000014,
+      "decode_seconds": 2196.3545000000013,
+      "reasoning_tokens": 167186,
+      "reasoning_count": "provider",
+      "cache_invalidations": 17,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 173946,
+      "failed_calls": 4,
+      "prompt_tokens": 5217444,
+      "peak_call": 171,
+      "generated_tokens": 211225
+    },
+    "verify_seconds": 8.642,
+    "verify_runs": [
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.617
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.831
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.719
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.881
+      },
+      {
+        "repo": "pylint",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.594
+      }
+    ],
+    "stalls": [
+      "timeout",
+      "governor: 40087 tokens generated since the last progress (none yet)",
+      "governor: the attempt generated 50748 tokens",
+      "governor: 42243 tokens generated since the last progress (none yet)",
+      "governor: 44017 tokens generated since the last progress (none yet)"
+    ],
+    "failure_class": "timeout",
+    "resources": {
+      "harness_rss_mib": 54.890625,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 41.02919748471845,
+      "samples": 2715
+    }
+  }
+}

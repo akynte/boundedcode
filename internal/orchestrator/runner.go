@@ -271,9 +271,10 @@ func (r *Runner) Run(ctx context.Context, taskID string, opt RunOptions) (*task.
 	condensations := 0
 	var gov atomic.Pointer[governor]
 	generated := func() int { _, g, _ := gw.Stats(); return g }
+	reasoned := func() int { return gw.Reasoning() }
 	onEvent := func(e agent.Event) {
 		if g := gov.Load(); g != nil {
-			g.observe(e, generated())
+			g.observe(e, generated(), reasoned())
 		}
 		if e.Kind == "Condensation" {
 			evMu.Lock()
@@ -421,7 +422,7 @@ func (r *Runner) Run(ctx context.Context, taskID string, opt RunOptions) (*task.
 			sendCtx, cancelSend = context.WithTimeout(ctx, max(left, time.Second))
 		}
 		// The governor bounds this attempt's strategy by its progress.
-		g := newGovernor(r.Cfg.Agent.Strategy, generated(), time.Now())
+		g := newGovernor(r.Cfg.Agent.Strategy, generated(), reasoned(), time.Now())
 		gov.Store(g)
 		turnCtx, stopTurn := context.WithCancelCause(sendCtx)
 		watchDone := make(chan struct{})
@@ -433,7 +434,7 @@ func (r *Runner) Run(ctx context.Context, taskID string, opt RunOptions) (*task.
 				case <-watchDone:
 					return
 				case now := <-tick.C:
-					if stop, why := g.check(generated(), now); stop {
+					if stop, why := g.check(generated(), reasoned(), now); stop {
 						stopTurn(errNoProgress{why})
 						return
 					}
@@ -795,6 +796,16 @@ func (r *Runner) Run(ctx context.Context, taskID string, opt RunOptions) (*task.
 			// The per-repository results in the pack are all green: say what
 			// failed across repositories.
 			advice = strings.TrimSpace(gate.BrokenRequest() + "\n\n" + advice)
+		}
+		if repeated && advice == "" {
+			// The same verification failure repeated and no escalation advice
+			// arrived: retrying will not change it — the test environment is
+			// broken, or the strategy is stuck in the same hole. Block with an
+			// explicit outcome instead of burning the remaining attempts on it
+			// (the 2026-12 qwen4 runs spent six attempts and 45 minutes on a
+			// test gate that crashed identically every time).
+			r.Rec.Emit(ctx, t.ID, "task.blocked_repeated_failure", map[string]any{"signature": sig, "consecutive": consecutive, "attempts": t.AttemptCount})
+			return t, r.block(t, save, fmt.Sprintf("the same verification failure repeated across %d consecutive attempts (%s); the test environment or the approach needs changing, not more attempts", consecutive, trunc(failSummary, 120)))
 		}
 		mode = contextplan.ModeRetry
 		if r.CondenseEachRetry {

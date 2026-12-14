@@ -1,0 +1,166 @@
+{
+  "task": "swe-django-10914",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "timeout",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 643649,
+    "cached": 3225413,
+    "output": 214404,
+    "reasoning": 180651
+  },
+  "seconds": {
+    "agent": 2717.109150336,
+    "inference": 2635.519932717999,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 170,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 148,
+      "edit": 12,
+      "read": 10
+    }
+  },
+  "stop": {
+    "reason": "timeout,governor: the attempt generated 52790 tokens,governor: 40352 tokens generated since the last progress (none yet),governor: 43995 tokens generated since the last progress (none yet),governor: 41062 tokens generated since the last progress (none yet)",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 7,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 51.0546875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 103.99739372131593,
+    "samples": 2721
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: timeout, governor: the attempt generated 52790 tokens, governor: 40352 tokens generated since the last progress (none yet), governor: 43995 tokens generated since the last progress (none yet), governor: 41062 tokens generated since the last progress (none yet)",
+  "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bdeec80 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -304,7 +304,7 @@ FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/django/core/handlers/wsgi.py b/django/core/handlers/wsgi.py\nindex 47b008a..5b03ab5 100644\n--- a/django/core/handlers/wsgi.py\n+++ b/django/core/handlers/wsgi.py\n@@ -1,4 +1,3 @@\n-import cgi\n import codecs\n import re\n from io import BytesIO\n@@ -10,6 +9,7 @@ from django.http import HttpRequest, QueryDict, parse_cookie\n from django.urls import set_script_prefix\n from django.utils.encoding import repercent_broken_unicode\n from django.utils.functional import cached_property\n+from django.utils.http import parse_header\n \n _slashes_re = re.compile(br'/+')\n \n@@ -80,7 +80,7 @@ class WSGIRequest(HttpRequest):\n         self.META['PATH_INFO'] = path_info\n         self.META['SCRIPT_NAME'] = script_name\n         self.method = environ['REQUEST_METHOD'].upper()\n-        self.content_type, self.content_params = cgi.parse_header(environ.get('CONTENT_TYPE', ''))\n+        self.content_type, self.content_params = parse_header(environ.get('CONTENT_TYPE', ''))\n         if 'charset' in self.content_params:\n             try:\n                 codecs.lookup(self.content_params['charset'])\ndiff --git a/django/core/management/templates.py b/django/core/management/templates.py\nindex 299b36b..d4d3efa 100644\n--- a/django/core/management/templates.py\n+++ b/django/core/management/templates.py\n@@ -1,4 +1,3 @@\n-import cgi\n import mimetypes\n import os\n import posixpath\n@@ -15,6 +14,7 @@ from django.core.management.base import BaseCommand, CommandError\n from django.core.management.utils import handle_extensions\n from django.template import Context, Engine\n from django.utils import archive\n+from django.utils.http import parse_header\n from django.utils.version import get_docs_version\n \n \n@@ -265,7 +265,7 @@ class TemplateCommand(BaseCommand):\n         # Trying to get better name from response headers\n         content_disposition = info.get('content-disposition')\n         if content_disposition:\n-            _, params = cgi.parse_header(content_disposition)\n+            _, params = parse_header(content_disposition)\n             guessed_filename = params.get('filename') or used_name\n         else:\n             guessed_filename = used_name\ndiff --git a/django/db/backends/base/base.py b/django/db/backends/base/base.py\nindex f97d171..e10589d 100644\n--- a/django/db/backends/base/base.py\n+++ b/django/db/backends/base/base.py\n@@ -5,7 +5,6 @@ from collections import deque\n from contextlib import contextmanager\n \n import _thread\n-import pytz\n \n from django.conf import settings\n from django.core.exceptions import ImproperlyConfigured\n@@ -130,7 +129,7 @@ class BaseDatabaseWrapper:\n         elif self.settings_dict['TIME_ZONE'] is None:\n             return timezone.utc\n         else:\n-            return pytz.timezone(self.settings_dict['TIME_ZONE'])\n+            return timezone.get_timezone(self.settings_dict['TIME_ZONE'])\n \n     @cached_property\n     def timezone_name(self):\ndiff --git a/django/db/backends/sqlite3/base.py b/django/db/backends/sqlite3/base.py\nindex f7207a2..dc46397 100644\n--- a/django/db/backends/sqlite3/base.py\n+++ b/django/db/backends/sqlite3/base.py\n@@ -12,8 +12,6 @@ import warnings\n from itertools import chain\n from sqlite3 import dbapi2 as Database\n \n-import pytz\n-\n from django.core.exceptions import ImproperlyConfigured\n from django.db import utils\n from django.db.backends import utils as backend_utils\n@@ -398,7 +396,7 @@ def _sqlite_datetime_parse(dt, tzname=None):\n     except (TypeError, ValueError):\n         return None\n     if tzname is not None:\n-        dt = timezone.localtime(dt, pytz.timezone(tzname))\n+        dt = timezone.localtime(dt, timezone.get_timezone(tzname))\n     return dt\n \n \ndiff --git a/django/http/multipartparser.py b/django/http/multipartparser.py\nindex e235024..949a7fe 100644\n--- a/django/http/multipartparser.py\n+++ b/django/http/multipartparser.py\n@@ -6,7 +6,7 @@ file upload handlers for processing.\n \"\"\"\n import base64\n import binascii\n-import cgi\n+import re\n from urllib.parse import unquote\n \n from django.conf import settings\n@@ -68,7 +68,7 @@ class MultiPartParser:\n         # Parse the header to get the boundary to split the parts.\n         ctypes, opts = parse_header(content_type.encode('ascii'))\n         boundary = opts.get('boundary')\n-        if not boundary or not cgi.valid_boundary(boundary):\n+        if not boundary or not re.match(rb'^[ -~]{0,200}[!-~]$', boundary):\n             raise MultiPartParserError('Invalid boundary in multipart: %s' % boundary.decode())\n \n         # Content-Length should contain the length of the body we are about\ndiff --git a/django/templatetags/tz.py b/django/templatetags/tz.py\nindex e1d2fe8..2380468 100644\n--- a/django/templatetags/tz.py\n+++ b/django/templatetags/tz.py\n@@ -1,7 +1,5 @@\n from datetime import datetime, tzinfo\n \n-import pytz\n-\n from django.template import Library, Node, TemplateSyntaxError\n from django.utils import timezone\n \n@@ -61,8 +59,8 @@ def do_timezone(value, arg):\n         tz = arg\n     elif isinstance(arg, str):\n         try:\n-            tz = pytz.timezone(arg)\n-        except pytz.UnknownTimeZoneError:\n+            tz = timezone.get_timezone(arg)\n+        except timezone.UnknownTimeZoneError:\n             return ''\n     else:\n         return ''\ndiff --git a/django/utils/http.py b/django/utils/http.py\nindex 3def0e0..b6a0c1c 100644\n--- a/django/utils/http.py\n+++ b/django/utils/http.py\n@@ -457,3 +457,38 @@ def escape_leading_slashes(url):\n     if url.startswith('//'):\n         url = '/%2F{}'.format(url[2:])\n     return url\n+\n+\n+def parse_header(line):\n+    \"\"\"\n+    Parse a Content-type like header into its components.\n+\n+    Return the main content-type and a dictionary of options.\n+    \"\"\"\n+    parts = _parse_header_params(';' + line)\n+    key = parts.pop(0)\n+    pdict = {}\n+    for p in parts:\n+        i = p.find('=')\n+        if i \u003e= 0:\n+            name = p[:i].strip().lower()\n+            value = p[i + 1:].strip()\n+            if len(value) \u003e= 2 and value[0] == value[-1] == '\"':\n+                value = value[1:-1]\n+                value = value.replace('\\\\\\\\', '\\\\').replace('\\\\\"', '\"')\n+            pdict[name] = value\n+    return key, pdict\n+\n+\n+def _parse_header_params(s):\n+    parts = []\n+    while s[:1] == ';':\n+        s = s[1:]\n+        end = s.find(';')\n+        while end \u003e 0 and (s.count('\"', 0, end) - s.count('\\\\\"', 0, end)) % 2:\n+            end = s.find(';', end + 1)\n+        if end \u003c 0:\n+            end = len(s)\n+        parts.append(s[:end].strip())\n+        s = s[end:]\n+    return parts\ndiff --git a/django/utils/timezone.py b/django/utils/timezone.py\nindex 58e92c1..8a8074b 100644\n--- a/django/utils/timezone.py\n+++ b/django/utils/timezone.py\n@@ -8,7 +8,15 @@ from contextlib import ContextDecorator\n from datetime import datetime, timedelta, timezone, tzinfo\n from threading import local\n \n-import pytz\n+try:\n+    import pytz\n+except ImportError:  # Python 3.9+: fall back to zoneinfo.\n+    pytz = None\n+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError\n+\n+    UnknownTimeZoneError = ZoneInfoNotFoundError\n+else:\n+    UnknownTimeZoneError = pytz.UnknownTimeZoneError\n \n from django.conf import settings\n from django.utils.deprecation import RemovedInDjango31Warning\n@@ -58,7 +66,16 @@ class FixedOffset(tzinfo):\n \n \n # UTC time zone as a tzinfo instance.\n-utc = pytz.utc\n+utc = pytz.utc if pytz is not None else timezone.utc\n+\n+\n+def get_timezone(name):\n+    \"\"\"\n+    Return a tzinfo instance for the time zone with the given *name*.\n+    \"\"\"\n+    if pytz is not None:\n+        return pytz.timezone(name)\n+    return ZoneInfo(name)\n \n \n def get_fixed_timezone(offset):\n@@ -80,7 +97,7 @@ def get_default_timezone():\n \n     This is the time zone defined by settings.TIME_ZONE.\n     \"\"\"\n-    return pytz.timezone(settings.TIME_ZONE)\n+    return get_timezone(settings.TIME_ZONE)\n \n \n # This function exists for consistency with get_current_timezone_name\n@@ -122,7 +139,7 @@ def activate(timezone):\n     if isinstance(timezone, tzinfo):\n         _active.value = timezone\n     elif isinstance(timezone, str):\n-        _active.value = pytz.timezone(timezone)\n+        _active.value = get_timezone(timezone)\n     else:\n         raise ValueError(\"Invalid timezone: %r\" % timezone)\n \ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+  "detail": {
+    "id": "swe-django-10914",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "active",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 6,
+    "local_tokens": 643649,
+    "generated_tokens": 214404,
+    "cached_prompt_tokens": 3225413,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 7,
+    "resumes": 0,
+    "wall_seconds": 2722.493150336,
+    "failed_checks": [
+      "django: sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests: …g table django_content_type\n    Creating table auth_permission\n    Creating table auth_group\n    Creating table auth_user\n    Creating table django_session\n    Creating table test_utils_car\n    Creating table test_utils_person\n    Creating table test_utils_possessedcar\n    Running deferred SQL…\nRunning migrations:\n  Applying admin.0001_initial… OK\n  Applying admin.0002_logentry_remove_auto_add… OK\n  Applying admin.0003_logentry_add_action_flag_choices… OK\n  Applying sites.0001_initial… OK\n  Applying sites.0002_alter_domain_unique… OK\nSystem check identified no issues (0 silenced).\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261213-84cddb",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-django-10914-1797193883353096985/state",
+    "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bdeec80 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -304,7 +304,7 @@ FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/django/core/handlers/wsgi.py b/django/core/handlers/wsgi.py\nindex 47b008a..5b03ab5 100644\n--- a/django/core/handlers/wsgi.py\n+++ b/django/core/handlers/wsgi.py\n@@ -1,4 +1,3 @@\n-import cgi\n import codecs\n import re\n from io import BytesIO\n@@ -10,6 +9,7 @@ from django.http import HttpRequest, QueryDict, parse_cookie\n from django.urls import set_script_prefix\n from django.utils.encoding import repercent_broken_unicode\n from django.utils.functional import cached_property\n+from django.utils.http import parse_header\n \n _slashes_re = re.compile(br'/+')\n \n@@ -80,7 +80,7 @@ class WSGIRequest(HttpRequest):\n         self.META['PATH_INFO'] = path_info\n         self.META['SCRIPT_NAME'] = script_name\n         self.method = environ['REQUEST_METHOD'].upper()\n-        self.content_type, self.content_params = cgi.parse_header(environ.get('CONTENT_TYPE', ''))\n+        self.content_type, self.content_params = parse_header(environ.get('CONTENT_TYPE', ''))\n         if 'charset' in self.content_params:\n             try:\n                 codecs.lookup(self.content_params['charset'])\ndiff --git a/django/core/management/templates.py b/django/core/management/templates.py\nindex 299b36b..d4d3efa 100644\n--- a/django/core/management/templates.py\n+++ b/django/core/management/templates.py\n@@ -1,4 +1,3 @@\n-import cgi\n import mimetypes\n import os\n import posixpath\n@@ -15,6 +14,7 @@ from django.core.management.base import BaseCommand, CommandError\n from django.core.management.utils import handle_extensions\n from django.template import Context, Engine\n from django.utils import archive\n+from django.utils.http import parse_header\n from django.utils.version import get_docs_version\n \n \n@@ -265,7 +265,7 @@ class TemplateCommand(BaseCommand):\n         # Trying to get better name from response headers\n         content_disposition = info.get('content-disposition')\n         if content_disposition:\n-            _, params = cgi.parse_header(content_disposition)\n+            _, params = parse_header(content_disposition)\n             guessed_filename = params.get('filename') or used_name\n         else:\n             guessed_filename = used_name\ndiff --git a/django/db/backends/base/base.py b/django/db/backends/base/base.py\nindex f97d171..e10589d 100644\n--- a/django/db/backends/base/base.py\n+++ b/django/db/backends/base/base.py\n@@ -5,7 +5,6 @@ from collections import deque\n from contextlib import contextmanager\n \n import _thread\n-import pytz\n \n from django.conf import settings\n from django.core.exceptions import ImproperlyConfigured\n@@ -130,7 +129,7 @@ class BaseDatabaseWrapper:\n         elif self.settings_dict['TIME_ZONE'] is None:\n             return timezone.utc\n         else:\n-            return pytz.timezone(self.settings_dict['TIME_ZONE'])\n+            return timezone.get_timezone(self.settings_dict['TIME_ZONE'])\n \n     @cached_property\n     def timezone_name(self):\ndiff --git a/django/db/backends/sqlite3/base.py b/django/db/backends/sqlite3/base.py\nindex f7207a2..dc46397 100644\n--- a/django/db/backends/sqlite3/base.py\n+++ b/django/db/backends/sqlite3/base.py\n@@ -12,8 +12,6 @@ import warnings\n from itertools import chain\n from sqlite3 import dbapi2 as Database\n \n-import pytz\n-\n from django.core.exceptions import ImproperlyConfigured\n from django.db import utils\n from django.db.backends import utils as backend_utils\n@@ -398,7 +396,7 @@ def _sqlite_datetime_parse(dt, tzname=None):\n     except (TypeError, ValueError):\n         return None\n     if tzname is not None:\n-        dt = timezone.localtime(dt, pytz.timezone(tzname))\n+        dt = timezone.localtime(dt, timezone.get_timezone(tzname))\n     return dt\n \n \ndiff --git a/django/http/multipartparser.py b/django/http/multipartparser.py\nindex e235024..949a7fe 100644\n--- a/django/http/multipartparser.py\n+++ b/django/http/multipartparser.py\n@@ -6,7 +6,7 @@ file upload handlers for processing.\n \"\"\"\n import base64\n import binascii\n-import cgi\n+import re\n from urllib.parse import unquote\n \n from django.conf import settings\n@@ -68,7 +68,7 @@ class MultiPartParser:\n         # Parse the header to get the boundary to split the parts.\n         ctypes, opts = parse_header(content_type.encode('ascii'))\n         boundary = opts.get('boundary')\n-        if not boundary or not cgi.valid_boundary(boundary):\n+        if not boundary or not re.match(rb'^[ -~]{0,200}[!-~]$', boundary):\n             raise MultiPartParserError('Invalid boundary in multipart: %s' % boundary.decode())\n \n         # Content-Length should contain the length of the body we are about\ndiff --git a/django/templatetags/tz.py b/django/templatetags/tz.py\nindex e1d2fe8..2380468 100644\n--- a/django/templatetags/tz.py\n+++ b/django/templatetags/tz.py\n@@ -1,7 +1,5 @@\n from datetime import datetime, tzinfo\n \n-import pytz\n-\n from django.template import Library, Node, TemplateSyntaxError\n from django.utils import timezone\n \n@@ -61,8 +59,8 @@ def do_timezone(value, arg):\n         tz = arg\n     elif isinstance(arg, str):\n         try:\n-            tz = pytz.timezone(arg)\n-        except pytz.UnknownTimeZoneError:\n+            tz = timezone.get_timezone(arg)\n+        except timezone.UnknownTimeZoneError:\n             return ''\n     else:\n         return ''\ndiff --git a/django/utils/http.py b/django/utils/http.py\nindex 3def0e0..b6a0c1c 100644\n--- a/django/utils/http.py\n+++ b/django/utils/http.py\n@@ -457,3 +457,38 @@ def escape_leading_slashes(url):\n     if url.startswith('//'):\n         url = '/%2F{}'.format(url[2:])\n     return url\n+\n+\n+def parse_header(line):\n+    \"\"\"\n+    Parse a Content-type like header into its components.\n+\n+    Return the main content-type and a dictionary of options.\n+    \"\"\"\n+    parts = _parse_header_params(';' + line)\n+    key = parts.pop(0)\n+    pdict = {}\n+    for p in parts:\n+        i = p.find('=')\n+        if i \u003e= 0:\n+            name = p[:i].strip().lower()\n+            value = p[i + 1:].strip()\n+            if len(value) \u003e= 2 and value[0] == value[-1] == '\"':\n+                value = value[1:-1]\n+                value = value.replace('\\\\\\\\', '\\\\').replace('\\\\\"', '\"')\n+            pdict[name] = value\n+    return key, pdict\n+\n+\n+def _parse_header_params(s):\n+    parts = []\n+    while s[:1] == ';':\n+        s = s[1:]\n+        end = s.find(';')\n+        while end \u003e 0 and (s.count('\"', 0, end) - s.count('\\\\\"', 0, end)) % 2:\n+            end = s.find(';', end + 1)\n+        if end \u003c 0:\n+            end = len(s)\n+        parts.append(s[:end].strip())\n+        s = s[end:]\n+    return parts\ndiff --git a/django/utils/timezone.py b/django/utils/timezone.py\nindex 58e92c1..8a8074b 100644\n--- a/django/utils/timezone.py\n+++ b/django/utils/timezone.py\n@@ -8,7 +8,15 @@ from contextlib import ContextDecorator\n from datetime import datetime, timedelta, timezone, tzinfo\n from threading import local\n \n-import pytz\n+try:\n+    import pytz\n+except ImportError:  # Python 3.9+: fall back to zoneinfo.\n+    pytz = None\n+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError\n+\n+    UnknownTimeZoneError = ZoneInfoNotFoundError\n+else:\n+    UnknownTimeZoneError = pytz.UnknownTimeZoneError\n \n from django.conf import settings\n from django.utils.deprecation import RemovedInDjango31Warning\n@@ -58,7 +66,16 @@ class FixedOffset(tzinfo):\n \n \n # UTC time zone as a tzinfo instance.\n-utc = pytz.utc\n+utc = pytz.utc if pytz is not None else timezone.utc\n+\n+\n+def get_timezone(name):\n+    \"\"\"\n+    Return a tzinfo instance for the time zone with the given *name*.\n+    \"\"\"\n+    if pytz is not None:\n+        return pytz.timezone(name)\n+    return ZoneInfo(name)\n \n \n def get_fixed_timezone(offset):\n@@ -80,7 +97,7 @@ def get_default_timezone():\n \n     This is the time zone defined by settings.TIME_ZONE.\n     \"\"\"\n-    return pytz.timezone(settings.TIME_ZONE)\n+    return get_timezone(settings.TIME_ZONE)\n \n \n # This function exists for consistency with get_current_timezone_name\n@@ -122,7 +139,7 @@ def activate(timezone):\n     if isinstance(timezone, tzinfo):\n         _active.value = timezone\n     elif isinstance(timezone, str):\n-        _active.value = pytz.timezone(timezone)\n+        _active.value = get_timezone(timezone)\n     else:\n         raise ValueError(\"Invalid timezone: %r\" % timezone)\n \ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+    "intel": {
+      "context_packs": 6,
+      "pack_tokens": 80604,
+      "code_tokens": 42719,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 48,
+      "graph_ms": 728.373,
+      "serena_symbols": 0,
+      "graph_symbols": 18,
+      "fallbacks": 0,
+      "agent_tool_calls": 170,
+      "agent_tools": {
+        "bash": 148,
+        "edit": 12,
+        "read": 10
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 133,
+      "inference_seconds": 2635.519932717999,
+      "prefill_seconds": 319.12439999999987,
+      "decode_seconds": 2303.408000000001,
+      "reasoning_tokens": 180651,
+      "reasoning_count": "provider",
+      "cache_invalidations": 14,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 201379,
+      "failed_calls": 5,
+      "prompt_tokens": 3655510,
+      "peak_call": 127,
+      "generated_tokens": 214610
+    },
+    "verify_seconds": 5.384,
+    "verify_runs": [
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.827
+      },
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.379
+      },
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.954
+      },
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.908
+      },
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.316
+      }
+    ],
+    "stalls": [
+      "timeout",
+      "governor: the attempt generated 52790 tokens",
+      "governor: 40352 tokens generated since the last progress (none yet)",
+      "governor: 43995 tokens generated since the last progress (none yet)",
+      "governor: 41062 tokens generated since the last progress (none yet)"
+    ],
+    "failure_class": "timeout",
+    "resources": {
+      "harness_rss_mib": 51.0546875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 103.99739372131593,
+      "samples": 2721
+    }
+  }
+}

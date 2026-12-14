@@ -1,0 +1,98 @@
+{
+  "task": "swe-pylint-6903",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "failed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 3532,
+    "cached": 15805,
+    "output": 900,
+    "reasoning": 257
+  },
+  "seconds": {
+    "agent": 19.716823821,
+    "inference": 0,
+    "tools": 3.738,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 5,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 2,
+      "edit": 1,
+      "grep": 1,
+      "read": 1
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 53.59375,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 129.640625,
+    "cpu_percent_peak": 31.908826813419534,
+    "samples": 21
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..5753a68 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -58,7 +58,9 @@ def _query_cpu() -\u003e int | None:\n             cpu_shares = int(file.read().rstrip())\n         # For AWS, gives correct value * 1024.\n         avail_cpu = int(cpu_shares / 1024)\n-    return avail_cpu\n+    # Never return 0: e.g. a Kubernetes pod with cpu.shares=2 would compute\n+    # int(2 / 1024) = 0, and multiprocessing.Pool(0) raises a ValueError.\n+    return max(avail_cpu, 1) if avail_cpu is not None else None\n \n \n def _cpu_count() -\u003e int:\n",
+  "detail": {
+    "llm_calls": 13,
+    "tool_calls": 5,
+    "tools": {
+      "bash": 2,
+      "edit": 1,
+      "grep": 1,
+      "read": 1
+    },
+    "tool_errors": 0,
+    "tool_ms": 3738,
+    "invalid_tool_names": 0,
+    "empty_responses": 6,
+    "in_tok": 3532,
+    "out_tok": 900,
+    "cache_read": 15805,
+    "reasoning_tok": 257,
+    "stop": {
+      "stop": 1,
+      "toolUse": 5
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "The 4 failures are pre-existing (same results before and after the change), so the fix doesn't regress anything.\n\n**Fix in `pylint/lint/run.py`** — `_query_cpu()` now clamps its result:\n\n```python\n    # Never return 0: e.g. a Kubernetes pod with cpu.shares=2 would compute\n    # int(2 / 1024) = 0, and multiprocessing.Pool(0) raises a ValueError.\n    return max(avail_cpu, 1) if avail_cpu is not None else None\n```\n\nThis guarantees the cgroup-derived CPU count is at least 1 whenever it's computed (covering both the `cpu.cfs_quota_us` and `cpu.shares` branches), while still returning `None` when no cgroup info is available, so `multiprocessing.Pool(0)` can no longer be created.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-swe-pylint-6903-1797207111770403938/events.jsonl",
+    "wall_seconds": 19.716823821,
+    "success": false,
+    "failed_checks": [
+      "python3 -m pytest tests/test_pylint_runners.py -q: …                ^^^^^^^^^^^^^^^^\nAttributeError: module 'ast' has no attribute 'Str'\n=========================== short test summary info ============================\nFAILED tests/test_pylint_runners.py::test_runner[run_epylint] - assert 1 == 0\nFAILED tests/test_pylint_runners.py::test_runner[run_pylint] - assert 1 == 0\nFAILED tests/test_pylint_runners.py::test_runner_with_arguments[run_epylint]\nFAILED tests/test_pylint_runners.py::test_runner_with_arguments[run_pylint]\nFAILED tests/test_pylint_runners.py::test_pylint_run_jobs_equal_zero_dont_crash_with_cpu_fraction\n5 failed, 4 passed in 0.56s\n"
+    ],
+    "agent_patch": "diff --git a/pylint/lint/run.py b/pylint/lint/run.py\nindex a7e5d55..5753a68 100644\n--- a/pylint/lint/run.py\n+++ b/pylint/lint/run.py\n@@ -58,7 +58,9 @@ def _query_cpu() -\u003e int | None:\n             cpu_shares = int(file.read().rstrip())\n         # For AWS, gives correct value * 1024.\n         avail_cpu = int(cpu_shares / 1024)\n-    return avail_cpu\n+    # Never return 0: e.g. a Kubernetes pod with cpu.shares=2 would compute\n+    # int(2 / 1024) = 0, and multiprocessing.Pool(0) raises a ValueError.\n+    return max(avail_cpu, 1) if avail_cpu is not None else None\n \n \n def _cpu_count() -\u003e int:\n",
+    "files_changed": [
+      "pylint/lint/run.py"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 53.59375,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 129.640625,
+      "cpu_percent_peak": 31.908826813419534,
+      "samples": 21
+    },
+    "pi_version": "1.9.1"
+  }
+}

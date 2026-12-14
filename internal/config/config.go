@@ -475,6 +475,14 @@ type AgentConfig struct {
 type StrategyBudget struct {
 	// NoProgressTokens: generated tokens allowed since the last progress.
 	NoProgressTokens int `yaml:"no_progress_tokens"`
+	// NoProgressReasoningTokens: reasoning (thinking) tokens allowed since
+	// the last productive action. A thinking model spends most of its
+	// generation on reasoning; this stops an attempt that keeps thinking
+	// without acting before the total-token allowance is consumed. 0 disables
+	// the check. The 2026-12 qwen4 runs reasoned 78–91% of their tokens and
+	// burned the whole 40K allowance thinking; 24K reasoning tokens without a
+	// first edit ends such an attempt early.
+	NoProgressReasoningTokens int `yaml:"no_progress_reasoning_tokens"`
 	// MaxTokens: generated tokens allowed for the whole attempt.
 	MaxTokens int `yaml:"max_tokens"`
 	// MaxDuration: wall-clock allowed for the attempt's agent turn.
@@ -601,7 +609,7 @@ func Defaults() Config {
 		Agent: AgentConfig{
 			Runtime: "openhands", Image: "boundedcode-openhands:local",
 			MaxIterations: 150, CondenserMaxEvents: 80, MaxOutputTokens: 8192,
-			Strategy: StrategyBudget{NoProgressTokens: 40000, MaxTokens: 50000, MaxDuration: Duration(35 * time.Minute)},
+			Strategy: StrategyBudget{NoProgressTokens: 40000, NoProgressReasoningTokens: 24000, MaxTokens: 50000, MaxDuration: Duration(35 * time.Minute)},
 		},
 		RepoIntel: RepoIntelConfig{Provider: "codebase-memory-mcp", Binary: "codebase-memory-mcp", CrossService: true, CompatGate: true,
 			Serena: SerenaConfig{Enabled: false, Version: SerenaVersion, Transport: "stdio", MaxInstances: 2,

@@ -1,0 +1,120 @@
+{
+  "task": "c3-go-workspace-refactor",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 5,
+    "total": 5
+  },
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0,
+    "reasoning": 0
+  },
+  "seconds": {
+    "agent": 25.98602953,
+    "inference": 6.787528575,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 0,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0
+  },
+  "stop": {
+    "reason": "blocked: …ecord exactly what was passed (nil stays nil) / Normalize to empty non-nil slice",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 41.37109375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 3.001419803629588,
+    "samples": 27
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    ""
+  ],
+  "notes": "stalls: blocked: …ecord exactly what was passed (nil stays nil) / Normalize to empty non-nil slice",
+  "detail": {
+    "id": "c3-go-workspace-refactor",
+    "category": "custom-refactor",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 0,
+    "local_tokens": 0,
+    "generated_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 25.98602953,
+    "failed_checks": [
+      "audit-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/audit/audit.go:7:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/audit/audit.go:8:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n",
+      "auth-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/auth/service.go:13:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/auth/service.go:14:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n",
+      "kafkax: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: # github.com/acme/kafkax\n# [github.com/acme/kafkax]\nvet: ./zz_hidden_mem_test.go:54:5: cannot use Producer(nil) (value of interface type Producer) as interface{Publish(context.Context, string, []byte, any) error} value in variable declaration: Producer does not implement interface{Publish(context.Context, string, []byte, any) error} (wrong type for method Publish)\n\t\thave Publish(context.Context, string, string, any) error\n\t\twant Publish(context.Context, string, []byte, any) error\n",
+      "notification-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/consumer/consumer.go:9:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/consumer/consumer.go:10:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n",
+      "payment-service: sh -c go build ./... \u0026\u0026 go vet ./... \u0026\u0026 go test -race -count=1 ./...: internal/payments/service.go:6:2: github.com/acme/events@v0.0.0: replacement directory ../events does not exist\ninternal/payments/service.go:7:2: github.com/acme/kafkax@v0.0.0: replacement directory ../kafkax does not exist\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "everyday",
+    "split": "dev",
+    "task_id": "t20261213-f61c2c",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/c3-go-workspace-refactor-1797188530943309777/state",
+    "intel": {
+      "context_packs": 0,
+      "pack_tokens": 0,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 0
+    },
+    "language": "go",
+    "calls": {
+      "calls": 2,
+      "inference_seconds": 6.787528575,
+      "prefill_seconds": 2.2534,
+      "decode_seconds": 4.5211,
+      "reasoning_tokens": 0,
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 0,
+      "recomputed_prompt_tokens": 704,
+      "prompt_tokens": 1689,
+      "peak_call": 0,
+      "generated_tokens": 455
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "blocked: …ecord exactly what was passed (nil stays nil) / Normalize to empty non-nil slice"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 41.37109375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 3.001419803629588,
+      "samples": 27
+    }
+  }
+}
