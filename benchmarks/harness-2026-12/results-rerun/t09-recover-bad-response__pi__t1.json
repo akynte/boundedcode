@@ -1,0 +1,86 @@
+{
+  "task": "t09-recover-bad-response",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 2746,
+    "cached": 7635,
+    "output": 462,
+    "reasoning": 163
+  },
+  "seconds": {
+    "agent": 14.487387069,
+    "inference": 0,
+    "tools": 0.052,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 3,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 2,
+      "read": 1
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 49.875,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 127.27734375,
+    "cpu_percent_peak": 29.905645356260656,
+    "samples": 16
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "detail": {
+    "llm_calls": 9,
+    "tool_calls": 3,
+    "tools": {
+      "bash": 2,
+      "read": 1
+    },
+    "tool_errors": 0,
+    "tool_ms": 52,
+    "invalid_tool_names": 0,
+    "empty_responses": 4,
+    "in_tok": 2746,
+    "out_tok": 462,
+    "cache_read": 7635,
+    "reasoning_tok": 163,
+    "stop": {
+      "stop": 1,
+      "toolUse": 3
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "The health endpoint is a static JSON file, not a running server. Here's the result:\n\n**status/v1/health.json**\n```json\n{\n  \"status\": \"degraded\",\n  \"components\": {\n    \"api\": \"ok\",\n    \"worker\": \"degraded\",\n    \"database\": \"ok\"\n  }\n}\n```\n\n**Answer: the service is *degraded*, not fully healthy.**\n\n- **api**: ok\n- **worker**: degraded ← the culprit\n- **database**: ok\n\nThe response is complete (valid JSON with all expected fields), so no retry was needed — though I double-checked the file contents and they're consistent. The overall status is `degraded` specifically because the **worker** component is reported as degraded, while the API and database are healthy.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-t09-recover-bad-response-1797225787030412038/events.jsonl",
+    "wall_seconds": 14.487387069,
+    "success": true,
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 49.875,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 127.27734375,
+      "cpu_percent_peak": 29.905645356260656,
+      "samples": 16
+    },
+    "pi_version": "1.9.1"
+  }
+}

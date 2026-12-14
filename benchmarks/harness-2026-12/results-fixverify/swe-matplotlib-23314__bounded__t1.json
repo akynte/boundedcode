@@ -1,0 +1,126 @@
+{
+  "task": "swe-matplotlib-23314",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 201310,
+    "cached": 4955995,
+    "output": 70115,
+    "reasoning": 48129
+  },
+  "seconds": {
+    "agent": 1069.15510888,
+    "inference": 989.3191017930002,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 191,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 191
+    }
+  },
+  "stop": {
+    "reason": "governor: 24020 reasoning tokens since the last productive action (none yet),governor: 24109 reasoning tokens since the last productive action (none yet),blocked: …changes); the test environment or the approach needs changing, not more attempts",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 2,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 40.8203125,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 103.91016104123649,
+    "samples": 1069
+  },
+  "versions": {
+    "build": "dev@f4630faaad71-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: governor: 24020 reasoning tokens since the last productive action (none yet), governor: 24109 reasoning tokens since the last productive action (none yet), blocked: …changes); the test environment or the approach needs changing, not more attempts",
+  "detail": {
+    "id": "swe-matplotlib-23314",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 2,
+    "local_tokens": 201310,
+    "generated_tokens": 70115,
+    "cached_prompt_tokens": 4955995,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 2,
+    "resumes": 0,
+    "wall_seconds": 1069.15510888,
+    "failed_checks": [
+      "matplotlib: python3 -m pytest lib/matplotlib/tests/test_axes.py lib/mpl_toolkits/tests/test_mplot3d.py -q: …che/boundedcode/bench-harness/swe-matplotlib-23314-1797228293167085784/grade/matplotlib/lib/matplotlib/tests/conftest.py'.\nlib/matplotlib/__init__.py:113: in \u003cmodule\u003e\n    from . import _api, _version, cbook, _docstring, rcsetup\nlib/matplotlib/cbook/__init__.py:31: in \u003cmodule\u003e\n    from matplotlib import _api, _c_internal_utils\nE   ImportError: cannot import name '_c_internal_utils' from partially initialized module 'matplotlib' (most likely due to a circular import) (/home/ali/.cache/boundedcode/bench-harness/swe-matplotlib-23314-1797228293167085784/grade/matplotlib/lib/matplotlib/__init__.py)\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261214-92ac72",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-matplotlib-23314-1797228293167085784/state",
+    "intel": {
+      "context_packs": 2,
+      "pack_tokens": 2372,
+      "code_tokens": 736,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 191,
+      "agent_tools": {
+        "bash": 191
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 180,
+      "inference_seconds": 989.3191017930002,
+      "prefill_seconds": 150.0116,
+      "decode_seconds": 756.3374,
+      "reasoning_tokens": 48129,
+      "reasoning_count": "provider",
+      "cache_invalidations": 5,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 41882,
+      "failed_calls": 2,
+      "prompt_tokens": 5088026,
+      "peak_call": 119,
+      "generated_tokens": 70306
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "governor: 24020 reasoning tokens since the last productive action (none yet)",
+      "governor: 24109 reasoning tokens since the last productive action (none yet)",
+      "blocked: …changes); the test environment or the approach needs changing, not more attempts"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 40.8203125,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 103.91016104123649,
+      "samples": 1069
+    }
+  }
+}

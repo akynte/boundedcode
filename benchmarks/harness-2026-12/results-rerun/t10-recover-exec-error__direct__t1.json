@@ -1,0 +1,261 @@
+{
+  "task": "t10-recover-exec-error",
+  "arm": "direct",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 17438,
+    "cached": 11823,
+    "output": 539,
+    "reasoning": 170
+  },
+  "seconds": {
+    "agent": 251.707803535,
+    "inference": 10.952287494,
+    "tools": 240.71604063900003,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 3,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 3
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 52.20703125,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 2.00132151061857,
+    "samples": 253
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..01e43a4 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..fb5ab5a\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..67447de\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc differ\n",
+  "detail": {
+    "id": "t10-recover-exec-error",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "mode": "chat",
+    "routed": "no change requested",
+    "switched": "code",
+    "turns": 1,
+    "model_calls": 4,
+    "tool_calls": 3,
+    "tools": {
+      "bash": 3
+    },
+    "prompt_tokens": 17438,
+    "cached_prompt_tokens": 11823,
+    "generated_tokens": 539,
+    "peak_prompt_tokens": 5022,
+    "tool_result_bytes": 2134,
+    "elided": 0,
+    "recalls": 0,
+    "compactions": 0,
+    "checks_caught": 0,
+    "outcomes": {
+      "calls": {
+        "bash": 3
+      }
+    },
+    "sandbox": "strong (bwrap)",
+    "files_read": 0,
+    "redundant_reads": 0,
+    "wall_seconds": 252.041756501,
+    "files_changed": [
+      "src/__pycache__/config.cpython-314.pyc",
+      "src/__pycache__/slugify.cpython-314.pyc",
+      "tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc"
+    ],
+    "answer": "Test suite run: `python3 -m pytest tests -v` — **3 passed, 0 failed** (Python 3.14.4, pytest 9.2.0; took 120s due to the hypothesis `ci` profile settings).\n\n- `tests/test_config.py::TestParseConfig::test_ignores_comments_and_blanks` — PASSED\n- `tests/test_config.py::TestParseConfig::test_parses_key_value_lines` — PASSED\n- `tests/test_slugify.py::TestSlugify::test_slugify_joins_words` — PASSED\n\nNo failures to summarise. One observation: `src/app.py` has no corresponding test file, so it isn't exercised by the suite — let me know if you'd like coverage for it added.",
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "agent_patch": "diff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..01e43a4 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..fb5ab5a\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..67447de\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc differ\n",
+    "session_id": "20261214-052529-e777",
+    "language": "python",
+    "agent_seconds": 251.707803535,
+    "tool_seconds": 240.71604063900003,
+    "harness_seconds": 0.039475401999993665,
+    "phase_seconds": {
+      "project_map": 0.00011285,
+      "seed_pack": 0.001206515,
+      "working_set": 0.000896015
+    },
+    "tool_times": {
+      "bash": {
+        "calls": 3,
+        "seconds": 240.71604063900003,
+        "max_seconds": 120.344230714,
+        "result_bytes": 2134
+      }
+    },
+    "call_stats": {
+      "calls": 4,
+      "inference_seconds": 10.952287494,
+      "prefill_seconds": 5.6699,
+      "decode_seconds": 5.250100000000001,
+      "ttft_median_ms": 1401.385352,
+      "ttft_max_ms": 3095.726492,
+      "reasoning_tokens": 170,
+      "reasoning_count": "provider",
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 861,
+      "evaluated_prompt_tokens": 5615,
+      "peak_call": 3,
+      "generated_tokens": 539,
+      "drafted_tokens": 356,
+      "accepted_tokens": 301,
+      "roles": {
+        "answer": {
+          "calls": 1,
+          "generated_tokens": 58,
+          "reasoning_tokens": 1,
+          "seconds": 3.5418072
+        },
+        "explore": {
+          "calls": 3,
+          "generated_tokens": 481,
+          "reasoning_tokens": 169,
+          "seconds": 7.410480293999999
+        }
+      }
+    },
+    "call_log": [
+      {
+        "prompt_tokens": 3912,
+        "cached_tokens": 0,
+        "completion_tokens": 58,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 3095.726492,
+        "prefill_ms": 2993.7,
+        "decode_ms": 539.9,
+        "total_ms": 3541.8072,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 3912,
+        "messages": 2,
+        "changed": 0,
+        "drafted_tokens": 39,
+        "accepted_tokens": 35,
+        "role": "answer"
+      },
+      {
+        "prompt_tokens": 4180,
+        "cached_tokens": 3051,
+        "completion_tokens": 77,
+        "reasoning_tokens": 1,
+        "reasoning_source": "provider",
+        "ttft_ms": 1401.385352,
+        "prefill_ms": 1312.5,
+        "decode_ms": 635.4,
+        "total_ms": 1954.636135,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 1129,
+        "messages": 4,
+        "changed": 1,
+        "drafted_tokens": 51,
+        "accepted_tokens": 49,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 4324,
+        "cached_tokens": 4256,
+        "completion_tokens": 193,
+        "reasoning_tokens": 126,
+        "reasoning_source": "provider",
+        "ttft_ms": 565.350246,
+        "prefill_ms": 542.4,
+        "decode_ms": 2101.8,
+        "total_ms": 2652.138828,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 68,
+        "messages": 6,
+        "changed": -1,
+        "drafted_tokens": 125,
+        "accepted_tokens": 93,
+        "role": "explore"
+      },
+      {
+        "prompt_tokens": 5022,
+        "cached_tokens": 4516,
+        "completion_tokens": 211,
+        "reasoning_tokens": 42,
+        "reasoning_source": "provider",
+        "ttft_ms": 844.800431,
+        "prefill_ms": 821.3,
+        "decode_ms": 1973,
+        "total_ms": 2803.705331,
+        "status": "ok",
+        "streamed": true,
+        "evaluated_tokens": 506,
+        "messages": 8,
+        "changed": -1,
+        "drafted_tokens": 141,
+        "accepted_tokens": 124,
+        "role": "explore"
+      }
+    ],
+    "context": {
+      "call": 3,
+      "prompt_tokens": 5022,
+      "counting": "estimate",
+      "sections": {
+        "environment": {
+          "bytes": 696,
+          "tokens": 218
+        },
+        "project_map": {
+          "bytes": 291,
+          "tokens": 91
+        },
+        "system": {
+          "bytes": 2586,
+          "tokens": 809
+        },
+        "tool:bash": {
+          "bytes": 2132,
+          "tokens": 667
+        },
+        "tool_calls": {
+          "bytes": 404,
+          "tokens": 127
+        },
+        "tool_schemas": {
+          "bytes": 11137,
+          "tokens": 3481
+        },
+        "user": {
+          "bytes": 137,
+          "tokens": 43
+        }
+      },
+      "framing_tokens": -414
+    },
+    "resources": {
+      "harness_rss_mib": 52.20703125,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 2.00132151061857,
+      "samples": 253
+    }
+  }
+}

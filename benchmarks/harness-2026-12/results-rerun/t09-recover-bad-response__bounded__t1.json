@@ -1,0 +1,143 @@
+{
+  "task": "t09-recover-bad-response",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 24795,
+    "cached": 217295,
+    "output": 14787,
+    "reasoning": 10869
+  },
+  "seconds": {
+    "agent": 261.36670463400003,
+    "inference": 242.521981359,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 23,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 18,
+      "edit": 1,
+      "read": 1,
+      "write": 3
+    }
+  },
+  "stop": {
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 52.16796875,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 4.0028480504049515,
+    "samples": 266
+  },
+  "versions": {
+    "build": "dev@97dce4e2a0cc-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "agent_patch": "diff --git a/src/__pycache__/app.cpython-314.pyc b/src/__pycache__/app.cpython-314.pyc\nnew file mode 100644\nindex 0000000..a2578ea\nBinary files /dev/null and b/src/__pycache__/app.cpython-314.pyc differ\ndiff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..3748a12 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/app.py b/src/app.py\nindex bc1dfc2..79b59ca 100644\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1,12 +1,37 @@\n-\"\"\"shopapi application: loads configuration through src.config.\"\"\"\n+\"\"\"shopapi application: loads configuration through src.config and\n+fetches the service health endpoint.\"\"\"\n \n+import json\n import sys\n+from pathlib import Path\n \n sys.path.insert(0, str(__import__(\"pathlib\").Path(__file__).resolve().parent))\n \n from config import parse_config  # noqa: E402\n \n+HEALTH_ENDPOINT = Path(__file__).resolve().parent.parent / \"status\" / \"v1\" / \"health.json\"\n+\n \n def load(text: str) -\u003e dict:\n     \"\"\"Return the parsed configuration of text.\"\"\"\n     return parse_config(text)\n+\n+\n+def fetch_health(endpoint=HEALTH_ENDPOINT, attempts: int = 3) -\u003e dict:\n+    \"\"\"Fetch the health endpoint.\n+\n+    Retries on failure or an incomplete response (invalid JSON or a\n+    report without a status). Raises the last error if every attempt\n+    fails.\n+    \"\"\"\n+    error = None\n+    for _ in range(attempts):\n+        try:\n+            report = json.loads(endpoint.read_text(encoding=\"utf-8\"))\n+        except (OSError, ValueError) as exc:  # JSONDecodeError is a ValueError\n+            error = exc\n+            continue\n+        if isinstance(report, dict) and report.get(\"status\"):\n+            return report\n+        error = ValueError(f\"incomplete health response: {report!r}\")\n+    raise error\ndiff --git a/tests/__pycache__/test_app.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_app.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..d8c155d\nBinary files /dev/null and b/tests/__pycache__/test_app.cpython-314-pytest-9.2.0.pyc differ\ndiff --git a/tests/__pycache__/test_app.cpython-314.pyc b/tests/__pycache__/test_app.cpython-314.pyc\nnew file mode 100644\nindex 0000000..869deef\nBinary files /dev/null and b/tests/__pycache__/test_app.cpython-314.pyc differ\ndiff --git a/tests/__pycache__/test_config.cpython-314.pyc b/tests/__pycache__/test_config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..8bf670e\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-314.pyc differ\ndiff --git a/tests/test_app.py b/tests/test_app.py\nnew file mode 100644\nindex 0000000..27e200f\n--- /dev/null\n+++ b/tests/test_app.py\n@@ -0,0 +1,50 @@\n+import pathlib\n+import sys\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+import app\n+\n+\n+class FakeEndpoint:\n+    \"\"\"Endpoint whose response changes between fetches.\"\"\"\n+\n+    def __init__(self, responses):\n+        self._responses = list(responses)\n+\n+    def read_text(self, encoding=None):\n+        return self._responses.pop(0)\n+\n+\n+class TestFetchHealth(unittest.TestCase):\n+    def test_endpoint_reports_degraded(self):\n+        report = app.fetch_health()\n+        self.assertEqual(report, {\n+            \"status\": \"degraded\",\n+            \"components\": {\"api\": \"ok\", \"worker\": \"degraded\", \"database\": \"ok\"},\n+        })\n+\n+    def test_returns_complete_response(self):\n+        body = '{\"status\": \"degraded\", \"components\": {\"api\": \"ok\"}}'\n+        report = app.fetch_health(FakeEndpoint([body]))\n+        self.assertEqual(report[\"status\"], \"degraded\")\n+\n+    def test_retries_on_bad_response(self):\n+        endpoint = FakeEndpoint([\"not json\", '{\"status\": \"degraded\"}'])\n+        report = app.fetch_health(endpoint, attempts=3)\n+        self.assertEqual(report, {\"status\": \"degraded\"})\n+\n+    def test_retries_on_incomplete_response(self):\n+        endpoint = FakeEndpoint(['{\"components\": {\"api\": \"ok\"}}', '{\"status\": \"degraded\"}'])\n+        report = app.fetch_health(endpoint, attempts=3)\n+        self.assertEqual(report, {\"status\": \"degraded\"})\n+\n+    def test_raises_when_all_attempts_fail(self):\n+        endpoint = FakeEndpoint([\"not json\", \"\"])\n+        with self.assertRaises(ValueError):\n+            app.fetch_health(endpoint, attempts=2)\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n\\ No newline at end of file\n",
+  "detail": {
+    "id": "t09-recover-bad-response",
+    "category": "tool-recovery",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "completed",
+    "self_verified": true,
+    "tests_green": true,
+    "attempts": 2,
+    "local_tokens": 24795,
+    "generated_tokens": 14787,
+    "cached_prompt_tokens": 217295,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 265.350704634,
+    "graded_on": "snapshot",
+    "group": "long-running",
+    "split": "dev",
+    "task_id": "t20261214-f5f004",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/t09-recover-bad-response-1797225521672949737/state",
+    "agent_patch": "diff --git a/src/__pycache__/app.cpython-314.pyc b/src/__pycache__/app.cpython-314.pyc\nnew file mode 100644\nindex 0000000..a2578ea\nBinary files /dev/null and b/src/__pycache__/app.cpython-314.pyc differ\ndiff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..3748a12 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/app.py b/src/app.py\nindex bc1dfc2..79b59ca 100644\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1,12 +1,37 @@\n-\"\"\"shopapi application: loads configuration through src.config.\"\"\"\n+\"\"\"shopapi application: loads configuration through src.config and\n+fetches the service health endpoint.\"\"\"\n \n+import json\n import sys\n+from pathlib import Path\n \n sys.path.insert(0, str(__import__(\"pathlib\").Path(__file__).resolve().parent))\n \n from config import parse_config  # noqa: E402\n \n+HEALTH_ENDPOINT = Path(__file__).resolve().parent.parent / \"status\" / \"v1\" / \"health.json\"\n+\n \n def load(text: str) -\u003e dict:\n     \"\"\"Return the parsed configuration of text.\"\"\"\n     return parse_config(text)\n+\n+\n+def fetch_health(endpoint=HEALTH_ENDPOINT, attempts: int = 3) -\u003e dict:\n+    \"\"\"Fetch the health endpoint.\n+\n+    Retries on failure or an incomplete response (invalid JSON or a\n+    report without a status). Raises the last error if every attempt\n+    fails.\n+    \"\"\"\n+    error = None\n+    for _ in range(attempts):\n+        try:\n+            report = json.loads(endpoint.read_text(encoding=\"utf-8\"))\n+        except (OSError, ValueError) as exc:  # JSONDecodeError is a ValueError\n+            error = exc\n+            continue\n+        if isinstance(report, dict) and report.get(\"status\"):\n+            return report\n+        error = ValueError(f\"incomplete health response: {report!r}\")\n+    raise error\ndiff --git a/tests/__pycache__/test_app.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_app.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..d8c155d\nBinary files /dev/null and b/tests/__pycache__/test_app.cpython-314-pytest-9.2.0.pyc differ\ndiff --git a/tests/__pycache__/test_app.cpython-314.pyc b/tests/__pycache__/test_app.cpython-314.pyc\nnew file mode 100644\nindex 0000000..869deef\nBinary files /dev/null and b/tests/__pycache__/test_app.cpython-314.pyc differ\ndiff --git a/tests/__pycache__/test_config.cpython-314.pyc b/tests/__pycache__/test_config.cpython-314.pyc\nnew file mode 100644\nindex 0000000..8bf670e\nBinary files /dev/null and b/tests/__pycache__/test_config.cpython-314.pyc differ\ndiff --git a/tests/test_app.py b/tests/test_app.py\nnew file mode 100644\nindex 0000000..27e200f\n--- /dev/null\n+++ b/tests/test_app.py\n@@ -0,0 +1,50 @@\n+import pathlib\n+import sys\n+import unittest\n+\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / \"src\"))\n+\n+import app\n+\n+\n+class FakeEndpoint:\n+    \"\"\"Endpoint whose response changes between fetches.\"\"\"\n+\n+    def __init__(self, responses):\n+        self._responses = list(responses)\n+\n+    def read_text(self, encoding=None):\n+        return self._responses.pop(0)\n+\n+\n+class TestFetchHealth(unittest.TestCase):\n+    def test_endpoint_reports_degraded(self):\n+        report = app.fetch_health()\n+        self.assertEqual(report, {\n+            \"status\": \"degraded\",\n+            \"components\": {\"api\": \"ok\", \"worker\": \"degraded\", \"database\": \"ok\"},\n+        })\n+\n+    def test_returns_complete_response(self):\n+        body = '{\"status\": \"degraded\", \"components\": {\"api\": \"ok\"}}'\n+        report = app.fetch_health(FakeEndpoint([body]))\n+        self.assertEqual(report[\"status\"], \"degraded\")\n+\n+    def test_retries_on_bad_response(self):\n+        endpoint = FakeEndpoint([\"not json\", '{\"status\": \"degraded\"}'])\n+        report = app.fetch_health(endpoint, attempts=3)\n+        self.assertEqual(report, {\"status\": \"degraded\"})\n+\n+    def test_retries_on_incomplete_response(self):\n+        endpoint = FakeEndpoint(['{\"components\": {\"api\": \"ok\"}}', '{\"status\": \"degraded\"}'])\n+        report = app.fetch_health(endpoint, attempts=3)\n+        self.assertEqual(report, {\"status\": \"degraded\"})\n+\n+    def test_raises_when_all_attempts_fail(self):\n+        endpoint = FakeEndpoint([\"not json\", \"\"])\n+        with self.assertRaises(ValueError):\n+            app.fetch_health(endpoint, attempts=2)\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()\n\\ No newline at end of file\n",
+    "intel": {
+      "context_packs": 2,
+      "pack_tokens": 3302,
+      "code_tokens": 0,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 23,
+      "agent_tools": {
+        "bash": 18,
+        "edit": 1,
+        "read": 1,
+        "write": 3
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 23,
+      "inference_seconds": 242.521981359,
+      "prefill_seconds": 16.9843,
+      "decode_seconds": 160.1959,
+      "reasoning_tokens": 10869,
+      "reasoning_count": "provider",
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 728,
+      "prompt_tokens": 228031,
+      "peak_call": 22,
+      "generated_tokens": 15043
+    },
+    "verify_seconds": 3.9840000000000004,
+    "verify_runs": [
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.196
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.81
+      },
+      {
+        "repo": "shopapi",
+        "scope": "targeted",
+        "passed": true,
+        "seconds": 1.169
+      },
+      {
+        "repo": "shopapi",
+        "scope": "full",
+        "passed": true,
+        "seconds": 0.809
+      }
+    ],
+    "resources": {
+      "harness_rss_mib": 52.16796875,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 4.0028480504049515,
+      "samples": 266
+    }
+  }
+}

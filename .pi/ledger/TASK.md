@@ -560,3 +560,10 @@ few representative tasks (not all 69); continue into release work.
 **Pi 11/12 vs 1/8 discrepancy — ENVIRONMENT confirmed:** astropy pi patch MATCHED upstream PR #14369 but the hidden check failed on `numpy.core` deprecation; django pi failed on cgi/http import; pylint on `ast.Str`; matplotlib/pytest/scikit-learn on conftest ImportError. The only pi SWE pass (django-15957) is the checkout needing none of those. Original eval (report 10) used SWE-bench per-task environments; BoundedCode's execbox sandbox uses system Python 3.14 + latest numpy. → Not capability. **Product gap: per-task environment setup (Python version + deps) for SWE-style tasks.**
 
 **Config mismatch (raised earlier, still open):** `default_model: qwen3.6-35b-a3b` vs Strata serving qwen4 — harness/runs without `-m` 404. Owner to align default or always pass `-m`.
+
+**Fixverify rerun (new binary f4630fa, bounded arm, 7 old-timeout tasks):** before/after confirmed —
+django-10914: timeout(214K tok, 6 attempts) → blocked(44K tok, 2 attempts, "environment or approach
+needs changing"); matplotlib-23314: timeout → blocked (governor stopped at 24109 reasoning, "0 edits,
+112 shell commands"). Fix B stops each attempt at ~24K reasoning (vs burning 40K total); Fix C blocks
+after 2 identical failures. Per-turn thinking budget applied (every call ≤4096 reasoning). Remaining
+5 tasks (pylint, pytest, scikit-learn, sympy×2) in flight; sympy may pass (pure-Python checkouts).

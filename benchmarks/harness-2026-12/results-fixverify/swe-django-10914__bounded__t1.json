@@ -1,0 +1,145 @@
+{
+  "task": "swe-django-10914",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 111521,
+    "cached": 808553,
+    "output": 43622,
+    "reasoning": 36731
+  },
+  "seconds": {
+    "agent": 619.742979765,
+    "inference": 566.87318617,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 55,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 53,
+      "edit": 1,
+      "read": 1
+    }
+  },
+  "stop": {
+    "reason": "governor: 24753 reasoning tokens since the last productive action (none yet),blocked: … last):); the test environment or the approach needs changing, not more attempts",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 1,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 39.2109375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 99.00613917267782,
+    "samples": 622
+  },
+  "versions": {
+    "build": "dev@f4630faaad71-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: governor: 24753 reasoning tokens since the last productive action (none yet), blocked: … last):); the test environment or the approach needs changing, not more attempts",
+  "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bd37e5c 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -303,8 +303,9 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000\n FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n-# you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+# you'd pass directly to os.chmod; see\n+# https://docs.python.org/library/os.html#files-and-directories.\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\n",
+  "detail": {
+    "id": "swe-django-10914",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 2,
+    "local_tokens": 111521,
+    "generated_tokens": 43622,
+    "cached_prompt_tokens": 808553,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 1,
+    "resumes": 0,
+    "wall_seconds": 622.015979765,
+    "failed_checks": [
+      "django: sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests: …/http/__init__.py\", line 2, in \u003cmodule\u003e\n    from django.http.request import (\n        HttpRequest, QueryDict, RawPostDataException, UnreadablePostError,\n    )\n  File \"/home/ali/.cache/boundedcode/bench-harness/swe-django-10914-1797227671141546116/grade/django/django/http/request.py\", line 13, in \u003cmodule\u003e\n    from django.http.multipartparser import MultiPartParser, MultiPartParserError\n  File \"/home/ali/.cache/boundedcode/bench-harness/swe-django-10914-1797227671141546116/grade/django/django/http/multipartparser.py\", line 9, in \u003cmodule\u003e\n    import cgi\nModuleNotFoundError: No module named 'cgi'\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261214-ba6235",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-django-10914-1797227671141546116/state",
+    "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bd37e5c 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -303,8 +303,9 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000\n FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n-# you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+# you'd pass directly to os.chmod; see\n+# https://docs.python.org/library/os.html#files-and-directories.\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\n",
+    "intel": {
+      "context_packs": 2,
+      "pack_tokens": 16923,
+      "code_tokens": 13931,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 16,
+      "graph_ms": 249.73199999999997,
+      "serena_symbols": 0,
+      "graph_symbols": 6,
+      "fallbacks": 0,
+      "agent_tool_calls": 55,
+      "agent_tools": {
+        "bash": 53,
+        "edit": 1,
+        "read": 1
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 38,
+      "inference_seconds": 566.87318617,
+      "prefill_seconds": 60.289500000000004,
+      "decode_seconds": 482.5787,
+      "reasoning_tokens": 36731,
+      "reasoning_count": "provider",
+      "cache_invalidations": 3,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 27766,
+      "failed_calls": 1,
+      "prompt_tokens": 877304,
+      "peak_call": 27,
+      "generated_tokens": 43840
+    },
+    "verify_seconds": 2.273,
+    "verify_runs": [
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.29
+      },
+      {
+        "repo": "django",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 0.983
+      }
+    ],
+    "stalls": [
+      "governor: 24753 reasoning tokens since the last productive action (none yet)",
+      "blocked: … last):); the test environment or the approach needs changing, not more attempts"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 39.2109375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 99.00613917267782,
+      "samples": 622
+    }
+  }
+}

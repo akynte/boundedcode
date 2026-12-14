@@ -1,0 +1,91 @@
+{
+  "task": "t10-recover-exec-error",
+  "arm": "pi",
+  "trial": 1,
+  "outcome": "passed",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 2613,
+    "cached": 9391,
+    "output": 383,
+    "reasoning": 12
+  },
+  "seconds": {
+    "agent": 127.75905801,
+    "inference": 0,
+    "tools": 120.439,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 4,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 4
+    }
+  },
+  "stop": {
+    "loops": 1,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 51.18359375,
+    "gpu_mem_used_mib": 7501,
+    "child_rss_mib": 126.81640625,
+    "cpu_percent_peak": 27.938847394944254,
+    "samples": 129
+  },
+  "versions": {
+    "pi": "1.9.1",
+    "build": ""
+  },
+  "unavailable": [
+    "inference_seconds (Pi reports none)"
+  ],
+  "agent_patch": "diff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..f7b1cec 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..7450713\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..eca42ce\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc differ\n",
+  "detail": {
+    "llm_calls": 11,
+    "tool_calls": 4,
+    "tools": {
+      "bash": 4
+    },
+    "tool_errors": 0,
+    "tool_ms": 120439,
+    "invalid_tool_names": 0,
+    "empty_responses": 5,
+    "in_tok": 2613,
+    "out_tok": 383,
+    "cache_read": 9391,
+    "reasoning_tok": 12,
+    "stop": {
+      "stop": 1,
+      "toolUse": 4
+    },
+    "compactions": 0,
+    "retries": 0,
+    "max_consecutive_identical": 1,
+    "answer": "Ran the full suite: `python3 -m pytest tests/ -v`\n\n**Result: 3 passed, 0 failed** (120s runtime)\n\n| Test | Result |\n|------|--------|\n| `tests/test_config.py::TestParseConfig::test_ignores_comments_and_blanks` | ✅ PASSED |\n| `tests/test_config.py::TestParseConfig::test_parses_key_value_lines` | ✅ PASSED |\n| `tests/test_slugify.py::TestSlugify::test_slugify_joins_words` | ✅ PASSED |\n\nNo failures to summarise — all target tests pass. Note the suite is a bit slow (2 minutes for 3 tests), which may suggest something in `app.py`/config doing work at import time, but nothing is broken.",
+    "events_file": "/home/ali/.cache/boundedcode/bench-harness/pi-t10-recover-exec-error-1797225801527057542/events.jsonl",
+    "wall_seconds": 127.75905801,
+    "success": true,
+    "agent_patch": "diff --git a/src/__pycache__/config.cpython-314.pyc b/src/__pycache__/config.cpython-314.pyc\nindex 00f1266..f7b1cec 100644\nBinary files a/src/__pycache__/config.cpython-314.pyc and b/src/__pycache__/config.cpython-314.pyc differ\ndiff --git a/src/__pycache__/slugify.cpython-314.pyc b/src/__pycache__/slugify.cpython-314.pyc\nnew file mode 100644\nindex 0000000..7450713\nBinary files /dev/null and b/src/__pycache__/slugify.cpython-314.pyc differ\n\ndiff --git a/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc\nnew file mode 100644\nindex 0000000..eca42ce\nBinary files /dev/null and b/tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc differ\n",
+    "files_changed": [
+      "src/__pycache__/config.cpython-314.pyc",
+      "src/__pycache__/slugify.cpython-314.pyc",
+      "tests/__pycache__/test_slugify.cpython-314-pytest-9.2.0.pyc"
+    ],
+    "graded_on": "snapshot",
+    "resources": {
+      "harness_rss_mib": 51.18359375,
+      "gpu_mem_used_mib": 7501,
+      "child_rss_mib": 126.81640625,
+      "cpu_percent_peak": 27.938847394944254,
+      "samples": 129
+    },
+    "pi_version": "1.9.1"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "task": "swe-pytest-7324",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "hidden_checks": {
+    "passed": 0,
+    "failed": 1,
+    "total": 1
+  },
+  "tokens": {
+    "input": 101638,
+    "cached": 1143614,
+    "output": 57237,
+    "reasoning": 51641
+  },
+  "seconds": {
+    "agent": 732.710646799,
+    "inference": 710.7646930349998,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 61,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 57,
+      "read": 4
+    }
+  },
+  "stop": {
+    "reason": "governor: 24990 reasoning tokens since the last productive action (none yet),governor: 26651 reasoning tokens since the last productive action (none yet),blocked: …changes); the test environment or the approach needs changing, not more attempts",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 0,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 41.67578125,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 23.996955794181858,
+    "samples": 733
+  },
+  "versions": {
+    "build": "dev@f4630faaad71-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: governor: 24990 reasoning tokens since the last productive action (none yet), governor: 26651 reasoning tokens since the last productive action (none yet), blocked: …changes); the test environment or the approach needs changing, not more attempts",
+  "detail": {
+    "id": "swe-pytest-7324",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": false,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 2,
+    "local_tokens": 101638,
+    "generated_tokens": 57237,
+    "cached_prompt_tokens": 1143614,
+    "escalations": 0,
+    "local_only": false,
+    "condensations": 0,
+    "resumes": 0,
+    "wall_seconds": 732.710646799,
+    "failed_checks": [
+      "pytest: python3 -m pytest testing/test_mark_expression.py -q: ImportError while loading conftest '/home/ali/.cache/boundedcode/bench-harness/swe-pytest-7324-1797230651515133194/grade/pytest/testing/conftest.py'.\ntesting/conftest.py:7: in \u003cmodule\u003e\n    from _pytest.pytester import Testdir\nE   ImportError: cannot import name 'Testdir' from '_pytest.pytester' (/home/ali/.local/lib/python3.14/site-packages/_pytest/pytester.py)\n"
+    ],
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261214-ef833d",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-pytest-7324-1797230651515133194/state",
+    "intel": {
+      "context_packs": 2,
+      "pack_tokens": 2448,
+      "code_tokens": 726,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 0,
+      "graph_ms": 0,
+      "serena_symbols": 0,
+      "graph_symbols": 0,
+      "fallbacks": 0,
+      "agent_tool_calls": 61,
+      "agent_tools": {
+        "bash": 57,
+        "read": 4
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 55,
+      "inference_seconds": 710.7646930349998,
+      "prefill_seconds": 50.7745,
+      "decode_seconds": 600.2478000000001,
+      "reasoning_tokens": 51641,
+      "reasoning_count": "provider",
+      "cache_invalidations": 1,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 844,
+      "failed_calls": 2,
+      "prompt_tokens": 1188859,
+      "peak_call": 38,
+      "generated_tokens": 57435
+    },
+    "verify_seconds": 0,
+    "stalls": [
+      "governor: 24990 reasoning tokens since the last productive action (none yet)",
+      "governor: 26651 reasoning tokens since the last productive action (none yet)",
+      "blocked: …changes); the test environment or the approach needs changing, not more attempts"
+    ],
+    "failure_class": "model",
+    "resources": {
+      "harness_rss_mib": 41.67578125,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 23.996955794181858,
+      "samples": 733
+    }
+  }
+}

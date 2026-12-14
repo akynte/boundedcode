@@ -1,0 +1,137 @@
+{
+  "task": "swe-sympy-15349",
+  "arm": "bounded",
+  "trial": 1,
+  "outcome": "blocked",
+  "graded_on": "snapshot",
+  "tokens": {
+    "input": 116608,
+    "cached": 642241,
+    "output": 41748,
+    "reasoning": 35096
+  },
+  "seconds": {
+    "agent": 631.91455226,
+    "inference": 562.719665984,
+    "tools": 0,
+    "recovery": 0
+  },
+  "tools": {
+    "calls": 41,
+    "errors": 0,
+    "invalid_json": 0,
+    "unknown_tool": 0,
+    "by_name": {
+      "bash": 38,
+      "edit": 1,
+      "read": 2
+    }
+  },
+  "stop": {
+    "reason": "governor: 26163 reasoning tokens since the last productive action (none yet),blocked: …onError); the test environment or the approach needs changing, not more attempts",
+    "loops": 0,
+    "budget_exhaust": false
+  },
+  "compactions": 1,
+  "retries": 0,
+  "denied": 0,
+  "peaks": {
+    "harness_rss_mib": 49.3984375,
+    "gpu_mem_used_mib": 7501,
+    "cpu_percent_peak": 103.9796845532117,
+    "samples": 634
+  },
+  "versions": {
+    "build": "dev@f4630faaad71-dirty"
+  },
+  "unavailable": [
+    "provider"
+  ],
+  "notes": "stalls: governor: 26163 reasoning tokens since the last productive action (none yet), blocked: …onError); the test environment or the approach needs changing, not more attempts",
+  "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+  "detail": {
+    "id": "swe-sympy-15349",
+    "category": "swe-bench",
+    "model": "qwen4-35b-a3b-uncensored",
+    "success": true,
+    "task_status": "blocked",
+    "self_verified": false,
+    "tests_green": false,
+    "attempts": 2,
+    "local_tokens": 116608,
+    "generated_tokens": 41748,
+    "cached_prompt_tokens": 642241,
+    "escalations": 0,
+    "local_only": true,
+    "condensations": 1,
+    "resumes": 0,
+    "wall_seconds": 634.81355226,
+    "graded_on": "snapshot",
+    "group": "swe",
+    "split": "dev",
+    "task_id": "t20261214-59b99c",
+    "state_dir": "/home/ali/.cache/boundedcode/bench-harness/swe-sympy-15349-1797232505560377959/state",
+    "agent_patch": "diff --git a/sympy/algebras/quaternion.py b/sympy/algebras/quaternion.py\nindex b84e7cb..7eae8d7 100644\n--- a/sympy/algebras/quaternion.py\n+++ b/sympy/algebras/quaternion.py\n@@ -529,7 +529,7 @@ def to_rotation_matrix(self, v=None):\n \n         m10 = 2*s*(q.b*q.c + q.d*q.a)\n         m11 = 1 - 2*s*(q.b**2 + q.d**2)\n-        m12 = 2*s*(q.c*q.d + q.b*q.a)\n+        m12 = 2*s*(q.c*q.d - q.b*q.a)\n \n         m20 = 2*s*(q.b*q.d - q.c*q.a)\n         m21 = 2*s*(q.c*q.d + q.b*q.a)\n",
+    "intel": {
+      "context_packs": 2,
+      "pack_tokens": 6849,
+      "code_tokens": 3329,
+      "serena_calls": 0,
+      "serena_errors": 0,
+      "serena_ms": 0,
+      "graph_calls": 4,
+      "graph_ms": 57.854,
+      "serena_symbols": 0,
+      "graph_symbols": 2,
+      "fallbacks": 0,
+      "agent_tool_calls": 41,
+      "agent_tools": {
+        "bash": 38,
+        "edit": 1,
+        "read": 2
+      }
+    },
+    "language": "python",
+    "calls": {
+      "calls": 32,
+      "inference_seconds": 562.719665984,
+      "prefill_seconds": 60.2845,
+      "decode_seconds": 423.0551,
+      "reasoning_tokens": 35096,
+      "reasoning_count": "provider",
+      "cache_invalidations": 4,
+      "cache_invalidations_after_rewrite": 1,
+      "recomputed_prompt_tokens": 17522,
+      "failed_calls": 1,
+      "prompt_tokens": 718552,
+      "peak_call": 25,
+      "generated_tokens": 42047
+    },
+    "verify_seconds": 2.899,
+    "verify_runs": [
+      {
+        "repo": "sympy",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.577
+      },
+      {
+        "repo": "sympy",
+        "scope": "targeted",
+        "passed": false,
+        "seconds": 1.322
+      }
+    ],
+    "stalls": [
+      "governor: 26163 reasoning tokens since the last productive action (none yet)",
+      "blocked: …onError); the test environment or the approach needs changing, not more attempts"
+    ],
+    "verification_missed": true,
+    "resources": {
+      "harness_rss_mib": 49.3984375,
+      "gpu_mem_used_mib": 7501,
+      "cpu_percent_peak": 103.9796845532117,
+      "samples": 634
+    }
+  }
+}
