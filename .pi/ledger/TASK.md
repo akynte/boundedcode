@@ -5,6 +5,17 @@ see "Delivery directive" below); Phase 1 (pi adapter) implemented + unit-tested 
 **Phase 2 (execbox containment) implemented + live-verified** — see "Phase 2" below;
 **Phase 3 (TUI + capability catalog) complete; Phase 5 (docs + ADR-0014) complete**;
 **`make check` fully green** (fmt, vet, test, race, lint 0 issues, licenses).
+
+**Current wave (2026-12-14, UNCOMMITTED — 13 files +237/−20 on top of 7b617b4):**
+- **Per-task environments (uv venv):** `internal/benchmark/venv.go` (new) provisions a Python venv
+  per checkout (`environment: {python, deps, setup}` task schema); wired into all three runners
+  (tasks.go / pi.go / direct.go); agent + hidden check + verify run inside it (execbox/sandbox
+  forwarding). Live-verified: run 15 (swe-django-10914) — hidden check **verified 1/1**.
+- **ApplyHidden (owner decision: "verify applies the hidden patch too"):** `RunOptions.ApplyHidden`
+  (orchestrator/runner.go) applies SWE-bench test patches / hidden files to each worktree just
+  before `verifyAll`, so the verify exercises the POST-fix tests instead of the base ones — fixes
+  blocked-while-verified. Closure wired in tasks.go runOne. Build + vet green.
+  **Pending: orchestrator test for ApplyHidden; venv unit tests (#19); `environment:` docs; commit.**
 **Stage 1 outcome (qwen4-35b-a3b-uncensored, 1 trial, seed 20261212):**
 - **SWE** (sympy-16886): all 3 arms pass. Bounded passed after the targeted-verify fix (182s).
 - **T11** (read-only notes): direct/pi pass; bounded **now passes** (239s, effects 0, attempts 3, honest report) after two fixes — the read-only worktree mount (`OpenRequest.Readonly`, container runs as uid 1000 so the ro mount is what enforces it) and the orchestrator no-changes gate accepting read-only tasks (`RunOptions.Readonly`).
@@ -567,3 +578,31 @@ needs changing"); matplotlib-23314: timeout → blocked (governor stopped at 241
 112 shell commands"). Fix B stops each attempt at ~24K reasoning (vs burning 40K total); Fix C blocks
 after 2 identical failures. Per-turn thinking budget applied (every call ≤4096 reasoning). Remaining
 5 tasks (pylint, pytest, scikit-learn, sympy×2) in flight; sympy may pass (pure-Python checkouts).
+
+## Per-task environments (venv) — implemented + verified (2026-12-14)
+
+Closes the "Product gap: per-task environment setup" above. Tasks may declare
+`environment: {python, deps, setup}` (TaskSpec.Environment). `provisionVenv`/`provisionRepos`
+(internal/benchmark/venv.go) create a `uv` venv per materialized repo (`uv venv --python <ver>`,
+`uv pip install <deps>`, then `setup` with the venv on PATH), wired into all three runners
+right after `materialize`. The venv's bin is put on PATH for the agent (pi runtime), the
+acceptance check (checkSpec), and verification (specIn). Two architecture gotchas fixed
+en route (see mem `architecture/per-task-environments`):
+- **execbox did not forward `Spec.Mounts`** — a venv under hidden home was invisible inside the
+  bwrap sandbox. execbox.Spec gained `Mounts`; sandbox.Execbox.Command forwards them; bwrap
+  applies them after the derived-visibility binds. None/host path uses mergeEnv semantics.
+- **`Execbox.Isolated()` is false when `Box == nil`** (the verify/bench Engine case) even though
+  `Command` still sandboxes — so the `Isolated()`-gated DependencyMounts skipped the venv mount.
+  specIn now adds the venv mount gated on `IsVenv` (not `Isolated`) and puts BOTH the sandbox-side
+  (`<worktree>/.venv/bin`) and host-side (`<source>/.venv/bin`) venv bin on PATH.
+
+**Verification (run 15, `bench tasks --only swe-django-10914 -m qwen4-35b-a3b-uncensored`):**
+the agent produced the correct fix (`FILE_UPLOAD_PERMISSIONS = None → 0o644` in
+global_settings.py); **hidden check verified 1/1, success=true**. Two environment notes:
+- `test_parsing_errors` fails on every Python 3.8–3.14 (html.parser `endtagopen = </[a-zA-Z]`
+  makes `</ div>` a bogus comment) — not the task; the check/verify were scoped to the
+  instance's FAIL_TO_PASS test for this reason.
+- **Design tension (open):** the targeted verify (verification.yaml python-test stage) runs the
+  BASE test (`assertIsNone`), which fails *after* the fix (`420 is not None`) → Z2 escalation →
+  `status=blocked` despite `verified 1/1`. The verify should run the patched/FAIL_TO_PASS test or
+  a smoke check (todo #17).

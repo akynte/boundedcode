@@ -31,7 +31,7 @@ Confirmed at acceptance (details in `.pi/ledger/TASK.md`, `docs/benchmarks/strat
 
 | Capability | Where | Note |
 |---|---|---|
-| Task representation (id, category, language, fixture, sources, setup, request, criteria, hidden checks, turns, expect, metadata: group/capability/split/provenance/max_turns/reference) | `internal/benchmark/tasks.go:32-176` (`TaskSpec`, `LoadTasks`, groups) | Already harness-neutral — one YAML per task |
+| Task representation (id, category, language, fixture, sources, setup, environment, request, criteria, hidden checks, turns, expect, metadata: group/capability/split/provenance/max_turns/reference) | `internal/benchmark/tasks.go:32-176` (`TaskSpec`, `LoadTasks`, groups) | Already harness-neutral — one YAML per task |
 | Execution + grading on a clean snapshot, tamper detection, hidden-patch convention | `tasks.go:362-530` (`SuiteRunner`), `grade.go` | Bounded arm; direct grades identically on host (`direct.go` `hostCheck`) |
 | Gold-patch screening (acceptance must fail on base, pass with reference) | `screen.go:32` (`Screen`), `bench --screen-gold`, comparative `screen_freeze.py` | Contamination control for hidden tests |
 | SWE-bench mechanics (git sources at pinned commits, dataset test patches, dependency-bearing checks) | `tasks.go:38-44`, `scripts/bench-swe-tasks.py`, `swe_test.go` | Category A integration point |
@@ -70,6 +70,9 @@ Confirmed at acceptance (details in `.pi/ledger/TASK.md`, `docs/benchmarks/strat
    `tool_execution_end` events.
 8. **Per-task isolated dependency environments** — fresh per-task venv/node_modules/module
    caches (the SWE arm already mounts dependency-bearing caches; custom tasks get their own).
+   Python venvs are implemented: a task's `environment: {python, deps, setup}` provisions a
+   per-checkout venv with uv before the agent and the checks run (`internal/benchmark/venv.go`,
+   wired into all three runners; `TestProvisionVenv*`, `TestVenvEnv`, `TestProvisionRepos`).
 9. **Cross-arm transcript audit tooling** — one analyzer (ported from `analyze_pi.py`) over
    each arm's event stream: loop flags, invalid calls, duplicate calls, stop reasons.
 10. **Effective-parameter recording** — capture the request fields each arm actually sends

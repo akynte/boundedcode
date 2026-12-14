@@ -47,6 +47,10 @@ type TaskSpec struct {
 	Sources map[string]string `yaml:"sources"`
 	Repos   []string          `yaml:"repos"` // repositories the task may change
 	Setup   []Edit            `yaml:"setup"` // edits applied and committed before the task (planted defects)
+	// Environment provisions a per-task interpreter and dependencies with
+	// uv (a venv per checkout): a task whose code needs a specific Python
+	// or package set declares them here instead of inheriting the sandbox's.
+	Environment *TaskEnvironment `yaml:"environment,omitempty"`
 	// Readonly makes the agent's checkout read-only: writes to it are
 	// refused, as in the evaluation's read-only workspace. .git stays
 	// writable so git operations (status, diff, commit) still work.
@@ -477,6 +481,10 @@ func (s *SuiteRunner) runOne(ctx context.Context, model string, spec TaskSpec) (
 		res.Error = "materialize: " + err.Error()
 		return res
 	}
+	if err := provisionRepos(ctx, repos, spec.Environment); err != nil {
+		res.Error = "environment: " + err.Error()
+		return res
+	}
 	r, cleanup, err := s.NewRunner(ctx, filepath.Join(dir, "state"))
 	if err != nil {
 		res.Error = "runner: " + err.Error()
@@ -525,6 +533,37 @@ func (s *SuiteRunner) runOne(ctx context.Context, model string, spec TaskSpec) (
 	// A read-only task refuses the agent's writes to the checkout: the
 	// orchestrator mounts the work root read-only (RunOptions.Readonly).
 	runOpts := orchestrator.RunOptions{Readonly: spec.Readonly}
+	// The hidden acceptance inputs (SWE-bench test patches and hidden files)
+	// are applied to each worktree just before it is verified, so the verify
+	// exercises the post-fix tests instead of the base ones the agent's fix
+	// just changed — which would otherwise fail and escalate an already
+	// correct task. The hidden check on the grading snapshot below stays the
+	// authority. applyHiddenPatch resets the patched files to base first, so
+	// re-applying on every attempt is safe.
+	if len(spec.Hidden) > 0 {
+		hidden := spec.Hidden
+		runOpts.ApplyHidden = func(ctx context.Context, repoName, worktreePath, base string) error {
+			for _, h := range hidden {
+				if h.Repo != repoName {
+					continue
+				}
+				if h.Patch != "" {
+					if err := applyHiddenPatch(ctx, worktreePath, base, h.Patch); err != nil {
+						return err
+					}
+					continue
+				}
+				hp := filepath.Join(worktreePath, h.Path)
+				if err := os.MkdirAll(filepath.Dir(hp), 0o755); err != nil {
+					return err
+				}
+				if err := os.WriteFile(hp, []byte(h.Content), 0o644); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}
 	if spec.InterruptAfter > 0 {
 		// Controlled interruption: stop the run, discard the runner (as a
 		// process restart would), then resume the same task from the
@@ -964,6 +1003,12 @@ func checkSpec(ctx context.Context, spec TaskSpec, dir string, run []string) san
 		mounts = append(mounts, sandbox.Mount{Host: common, Target: common, ReadOnly: true})
 	}
 	env := map[string]string{"GOFLAGS": "-buildvcs=false", "GOTOOLCHAIN": "local"}
+	// A task environment provisions a venv in the materialized repo, which
+	// withDependencies mounts at <dir>/.venv; its bin goes first on PATH so
+	// the check's python3 and pip resolve into it.
+	if spec.Environment != nil && spec.Environment.Python != "" {
+		env["PATH"] = filepath.Join(dir, ".venv", "bin") + string(os.PathListSeparator) + os.Getenv("PATH")
+	}
 	// Repositories with dependencies (Sources) build offline from the host
 	// module cache, mounted read-only as in verification.
 	if mc := goModCache(ctx); mc != "" && len(spec.Sources) > 0 {

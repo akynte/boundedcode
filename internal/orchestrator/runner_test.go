@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -226,6 +227,136 @@ func TestRunFailEscalateCrashResumeAndComplete(t *testing.T) {
 			t.Errorf("audit log missing %s (have %v)", k, kinds)
 		}
 	}
+}
+
+// TestVerifyAppliesHiddenPatch: SWE-bench-style hidden acceptance. The base
+// test asserts the buggy behaviour, so it fails once the agent's fix lands;
+// the hidden test patch asserts the post-fix behaviour. ApplyHidden applies
+// that patch to the worktree just before the verify runs, so the verify
+// exercises the post-fix test and the task completes verified instead of
+// escalating on the base test the fix just invalidated (owner decision
+// 2026-12-14: "verify applies the hidden patch too").
+func TestVerifyAppliesHiddenPatch(t *testing.T) {
+	_, w, s, root := setup(t)
+	defer s.Close()
+	ctx := context.Background()
+
+	repoDir := filepath.Join(root, "repos", "ledger-service")
+	testFile := filepath.Join(repoDir, "internal", "consumer", "consumer_test.go")
+	// The base test asserts the buggy settlement (+500): it passes before the
+	// fix and fails after it — the tension ApplyHidden resolves.
+	if err := replaceIn(testFile, "-500 {\n\t\tt.Fatalf(\"settlement", "500 {\n\t\tt.Fatalf(\"settlement"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gitops.Run(ctx, repoDir, "add", "-A"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gitops.Run(ctx, repoDir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base test"); err != nil {
+		t.Fatal(err)
+	}
+	// The hidden test patch (the post-fix assertion), generated with git so
+	// its context is exact.
+	if err := replaceIn(testFile, "SettlementAccount); got != 500", "SettlementAccount); got != -500"); err != nil {
+		t.Fatal(err)
+	}
+	patch, err := gitops.Run(ctx, repoDir, "diff", "HEAD", "--", "internal/consumer/consumer_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(patch, "-500") || !strings.Contains(patch, "got != 500") {
+		t.Fatalf("hidden patch lacks the expected change:\n%s", patch)
+	}
+	t.Logf("hidden patch:\n%s", patch)
+	// Restore the base test in the repo; the worktree checks out the base.
+	if err := replaceIn(testFile, "SettlementAccount); got != -500", "SettlementAccount); got != 500"); err != nil {
+		t.Fatal(err)
+	}
+
+	rightFix := func(ws, _ string) (string, error) {
+		return "negated the settlement amount", replaceIn(filepath.Join(ws, consumerFile),
+			"AmountCents: ev.AmountCents, Currency: ev.Currency},\n\t)",
+			"AmountCents: -ev.AmountCents, Currency: ev.Currency},\n\t)")
+	}
+	rt := &scripted.Runtime{Steps: []scripted.Step{rightFix}}
+	r := newRunner(s, root, rt, nil)
+	tk, err := r.Create(ctx, w, "Fix the unbalanced ledger posting in HandlePaymentCharged", nil, []string{"go test ./... passes"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var applied int
+	applyHidden := func(ctx context.Context, repoName, worktreePath, base string) error {
+		if repoName != "ledger-service" {
+			return nil
+		}
+		// Reset the patched file to its base state first (mirrors
+		// applyHiddenPatch) so re-applying on a later attempt is a no-op.
+		if _, err := gitops.Run(ctx, worktreePath, "checkout", base, "--", "internal/consumer/consumer_test.go"); err != nil {
+			return err
+		}
+		f, err := os.CreateTemp("", "hidden-*.patch")
+		if err != nil {
+			return err
+		}
+		defer os.Remove(f.Name())
+		if _, err := f.WriteString(patch + "\n"); err != nil { // gitops.Run trims the trailing newline; git apply needs it
+			return err
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
+		if _, err := gitops.Run(ctx, worktreePath, "apply", "--whitespace=nowarn", f.Name()); err != nil {
+			return err
+		}
+		applied++
+		return nil
+	}
+	got, err := r.Run(ctx, tk.ID, RunOptions{ApplyHidden: applyHidden})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if applied == 0 {
+		t.Fatal("ApplyHidden was never called — the verify would have run the base test")
+	}
+	// The targeted verify ran the post-fix hidden test (ApplyHidden applied it
+	// to the worktree before verification) and passed: the agent's correct fix
+	// is verified, instead of the verify failing on the base test it invalidated.
+	if !passedVerify(ctx, s, tk.ID, "targeted") {
+		t.Fatalf("targeted verify did not pass — ApplyHidden did not let the verify see the post-fix test (status=%s verify=%s)", got.Status, got.VerificationState)
+	}
+
+	// Counter-case: without ApplyHidden the verify runs the base test, which the
+	// fix just invalidated — it fails and never reports a passed verify.
+	tk2, err := r.Create(ctx, w, "Fix the unbalanced ledger posting in HandlePaymentCharged", nil, []string{"go test ./... passes"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt2 := &scripted.Runtime{Steps: []scripted.Step{rightFix}}
+	r2 := newRunner(s, root, rt2, nil)
+	if _, err := r2.Run(ctx, tk2.ID, RunOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if passedVerify(ctx, s, tk2.ID, "targeted") {
+		t.Fatalf("without ApplyHidden the targeted verify should fail on the base test, but it passed")
+	}
+}
+
+// passedVerify reports whether a verify.result event of the given scope passed
+// for the task.
+func passedVerify(ctx context.Context, s *store.Store, taskID, scope string) bool {
+	evs, _ := telemetry.Events(ctx, s.DB, taskID, 0, 1000)
+	for _, e := range evs {
+		if e.Kind != "verify.result" {
+			continue
+		}
+		var v struct {
+			Scope  string `json:"scope"`
+			Passed bool   `json:"passed"`
+		}
+		if json.Unmarshal(e.Data, &v) == nil && v.Scope == scope && v.Passed {
+			return true
+		}
+	}
+	return false
 }
 
 // TestContractCheck: the agent changes the event producer only; the

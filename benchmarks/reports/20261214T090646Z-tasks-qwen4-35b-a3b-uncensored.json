@@ -1,0 +1,193 @@
+{
+  "id": "suite-20261214T090646Z",
+  "model": "qwen4-35b-a3b-uncensored",
+  "started": "2026-12-14T09:06:46.442157065Z",
+  "finished": "2026-12-14T09:26:14.273823894Z",
+  "results": [
+    {
+      "id": "swe-django-10914",
+      "category": "swe-bench",
+      "model": "qwen4-35b-a3b-uncensored",
+      "success": false,
+      "task_status": "blocked",
+      "self_verified": false,
+      "tests_green": false,
+      "attempts": 3,
+      "local_tokens": 278498,
+      "generated_tokens": 78997,
+      "cached_prompt_tokens": 2747566,
+      "escalations": 0,
+      "local_only": false,
+      "condensations": 3,
+      "resumes": 0,
+      "wall_seconds": 1167.364348949,
+      "failed_checks": [
+        "django: sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests: …g table django_content_type\n    Creating table auth_permission\n    Creating table auth_group\n    Creating table auth_user\n    Creating table django_session\n    Creating table test_utils_car\n    Creating table test_utils_person\n    Creating table test_utils_possessedcar\n    Running deferred SQL…\nRunning migrations:\n  Applying admin.0001_initial… OK\n  Applying admin.0002_logentry_remove_auto_add… OK\n  Applying admin.0003_logentry_add_action_flag_choices… OK\n  Applying sites.0001_initial… OK\n  Applying sites.0002_alter_domain_unique… OK\nSystem check identified no issues (0 silenced).\n"
+      ],
+      "graded_on": "snapshot",
+      "group": "swe",
+      "split": "dev",
+      "task_id": "t20261214-93406f",
+      "state_dir": "~/.cache/boundedcode/bench-work/swe-django-10914-1797239206898681506/state",
+      "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bdeec80 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -304,7 +304,7 @@ FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/django/core/handlers/wsgi.py b/django/core/handlers/wsgi.py\nindex 47b008a..aee40a1 100644\n--- a/django/core/handlers/wsgi.py\n+++ b/django/core/handlers/wsgi.py\n@@ -1,4 +1,3 @@\n-import cgi\n import codecs\n import re\n from io import BytesIO\n@@ -10,6 +9,7 @@ from django.http import HttpRequest, QueryDict, parse_cookie\n from django.urls import set_script_prefix\n from django.utils.encoding import repercent_broken_unicode\n from django.utils.functional import cached_property\n+from django.utils.http import parse_header_parameters\n \n _slashes_re = re.compile(br'/+')\n \n@@ -80,7 +80,8 @@ class WSGIRequest(HttpRequest):\n         self.META['PATH_INFO'] = path_info\n         self.META['SCRIPT_NAME'] = script_name\n         self.method = environ['REQUEST_METHOD'].upper()\n-        self.content_type, self.content_params = cgi.parse_header(environ.get('CONTENT_TYPE', ''))\n+        self.content_type, self.content_params = parse_header_parameters(\n+            environ.get('CONTENT_TYPE', ''))\n         if 'charset' in self.content_params:\n             try:\n                 codecs.lookup(self.content_params['charset'])\ndiff --git a/django/core/management/templates.py b/django/core/management/templates.py\nindex 299b36b..f81e3b9 100644\n--- a/django/core/management/templates.py\n+++ b/django/core/management/templates.py\n@@ -1,4 +1,3 @@\n-import cgi\n import mimetypes\n import os\n import posixpath\n@@ -15,6 +14,7 @@ from django.core.management.base import BaseCommand, CommandError\n from django.core.management.utils import handle_extensions\n from django.template import Context, Engine\n from django.utils import archive\n+from django.utils.http import parse_header_parameters\n from django.utils.version import get_docs_version\n \n \n@@ -265,7 +265,7 @@ class TemplateCommand(BaseCommand):\n         # Trying to get better name from response headers\n         content_disposition = info.get('content-disposition')\n         if content_disposition:\n-            _, params = cgi.parse_header(content_disposition)\n+            _, params = parse_header_parameters(content_disposition)\n             guessed_filename = params.get('filename') or used_name\n         else:\n             guessed_filename = used_name\ndiff --git a/django/http/multipartparser.py b/django/http/multipartparser.py\nindex e235024..df3c1a9 100644\n--- a/django/http/multipartparser.py\n+++ b/django/http/multipartparser.py\n@@ -6,7 +6,7 @@ file upload handlers for processing.\n \"\"\"\n import base64\n import binascii\n-import cgi\n+import re\n from urllib.parse import unquote\n \n from django.conf import settings\n@@ -22,6 +22,8 @@ from django.utils.text import unescape_entities\n \n __all__ = ('MultiPartParser', 'MultiPartParserError', 'InputStreamExhausted')\n \n+_valid_boundary_re = re.compile(r'^[ -~]{0,200}[!-~]$')\n+\n \n class MultiPartParserError(Exception):\n     pass\n@@ -68,7 +70,7 @@ class MultiPartParser:\n         # Parse the header to get the boundary to split the parts.\n         ctypes, opts = parse_header(content_type.encode('ascii'))\n         boundary = opts.get('boundary')\n-        if not boundary or not cgi.valid_boundary(boundary):\n+        if not boundary or not _valid_boundary_re.match(boundary):\n             raise MultiPartParserError('Invalid boundary in multipart: %s' % boundary.decode())\n \n         # Content-Length should contain the length of the body we are about\ndiff --git a/django/utils/http.py b/django/utils/http.py\nindex 3def0e0..30f9661 100644\n--- a/django/utils/http.py\n+++ b/django/utils/http.py\n@@ -457,3 +457,24 @@ def escape_leading_slashes(url):\n     if url.startswith('//'):\n         url = '/%2F{}'.format(url[2:])\n     return url\n+\n+\n+def parse_header_parameters(value):\n+    \"\"\"\n+    Parse a Content-type like header and return the main value and a\n+    dictionary of parameters.\n+\n+    This replaces the cgi.parse_header() function, removed from the standard\n+    library in Python 3.13.\n+    \"\"\"\n+    parts = value.split(';')\n+    main = parts[0].strip()\n+    params = {}\n+    for part in parts[1:]:\n+        name, sep, val = part.partition('=')\n+        if sep:\n+            val = val.strip()\n+            if len(val) \u003e= 2 and val[0] == val[-1] == '\"':\n+                val = val[1:-1].replace('\\\\\\\\', '\\\\').replace('\\\\\"', '\"')\n+            params[name.strip().lower()] = val\n+    return main, params\ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+      "intel": {
+        "context_packs": 3,
+        "pack_tokens": 30453,
+        "code_tokens": 21125,
+        "serena_calls": 0,
+        "serena_errors": 0,
+        "serena_ms": 0,
+        "graph_calls": 24,
+        "graph_ms": 493.4359999999999,
+        "serena_symbols": 0,
+        "graph_symbols": 9,
+        "fallbacks": 0,
+        "agent_tool_calls": 115,
+        "agent_tools": {
+          "bash": 105,
+          "edit": 8,
+          "read": 2
+        }
+      },
+      "language": "python",
+      "calls": {
+        "calls": 109,
+        "inference_seconds": 1104.7917587170004,
+        "prefill_seconds": 168.27150000000003,
+        "decode_seconds": 870.0836999999999,
+        "reasoning_tokens": 64444,
+        "reasoning_count": "provider",
+        "cache_invalidations": 7,
+        "cache_invalidations_after_rewrite": 1,
+        "recomputed_prompt_tokens": 88092,
+        "failed_calls": 2,
+        "prompt_tokens": 2947919,
+        "peak_call": 55,
+        "generated_tokens": 79202
+      },
+      "verify_seconds": 3.4460000000000006,
+      "verify_runs": [
+        {
+          "repo": "django",
+          "scope": "targeted",
+          "passed": false,
+          "seconds": 1.167
+        },
+        {
+          "repo": "django",
+          "scope": "targeted",
+          "passed": false,
+          "seconds": 1.068
+        },
+        {
+          "repo": "django",
+          "scope": "targeted",
+          "passed": false,
+          "seconds": 1.211
+        }
+      ],
+      "stalls": [
+        "governor: 24520 reasoning tokens since the last productive action (last: first edit)",
+        "governor: 27625 reasoning tokens since the last productive action (none yet)",
+        "blocked: …sage…); the test environment or the approach needs changing, not more attempts"
+      ],
+      "failure_class": "model",
+      "resources": {
+        "harness_rss_mib": 38.6640625,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 102.99578809024183,
+        "samples": 1167
+      }
+    }
+  ],
+  "summary": {
+    "tasks": 1,
+    "verified": 0,
+    "success_rate": 0,
+    "local_only_completion_rate": 0,
+    "frontier_escalation_rate": 0,
+    "verified_tasks_per_hour": 0,
+    "attempts_per_successful_task": 0,
+    "wall_seconds_per_task": 1167.364348949,
+    "local_tokens_per_task": 278498,
+    "self_verified_but_hidden_failed": 0
+  },
+  "settings": {
+    "escalation_policy": "rules",
+    "frontier": false,
+    "max_attempts": 6,
+    "max_escalations": 2,
+    "max_local_tokens": 4000000,
+    "max_wall_clock": "4h0m0s",
+    "reasoning_history": "auto",
+    "speculative": "draft-mtp,draft=~/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf,n_max=3"
+  },
+  "environment": {
+    "build": "dev 7b617b42bf0c-dirty",
+    "os": "linux/amd64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpus": 16,
+    "mem_mib": 62741,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 595.112.07",
+    "model": {
+      "file": "~/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+      "profile": "qwen4-35b-a3b-uncensored",
+      "provider": "local",
+      "repo": "Qwen/Qwen4-35B-A3B",
+      "revision": "",
+      "sampling": {
+        "min_p": 0,
+        "presence_penalty": 0,
+        "repeat_penalty": 0,
+        "temperature": 1,
+        "top_k": 20,
+        "top_p": 0.95
+      },
+      "server": {
+        "batch_size": 1024,
+        "cache_reuse": 0,
+        "cache_type_k": "f16",
+        "cache_type_v": "f16",
+        "ctx_size": 65536,
+        "extra_args": [
+          "--fit",
+          "off",
+          "--predict",
+          "8192",
+          "--reasoning-effort",
+          "high"
+        ],
+        "flash_attn": "on",
+        "gpu_layers": 99,
+        "jinja": true,
+        "mlock": false,
+        "n_cpu_moe": 40,
+        "no_mmap": false,
+        "parallel": 1,
+        "reasoning": "",
+        "reasoning_budget": 4096,
+        "reasoning_budget_message": "\n\nI have reasoned enough. I will now act on my best plan.\n",
+        "speculative": {
+          "draft_file": "~/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+          "n_max": 3,
+          "type": "draft-mtp"
+        },
+        "threads": 6,
+        "ubatch_size": 1024
+      },
+      "sha256": "15de1f950864ffa55ab2dcfe1da06addb69cff87e83538afed2165024d329e05",
+      "size_bytes": 36007915296
+    },
+    "toolchains": {
+      "docker": "Docker version 29.10.2, build 57d3ebd",
+      "dotnet": "10.0.116",
+      "git": "git version 2.53.0",
+      "go": "go version go1.27.3 linux/amd64",
+      "java": "java version \"27.0.1.0.3\" 2026-10-25",
+      "javac": "javac 27.0.1.0.3",
+      "node": "v24.22.2",
+      "python3": "Python 3.14.4"
+    },
+    "tasks_sha256": "e652741c6674daa1"
+  }
+}

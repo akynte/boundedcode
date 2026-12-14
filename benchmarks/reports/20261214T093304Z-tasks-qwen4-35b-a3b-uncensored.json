@@ -1,0 +1,186 @@
+{
+  "id": "suite-20261214T093304Z",
+  "model": "qwen4-35b-a3b-uncensored",
+  "started": "2026-12-14T09:33:04.320575683Z",
+  "finished": "2026-12-14T09:47:02.096921829Z",
+  "results": [
+    {
+      "id": "swe-django-10914",
+      "category": "swe-bench",
+      "model": "qwen4-35b-a3b-uncensored",
+      "success": false,
+      "task_status": "blocked",
+      "self_verified": false,
+      "tests_green": false,
+      "attempts": 2,
+      "local_tokens": 175106,
+      "generated_tokens": 60573,
+      "cached_prompt_tokens": 1783157,
+      "escalations": 0,
+      "local_only": false,
+      "condensations": 2,
+      "resumes": 0,
+      "wall_seconds": 837.390864042,
+      "failed_checks": [
+        "django: sh -c PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests: …django/http/__init__.py\", line 2, in \u003cmodule\u003e\n    from django.http.request import (\n        HttpRequest, QueryDict, RawPostDataException, UnreadablePostError,\n    )\n  File \"~/.cache/boundedcode/bench-work/swe-django-10914-1797240784700298248/grade/django/django/http/request.py\", line 13, in \u003cmodule\u003e\n    from django.http.multipartparser import MultiPartParser, MultiPartParserError\n  File \"~/.cache/boundedcode/bench-work/swe-django-10914-1797240784700298248/grade/django/django/http/multipartparser.py\", line 9, in \u003cmodule\u003e\n    import cgi\nModuleNotFoundError: No module named 'cgi'\n"
+      ],
+      "graded_on": "snapshot",
+      "group": "swe",
+      "split": "dev",
+      "task_id": "t20261214-675cf9",
+      "state_dir": "~/.cache/boundedcode/bench-work/swe-django-10914-1797240784700298248/state",
+      "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bd37e5c 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -303,8 +303,9 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000\n FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n-# you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+# you'd pass directly to os.chmod; see\n+# https://docs.python.org/library/os.html#files-and-directories.\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\ndiff --git a/docs/ref/settings.txt b/docs/ref/settings.txt\nindex 46e99af..eba5bd2 100644\n--- a/docs/ref/settings.txt\n+++ b/docs/ref/settings.txt\n@@ -1484,7 +1484,7 @@ This value mirrors the functionality and caveats of the\n ``FILE_UPLOAD_PERMISSIONS``\n ---------------------------\n \n-Default: ``None``\n+Default: ``0o644``\n \n The numeric mode (i.e. ``0o644``) to set newly uploaded files to. For\n more information about what these modes mean, see the documentation for\n",
+      "intel": {
+        "context_packs": 2,
+        "pack_tokens": 17191,
+        "code_tokens": 13928,
+        "serena_calls": 0,
+        "serena_errors": 0,
+        "serena_ms": 0,
+        "graph_calls": 16,
+        "graph_ms": 265.808,
+        "serena_symbols": 0,
+        "graph_symbols": 6,
+        "fallbacks": 0,
+        "agent_tool_calls": 65,
+        "agent_tools": {
+          "bash": 61,
+          "edit": 3,
+          "read": 1
+        }
+      },
+      "language": "python",
+      "calls": {
+        "calls": 72,
+        "inference_seconds": 778.3725737089999,
+        "prefill_seconds": 98.4236,
+        "decode_seconds": 659.518,
+        "reasoning_tokens": 48378,
+        "reasoning_count": "provider",
+        "cache_invalidations": 7,
+        "cache_invalidations_after_rewrite": 1,
+        "recomputed_prompt_tokens": 48751,
+        "failed_calls": 1,
+        "prompt_tokens": 1899143,
+        "peak_call": 53,
+        "generated_tokens": 60896
+      },
+      "verify_seconds": 1.863,
+      "verify_runs": [
+        {
+          "repo": "django",
+          "scope": "targeted",
+          "passed": false,
+          "seconds": 1.122
+        },
+        {
+          "repo": "django",
+          "scope": "targeted",
+          "passed": false,
+          "seconds": 0.741
+        }
+      ],
+      "stalls": [
+        "governor: 28028 reasoning tokens since the last productive action (none yet)",
+        "blocked: … last):); the test environment or the approach needs changing, not more attempts"
+      ],
+      "failure_class": "model",
+      "resources": {
+        "harness_rss_mib": 41.58203125,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 98.04343981274751,
+        "samples": 837
+      }
+    }
+  ],
+  "summary": {
+    "tasks": 1,
+    "verified": 0,
+    "success_rate": 0,
+    "local_only_completion_rate": 0,
+    "frontier_escalation_rate": 0,
+    "verified_tasks_per_hour": 0,
+    "attempts_per_successful_task": 0,
+    "wall_seconds_per_task": 837.390864042,
+    "local_tokens_per_task": 175106,
+    "self_verified_but_hidden_failed": 0
+  },
+  "settings": {
+    "escalation_policy": "rules",
+    "frontier": false,
+    "max_attempts": 6,
+    "max_escalations": 2,
+    "max_local_tokens": 4000000,
+    "max_wall_clock": "4h0m0s",
+    "reasoning_history": "auto",
+    "speculative": "draft-mtp,draft=~/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf,n_max=3"
+  },
+  "environment": {
+    "build": "dev 7b617b42bf0c-dirty",
+    "os": "linux/amd64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpus": 16,
+    "mem_mib": 62741,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 595.112.07",
+    "model": {
+      "file": "~/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+      "profile": "qwen4-35b-a3b-uncensored",
+      "provider": "local",
+      "repo": "Qwen/Qwen4-35B-A3B",
+      "revision": "",
+      "sampling": {
+        "min_p": 0,
+        "presence_penalty": 0,
+        "repeat_penalty": 0,
+        "temperature": 1,
+        "top_k": 20,
+        "top_p": 0.95
+      },
+      "server": {
+        "batch_size": 1024,
+        "cache_reuse": 0,
+        "cache_type_k": "f16",
+        "cache_type_v": "f16",
+        "ctx_size": 65536,
+        "extra_args": [
+          "--fit",
+          "off",
+          "--predict",
+          "8192",
+          "--reasoning-effort",
+          "high"
+        ],
+        "flash_attn": "on",
+        "gpu_layers": 99,
+        "jinja": true,
+        "mlock": false,
+        "n_cpu_moe": 40,
+        "no_mmap": false,
+        "parallel": 1,
+        "reasoning": "",
+        "reasoning_budget": 4096,
+        "reasoning_budget_message": "\n\nI have reasoned enough. I will now act on my best plan.\n",
+        "speculative": {
+          "draft_file": "~/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+          "n_max": 3,
+          "type": "draft-mtp"
+        },
+        "threads": 6,
+        "ubatch_size": 1024
+      },
+      "sha256": "15de1f950864ffa55ab2dcfe1da06addb69cff87e83538afed2165024d329e05",
+      "size_bytes": 36007915296
+    },
+    "toolchains": {
+      "docker": "Docker version 29.10.2, build 57d3ebd",
+      "dotnet": "10.0.116",
+      "git": "git version 2.53.0",
+      "go": "go version go1.27.3 linux/amd64",
+      "java": "java version \"27.0.1.0.3\" 2026-10-25",
+      "javac": "javac 27.0.1.0.3",
+      "node": "v24.22.2",
+      "python3": "Python 3.14.4"
+    },
+    "tasks_sha256": "e652741c6674daa1"
+  }
+}

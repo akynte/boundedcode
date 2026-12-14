@@ -136,6 +136,19 @@ type Spec struct {
 	// uses it for its gateway server, which stays host-side behind the
 	// gateway's accounting, history and compatibility flags.
 	Tunnels []Tunnel
+	// Mounts are extra host paths exposed to the command inside the
+	// sandbox, at the given targets. They are the caller's explicit
+	// visibility requests (a task environment's venv, a dependency
+	// directory the worktree needs) on top of the visibility the box
+	// derives from its root, configured paths and git.
+	Mounts []Mount
+}
+
+// Mount is one host path exposed to a command inside the sandbox.
+type Mount struct {
+	Host     string // host-side path
+	Target   string // path inside the sandbox
+	ReadOnly bool
 }
 
 // Tunnel is one Unix-socket tunnel exposed to a command.
@@ -368,7 +381,7 @@ var dropEnv = map[string]bool{"SSH_AUTH_SOCK": true, "SSH_AGENT_PID": true, "GPG
 // command's additions and the git identity.
 func (b *Box) environment(s Spec) []string {
 	if b.Report().Level == LevelOff {
-		return append(os.Environ(), s.Env...) // on the host as they are
+		return mergeEnv(os.Environ(), s.Env) // on the host as they are
 	}
 	allow := map[string]bool{}
 	for _, n := range b.cfg.EnvAllow {
@@ -384,7 +397,30 @@ func (b *Box) environment(s Spec) []string {
 	}
 	out = append(out, b.identity()...)
 	out = append(out, "GIT_TERMINAL_PROMPT=0")
-	return append(out, s.Env...)
+	return mergeEnv(out, s.Env)
+}
+
+// mergeEnv appends additions over a base, dropping any base entry the
+// additions also set: a command's environment wins over the host's, so a
+// runtime or check can override PATH (or any other key) instead of merely
+// duplicating it and losing to the host's value.
+func mergeEnv(base, additions []string) []string {
+	if len(additions) == 0 {
+		return base
+	}
+	overridden := map[string]bool{}
+	for _, kv := range additions {
+		name, _, _ := strings.Cut(kv, "=")
+		overridden[name] = true
+	}
+	out := make([]string, 0, len(base)+len(additions))
+	for _, kv := range base {
+		name, _, _ := strings.Cut(kv, "=")
+		if !overridden[name] {
+			out = append(out, kv)
+		}
+	}
+	return append(out, additions...)
 }
 
 // identity carries the user's git name and e-mail into the sandbox, where

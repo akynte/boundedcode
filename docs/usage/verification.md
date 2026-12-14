@@ -310,3 +310,9 @@ configuration. A repository can override them in
 Verification runs offline, so a project's dependencies must already be
 installed. They can be in the checkout (`node_modules`, `.venv`, `vendor`)
 or in this machine's package caches (Go, Cargo, Maven, Gradle).
+
+Benchmark tasks can pin their own: `environment: {python, deps, setup}`
+provisions a per-checkout `.venv` with uv before the agent and the checks run,
+so the task's code finds the interpreter version and packages it declares
+(`internal/benchmark/venv.go`; an absent `environment` runs against the
+sandbox's system interpreter as before).

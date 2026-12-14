@@ -96,6 +96,14 @@ type RunOptions struct {
 	// writes to the checkout are refused (the container would otherwise run
 	// as the invoking user and could write). See t11-read-only-notes.
 	Readonly bool
+	// ApplyHidden applies a task's hidden acceptance inputs (SWE-bench
+	// test patches and hidden files) to a worktree just before it is
+	// verified, so the verify exercises the post-fix tests instead of the
+	// base ones. Without it the targeted verify runs the pre-fix test, which
+	// fails once the agent's fix lands and escalates a task that the hidden
+	// check already passed. repoName selects the hidden inputs belonging to
+	// one repository's worktree. Optional: nil applies nothing.
+	ApplyHidden func(ctx context.Context, repoName, worktreePath, base string) error
 }
 
 func (r *Runner) say(format string, args ...any) {
@@ -600,6 +608,20 @@ func (r *Runner) Run(ctx context.Context, taskID string, opt RunOptions) (*task.
 			// writes), so "no changes" is its success, not a failure.
 			sig, failSummary = "no-changes", "the agent made no changes"
 		} else {
+			// The hidden acceptance inputs (test patches / hidden files) are
+			// applied to the worktrees now, after the agent's change is
+			// checkpointed and before the verify runs: the verify must exercise
+			// the post-fix tests, or it fails on the base test the agent just
+			// changed and escalates an already-correct task. Idempotent (the
+			// patch resets its files to base first), so re-applying on a later
+			// attempt is safe.
+			if opt.ApplyHidden != nil {
+				for _, w := range wts {
+					if err := opt.ApplyHidden(ctx, w.RepoName, w.Path, w.BaseCommit); err != nil {
+						r.say("hidden acceptance %s: %v", w.RepoName, err)
+					}
+				}
+			}
 			passed, sig, failSummary, _ = r.verifyAll(ctx, t, wts, verify.Targeted)
 			if passed {
 				t.VerificationState = "targeted_pass"

@@ -96,7 +96,24 @@ func (None) Command(ctx context.Context, s Spec) (*exec.Cmd, error) {
 	}
 	cmd := exec.CommandContext(ctx, s.Argv[0], s.Argv[1:]...)
 	cmd.Dir = s.Workdir
-	cmd.Env = append(scrubbedEnv(), envList(s.Env)...)
+	// The command's environment wins over the host's: a key s.Env sets
+	// replaces the host's value instead of duplicating it and losing to the
+	// host's (first) entry — the same mergeEnv semantics the box uses.
+	add := envList(s.Env)
+	over := map[string]bool{}
+	for _, kv := range add {
+		k, _, _ := strings.Cut(kv, "=")
+		over[k] = true
+	}
+	base := scrubbedEnv()
+	env := make([]string, 0, len(base)+len(add))
+	for _, kv := range base {
+		k, _, _ := strings.Cut(kv, "=")
+		if !over[k] {
+			env = append(env, kv)
+		}
+	}
+	cmd.Env = append(env, add...)
 	ownGroup(cmd)
 	return cmd, nil
 }

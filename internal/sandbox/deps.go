@@ -22,8 +22,8 @@ import (
 var DependencyDirNames = map[string]func(dir string) bool{
 	"node_modules": func(string) bool { return true },
 	// Python virtual environments.
-	".venv": isVenv,
-	"venv":  isVenv,
+	".venv": IsVenv,
+	"venv":  IsVenv,
 	// Composer (vendor/autoload.php) and Bundler (vendor/bundle).
 	"vendor": func(dir string) bool {
 		return fileExists(filepath.Join(dir, "autoload.php")) || isDir(filepath.Join(dir, "bundle"))
@@ -32,7 +32,10 @@ var DependencyDirNames = map[string]func(dir string) bool{
 	".bundle": func(dir string) bool { return fileExists(filepath.Join(dir, "config")) },
 }
 
-func isVenv(dir string) bool { return fileExists(filepath.Join(dir, "pyvenv.cfg")) }
+// IsVenv reports whether dir holds a virtualenv interpreter (the
+// pyvenv.cfg marker). It is exported so callers building a sandbox spec can
+// decide whether a task environment's venv belongs on PATH.
+func IsVenv(dir string) bool { return fileExists(filepath.Join(dir, "pyvenv.cfg")) }
 
 func fileExists(p string) bool {
 	st, err := os.Stat(p)

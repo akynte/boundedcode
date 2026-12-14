@@ -49,9 +49,10 @@ func (e Execbox) Isolated() bool {
 
 // Command implements Sandbox. The sandbox Spec carries the extra context
 // execbox needs (proxy hosts, the gateway tunnel, network audit); Mounts
-// and Scratch are not forwarded: execbox derives visibility from the
-// project root, the box's configured paths and git, and caches from the
-// box's cache and tool directories.
+// are forwarded as the caller's explicit visibility requests (a task
+// environment's venv, a dependency directory the worktree needs), while
+// Scratch is not: execbox derives caches from the box's cache and tool
+// directories.
 func (e Execbox) Command(ctx context.Context, s Spec) (*exec.Cmd, error) {
 	box := e.Box
 	if box == nil {
@@ -73,11 +74,16 @@ func (e Execbox) Command(ctx context.Context, s Spec) (*exec.Cmd, error) {
 	if rep.Level != execbox.LevelStrong && !rep.ByConfig {
 		return nil, fmt.Errorf("execbox: containment is %q (%v); pass --unsafe-no-sandbox for host execution, set sandbox.backend, or configure a docker image", rep.Level, rep.Missing)
 	}
+	mounts := make([]execbox.Mount, 0, len(s.Mounts))
+	for _, m := range s.Mounts {
+		mounts = append(mounts, execbox.Mount{Host: m.Host, Target: m.Target, ReadOnly: m.ReadOnly})
+	}
 	es := execbox.Spec{
-		Argv:  s.Argv,
-		Dir:   s.Workdir,
-		Hosts: s.Hosts,
-		OnNet: s.OnNet,
+		Argv:   s.Argv,
+		Dir:    s.Workdir,
+		Hosts:  s.Hosts,
+		OnNet:  s.OnNet,
+		Mounts: mounts,
 	}
 	if s.Tunnel != nil {
 		es.Tunnels = []execbox.Tunnel{{Socket: s.Tunnel.Socket, Port: s.Tunnel.Port}}

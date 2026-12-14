@@ -165,6 +165,14 @@ func (r *Runtime) Open(ctx context.Context, req agent.OpenRequest) (agent.Sessio
 	var scratch []string
 	var masks []string
 	env := map[string]string{"PATH": childPATH(r.NodeDir)}
+	// A task environment's venv, mounted from the checkout by the
+	// orchestrator's DependencyMounts; its bin goes first so the agent's
+	// python3 and pip resolve into it.
+	for _, dm := range req.DependencyMounts {
+		if filepath.Base(dm.Target) == ".venv" {
+			env["PATH"] = filepath.Join(dm.Target, "bin") + string(os.PathListSeparator) + env["PATH"]
+		}
+	}
 	if sb.Isolated() {
 		for _, dm := range req.DependencyMounts {
 			mounts = append(mounts, sandbox.Mount{Host: dm.Host, Target: dm.Target, ReadOnly: true})

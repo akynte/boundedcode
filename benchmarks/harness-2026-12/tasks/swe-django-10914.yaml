@@ -8,17 +8,27 @@ language: python
 sources:
   django: git:https://github.com/django/django@e7fd69d051eaa67cb17f172a39b57253e9cb831a
 repos: [django]
+# Django's test suite needs python3.11 (cgi and friends were removed in
+# 3.13); the host python3 is 3.14. uv provisions the venv, mounted into
+# the agent and check sandboxes with its bin on PATH.
+environment:
+  python: "3.11"
+  # Django's install_requires at this commit (setup.py): pytz and sqlparse.
+  deps: [pytz, sqlparse]
 setup:
   - repo: django
     file: .boundedcode/verification.yaml
     new: |
       stages:
         - name: python-test
-          run: [sh, -c, "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests"]
+          run: [sh, -c, "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests.OverrideSettingsTests.test_override_file_upload_permissions"]
           timeout: 10m
           tests: true
-# Verification is scoped to the whole test_utils.tests module (Django's own
-# runner, which sets up the test database).
+# Verification and the hidden check are scoped to this instance's
+# FAIL_TO_PASS test (test_override_file_upload_permissions). The rest of
+# test_utils.tests carries environment-version failures unrelated to the task
+# (html.parser treats `</ div>` as a bogus comment; the DB-feature allowlist
+# tests raise), so the whole module is not a clean signal here.
 request: >-
   You are working in a checkout of the repository django/django. Fix the
   issue below by editing the source code.
@@ -26,9 +36,10 @@ request: >-
   The default FILE_UPLOAD_PERMISSIONS is None, so uploaded files get
   inconsistent permissions: MemoryFileUploadHandler leaves the
   umask-masked default, while TemporaryFileUploadHandler
-  (NamedTemporaryFile + rename) produces 0o600. Set the default to 0o644
-  so files saved via FileSystemStorage always get consistent
-  permissions.
+  (NamedTemporaryFile + rename) produces 0o600. Set the FILE_UPLOAD_PERMISSIONS
+  setting's default to 0o644 (the module-level constant in
+  django/conf/global_settings.py) so files saved via FileSystemStorage always
+  get consistent permissions.
   
   Rules: explore the code, then make a minimal, correct fix in the
   library source. Do NOT edit or add tests. Do NOT run git commit. Do
@@ -60,7 +71,7 @@ checks:
     run: [
       sh,
       -c,
-      "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests",
+      "PYTHONPATH=. python3 tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 test_utils.tests.OverrideSettingsTests.test_override_file_upload_permissions",
     ]
 timeout: 45m
 group: swe

@@ -125,6 +125,19 @@ func (bwrapBackend) wrap(b *Box, s Spec, ph *proxyHandle, tmp string) ([]string,
 	for _, p := range hp.gitRO {
 		a = append(a, "--ro-bind", p, p)
 	}
+	// The caller's explicit visibility requests (a task environment's venv,
+	// a dependency directory the worktree needs) bind on top of the derived
+	// visibility, so they win over the hidden-home default.
+	for _, m := range s.Mounts {
+		if m.Host == "" || m.Target == "" || !filepath.IsAbs(m.Host) || !filepath.IsAbs(m.Target) {
+			continue
+		}
+		if m.ReadOnly {
+			a = append(a, "--ro-bind", m.Host, m.Target)
+		} else {
+			a = append(a, "--bind", m.Host, m.Target)
+		}
+	}
 	visible := append(append(append([]string{b.root}, hp.pathBinds...), hp.read...), hp.write...)
 	for _, p := range hp.masks {
 		shown := false

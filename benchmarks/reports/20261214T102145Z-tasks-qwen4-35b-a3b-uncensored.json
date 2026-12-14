@@ -1,0 +1,186 @@
+{
+  "id": "suite-20261214T102145Z",
+  "model": "qwen4-35b-a3b-uncensored",
+  "started": "2026-12-14T10:21:45.231736091Z",
+  "finished": "2026-12-14T10:32:04.400972106Z",
+  "results": [
+    {
+      "id": "swe-django-10914",
+      "category": "swe-bench",
+      "model": "qwen4-35b-a3b-uncensored",
+      "success": false,
+      "task_status": "blocked",
+      "self_verified": false,
+      "tests_green": false,
+      "attempts": 2,
+      "local_tokens": 107745,
+      "generated_tokens": 32511,
+      "cached_prompt_tokens": 596918,
+      "escalations": 0,
+      "local_only": false,
+      "condensations": 1,
+      "resumes": 0,
+      "wall_seconds": 618.813817693,
+      "failed_checks": [
+        "django: sh -c echo DEBUG-PATH=$PATH; command -v python3; python3 --version; ls .venv/bin/python3 2\u003e\u00261; false: …ent/bin:/run/user/1000/fnm_multishells/973878_1797076774370/bin:~/.local/share/fnm:~/.sdkman/candidates/gradle/current/bin:~/.opencode/bin:~/boundedcode/bin:~/.nvm/versions/node/v24.22.0/bin:~/.local/bin:~/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin:~/.dotnet/tools:/usr/local/go/bin:/usr/local/go/bin:~/go/bin\n~/.cache/boundedcode/bench-work/swe-django-10914-1797243705576902763/grade/django/.venv/bin/python3\nPython 3.11.18\n.venv/bin/python3\n"
+      ],
+      "graded_on": "snapshot",
+      "group": "swe",
+      "split": "dev",
+      "task_id": "t20261214-10dbb4",
+      "state_dir": "~/.cache/boundedcode/bench-work/swe-django-10914-1797243705576902763/state",
+      "agent_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex acee988..bdeec80 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -304,7 +304,7 @@ FILE_UPLOAD_TEMP_DIR = None\n \n # The numeric mode to set newly-uploaded files to. The value should be a mode\n # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n-FILE_UPLOAD_PERMISSIONS = None\n+FILE_UPLOAD_PERMISSIONS = 0o644\n \n # The numeric mode to assign to newly-created directories, when uploading files.\n # The value should be a mode as you'd pass to os.chmod;\n",
+      "intel": {
+        "context_packs": 2,
+        "pack_tokens": 16845,
+        "code_tokens": 13928,
+        "serena_calls": 0,
+        "serena_errors": 0,
+        "serena_ms": 0,
+        "graph_calls": 16,
+        "graph_ms": 253.094,
+        "serena_symbols": 0,
+        "graph_symbols": 6,
+        "fallbacks": 0,
+        "agent_tool_calls": 31,
+        "agent_tools": {
+          "bash": 28,
+          "edit": 1,
+          "read": 2
+        }
+      },
+      "language": "python",
+      "calls": {
+        "calls": 36,
+        "inference_seconds": 566.535529754,
+        "prefill_seconds": 60.024899999999995,
+        "decode_seconds": 363.614,
+        "reasoning_tokens": 27400,
+        "reasoning_count": "provider",
+        "cache_invalidations": 4,
+        "cache_invalidations_after_rewrite": 1,
+        "recomputed_prompt_tokens": 31712,
+        "failed_calls": 1,
+        "prompt_tokens": 673004,
+        "peak_call": 28,
+        "generated_tokens": 32732
+      },
+      "verify_seconds": 2.044,
+      "verify_runs": [
+        {
+          "repo": "django",
+          "scope": "targeted",
+          "passed": false,
+          "seconds": 0.791
+        },
+        {
+          "repo": "django",
+          "scope": "targeted",
+          "passed": false,
+          "seconds": 1.253
+        }
+      ],
+      "stalls": [
+        "governor: 25201 reasoning tokens since the last productive action (none yet)",
+        "blocked: … last):); the test environment or the approach needs changing, not more attempts"
+      ],
+      "failure_class": "model",
+      "resources": {
+        "harness_rss_mib": 39.03125,
+        "gpu_mem_used_mib": 7501,
+        "cpu_percent_peak": 103.03100738773536,
+        "samples": 618
+      }
+    }
+  ],
+  "summary": {
+    "tasks": 1,
+    "verified": 0,
+    "success_rate": 0,
+    "local_only_completion_rate": 0,
+    "frontier_escalation_rate": 0,
+    "verified_tasks_per_hour": 0,
+    "attempts_per_successful_task": 0,
+    "wall_seconds_per_task": 618.813817693,
+    "local_tokens_per_task": 107745,
+    "self_verified_but_hidden_failed": 0
+  },
+  "settings": {
+    "escalation_policy": "rules",
+    "frontier": false,
+    "max_attempts": 6,
+    "max_escalations": 2,
+    "max_local_tokens": 4000000,
+    "max_wall_clock": "4h0m0s",
+    "reasoning_history": "auto",
+    "speculative": "draft-mtp,draft=~/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf,n_max=3"
+  },
+  "environment": {
+    "build": "dev 7b617b42bf0c-dirty",
+    "os": "linux/amd64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpus": 16,
+    "mem_mib": 62741,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 595.112.07",
+    "model": {
+      "file": "~/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+      "profile": "qwen4-35b-a3b-uncensored",
+      "provider": "local",
+      "repo": "Qwen/Qwen4-35B-A3B",
+      "revision": "",
+      "sampling": {
+        "min_p": 0,
+        "presence_penalty": 0,
+        "repeat_penalty": 0,
+        "temperature": 1,
+        "top_k": 20,
+        "top_p": 0.95
+      },
+      "server": {
+        "batch_size": 1024,
+        "cache_reuse": 0,
+        "cache_type_k": "f16",
+        "cache_type_v": "f16",
+        "ctx_size": 65536,
+        "extra_args": [
+          "--fit",
+          "off",
+          "--predict",
+          "8192",
+          "--reasoning-effort",
+          "high"
+        ],
+        "flash_attn": "on",
+        "gpu_layers": 99,
+        "jinja": true,
+        "mlock": false,
+        "n_cpu_moe": 40,
+        "no_mmap": false,
+        "parallel": 1,
+        "reasoning": "",
+        "reasoning_budget": 4096,
+        "reasoning_budget_message": "\n\nI have reasoned enough. I will now act on my best plan.\n",
+        "speculative": {
+          "draft_file": "~/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+          "n_max": 3,
+          "type": "draft-mtp"
+        },
+        "threads": 6,
+        "ubatch_size": 1024
+      },
+      "sha256": "15de1f950864ffa55ab2dcfe1da06addb69cff87e83538afed2165024d329e05",
+      "size_bytes": 36007915296
+    },
+    "toolchains": {
+      "docker": "Docker version 29.10.2, build 57d3ebd",
+      "dotnet": "10.0.116",
+      "git": "git version 2.53.0",
+      "go": "go version go1.27.3 linux/amd64",
+      "java": "java version \"27.0.1.0.3\" 2026-10-25",
+      "javac": "javac 27.0.1.0.3",
+      "node": "v24.22.2",
+      "python3": "Python 3.14.4"
+    },
+    "tasks_sha256": "9a3122a6ad0ce5ba"
+  }
+}

@@ -474,6 +474,10 @@ func (d *DirectRunner) runOne(ctx context.Context, model string, spec TaskSpec) 
 		res.Error = "materialize: " + err.Error()
 		return res
 	}
+	if err := provisionRepos(ctx, repos, spec.Environment); err != nil {
+		res.Error = "environment: " + err.Error()
+		return res
+	}
 	if spec.Readonly {
 		if err := makeReadonly(repos); err != nil {
 			res.Error = err.Error()

@@ -791,6 +791,26 @@ func (e *Engine) specIn(t RepoTarget, workdir string, argv []string) (sandbox.Sp
 		mounts = append(mounts, deps.Mounts...)
 		scratch = deps.Scratch
 	}
+	// A task environment's venv lives in the materialized repo (t.Source).
+	// Inside the sandbox only the worktree is bound, so mount the venv at the
+	// worktree to make it visible; on the host the mount is ignored and the
+	// venv is reached through t.Source/.venv. Put both bins ahead of the host
+	// PATH so the verification's python3 and pip resolve into the venv
+	// whichever way the command runs. This is gated on IsVenv, not Isolated():
+	// an Execbox with no Box reports Isolated() false, yet Command still
+	// sandboxes with bwrap.
+	if t.Source != "" && sandbox.IsVenv(filepath.Join(t.Source, ".venv")) {
+		mounts = append(mounts, sandbox.Mount{
+			Host:     filepath.Join(t.Source, ".venv"),
+			Target:   filepath.Join(t.Worktree, ".venv"),
+			ReadOnly: true,
+		})
+		venvBins := strings.Join([]string{
+			filepath.Join(t.Worktree, ".venv", "bin"),
+			filepath.Join(t.Source, ".venv", "bin"),
+		}, string(os.PathListSeparator))
+		env["PATH"] = venvBins + string(os.PathListSeparator) + os.Getenv("PATH")
+	}
 	var masks []string
 	secrets, err := policy.FindSecretPaths(t.Worktree, policy.MaxSecretMasks)
 	if err != nil {
