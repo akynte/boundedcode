@@ -595,7 +595,10 @@ type EscalationConfig struct {
 func Defaults() Config {
 	return Config{
 		Version:      CurrentVersion,
-		DefaultModel: "qwen3.6-35b-a3b",
+		// qwen4 is the model Strata serves locally and the one the
+		// harness-2026-12 benchmark ran on; qwen3.6-35b-a3b (the previous
+		// default, ADR-0007) remains an explicit choice via -m or the config.
+		DefaultModel: "qwen4-35b-a3b-uncensored",
 		Inference: InferenceConfig{
 			Provider: "local",
 			Mode:     "managed", ServerBinary: "llama-server", BenchBinary: "llama-bench",

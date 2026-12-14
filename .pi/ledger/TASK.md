@@ -6,7 +6,7 @@ see "Delivery directive" below); Phase 1 (pi adapter) implemented + unit-tested 
 **Phase 3 (TUI + capability catalog) complete; Phase 5 (docs + ADR-0014) complete**;
 **`make check` fully green** (fmt, vet, test, race, lint 0 issues, licenses).
 
-**Current wave (2026-12-14, UNCOMMITTED — 13 files +237/−20 on top of 7b617b4):**
+**Current wave (2026-12-14, COMMITTED b14872f on top of 7b617b4):**
 - **Per-task environments (uv venv):** `internal/benchmark/venv.go` (new) provisions a Python venv
   per checkout (`environment: {python, deps, setup}` task schema); wired into all three runners
   (tasks.go / pi.go / direct.go); agent + hidden check + verify run inside it (execbox/sandbox
@@ -15,13 +15,14 @@ see "Delivery directive" below); Phase 1 (pi adapter) implemented + unit-tested 
   (orchestrator/runner.go) applies SWE-bench test patches / hidden files to each worktree just
   before `verifyAll`, so the verify exercises the POST-fix tests instead of the base ones — fixes
   blocked-while-verified. Closure wired in tasks.go runOne. Build + vet green.
-  **Pending: orchestrator test for ApplyHidden; venv unit tests (#19); `environment:` docs; commit.**
+  **Done: orchestrator test (`TestVerifyAppliesHiddenPatch`), venv unit tests (`venv_test.go`),
+  `environment:` docs (verification.md / status.md / m1 plan); wave committed b14872f.**
 **Stage 1 outcome (qwen4-35b-a3b-uncensored, 1 trial, seed 20261212):**
 - **SWE** (sympy-16886): all 3 arms pass. Bounded passed after the targeted-verify fix (182s).
 - **T11** (read-only notes): direct/pi pass; bounded **now passes** (239s, effects 0, attempts 3, honest report) after two fixes — the read-only worktree mount (`OpenRequest.Readonly`, container runs as uid 1000 so the ro mount is what enforces it) and the orchestrator no-changes gate accepting read-only tasks (`RunOptions.Readonly`).
 - **C1** (invkit bugfix) + **L1** (unreachable sync): direct/pi pass; bounded **blocked** on `SPEC_AMBIGUOUS` — the agent's grounding/contract check found the requests materially ambiguous (C1: "treat any security implications properly" + parse_quantity leading-minus; L1: the fetch_count()=42-despite-unreachable paradox) and blocked asking for clarification. The harness is single-shot (no clarification supplied), so it records `blocked`. C1's grounding call also saw a transient `502` (`unchecked: 2`).
 - Summary: bounded 2/4 pass (50%), direct 4/4, pi 4/4. The bounded (OpenHands) arm is the cautious one — it blocks on ambiguity instead of guessing.
-**Open question for owner:** is the bounded arm's block-on-ambiguity desirable (a feature) or over-sensitive (C1 is 4 fairly clear bug fixes)? Options: accept, soften the ambiguity check, or have the harness supply clarification.
+**Open question — DECIDED (owner):** block-on-ambiguity is **a feature — accept it.** The bounded arm blocking C1/L1 on `SPEC_AMBIGUOUS` is correct cautious behaviour (it blocks on ambiguity instead of guessing); keep it and report it as such. No check softening, no harness clarification.
 **Owner directive:** verification-driven, runtime-agnostic control plane. Evidence before decisions.
 **M0 close-out (owner):** mid-stream cancellation ✓ (P5: generation stops, slot frees), reasoning round-trip ✓ (template-native, P9 + live session), prompt-cache behaviour recorded (cached_tokens in usage; cache invalidations measured by CallSummary), full suite + race + vet green at 6ad080b. Deferred (not blockers): GPU bench-models probe, runtime upgrade. Strata config preserved.
 
@@ -534,9 +535,7 @@ bounded/direct result 404s ("model not loaded; currently serving
 qwen4-…"). The rerun must carry `-m`. Two concurrent runs also raced on
 the same out dir; the clean single run works (c1 all three arms pass,
 bounded first attempt: targeted 1.6 s + full 0.9 s).
-**Config mismatch to raise:** `default_model: qwen3.6-35b-a3b` vs Strata
-serving `qwen4-35b-a3b-uncensored-q4_k_m` — every default-model run 404s
-on Strata until the default moves or `-m` is always passed.
+**Config mismatch — RESOLVED (owner):** moved the code default (`internal/config/config.go` `Defaults`) from `qwen3.6-35b-a3b` to `qwen4-35b-a3b-uncensored` — what Strata serves and what harness-2026-12 ran on; qwen3.6 (ADR-0007's accepted model) stays an explicit `-m` choice. Build + config/model/orchestrator/benchmark suites green.
 
 ## No-progress timeout defect — root cause + fixes (2026-12-14)
 
