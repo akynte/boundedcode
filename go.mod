@@ -1,6 +1,6 @@
 module github.com/akynte/boundedcode
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/anthropics/anthropic-sdk-go v1.79.0

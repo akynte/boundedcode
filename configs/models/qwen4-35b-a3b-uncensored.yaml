@@ -6,8 +6,9 @@
 # uncensored quants live at AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF. The
 # GGUF below is the local Q4_K_M build (2026-12-12) the `qwen4 unc` Strata
 # preset serves (~98 tok/s on the reference machine), identified by size and
-# sha256; `file` is absolute because the weights live outside this project's
-# models dir. Catalog research: docs/design/model-catalog-research-2026-10.md.
+# sha256; `file` follows the catalog convention (a models-dir-relative name),
+# and hosts that keep the weights elsewhere link them into their models dir.
+# Catalog research: docs/design/model-catalog-research-2026-10.md.
 name: qwen4-35b-a3b-uncensored
 display_name: Qwen4-35B-A3B Uncensored (Q4_K_M GGUF)
 description: "Uncensored 35B MoE with hybrid linear attention: the fastest decoder in the catalog. Experimental — not yet benchmarked by BoundedCode."
@@ -26,7 +27,7 @@ capabilities:
   limitations:
     - "Hybrid attention with recurrent (Gated DeltaNet) layers: a cached prompt prefix is reused only up to a context checkpoint."
     - "Thinks by default: a request with a small max_tokens can end inside the thinking, with no answer, unless it sets enable_thinking false."
-file: /home/ali/qwen4-local/models/OpenUncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
+file: Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
 source:
   repo: Qwen/Qwen4-35B-A3B
   base_model: Qwen/Qwen4-35B-A3B
@@ -68,7 +69,7 @@ server:
     type: draft-mtp
     # The MTP head of the same uncensored build, packaged separately
     # (1288913056 bytes, 2026-12-12).
-    draft_file: /home/ali/qwen4-local/models/OpenUncensored/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
+    draft_file: mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
     n_max: 3
   extra_args:
     - "--fit"

@@ -139,7 +139,7 @@ model for one task.
 
 | Key | Default | Notes |
 |---|---|---|
-| `runtime` | `openhands` | The agent runtime: `openhands` (the JSON-RPC/stdio adapter, ADR-0004) or `pi` (the Pi coding agent in RPC mode — the provisional primary runtime, ADR-0014). A scripted runtime exists for Go tests and cannot be selected here. |
+| `runtime` | `pi` on Linux, `openhands` elsewhere | The agent runtime: `pi` (the Pi coding agent in RPC mode — the primary runtime on Linux, contained by `sandbox.kind: execbox`, ADR-0014) or `openhands` (the JSON-RPC/stdio adapter in a container, ADR-0004 — the default where the container image is the verified containment). Both are supported on every platform; a scripted runtime exists for Go tests and cannot be selected here. |
 | `binary` | empty | The Pi executable's path (`agent.runtime: pi`); empty resolves `pi` from PATH. |
 | `thinking` | empty | Pi's reasoning level (`off\|minimal\|low\|medium\|high\|xhigh\|max`, `agent.runtime: pi`); empty keeps Pi's default. The per-model thinking budget stays in the model profile (`server.reasoning_budget`). |
 | `adapter_dir` | empty | The OpenHands adapter project (`adapters/openhands/python`). Needed when `sandbox.kind` is `none`. |
@@ -294,7 +294,7 @@ denies.
 
 | Key | Default | Notes |
 |---|---|---|
-| `kind` | `docker` | The agent sandbox: `docker` (container image with the toolchain), `execbox` (bubblewrap/landlock containment for the Pi worker, ADR-0014 — fails closed when the box is not strong), or `none` (agent tools on the host, development only). |
+| `kind` | `execbox` on Linux, `docker` elsewhere | The agent sandbox: `execbox` (bubblewrap/landlock containment for the Pi worker, ADR-0014 — fails closed when the box is not strong), `docker` (container image with the toolchain), or `none` (agent tools on the host, development only). |
 | `engine` | `docker` | `docker` or `podman` (when `kind` is `docker`). |
 | `network` | `none` | `none` or `bridge` (when `kind` is `docker`). |
 | `memory` | `8g` | Container memory limit (when `kind` is `docker`). |

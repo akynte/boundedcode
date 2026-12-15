@@ -3,6 +3,12 @@
 Status: accepted (2026-12-13). Amends ADR-0004 (adapter protocol); relates to
 ADR-0003 (container sandbox) and ADR-0011 (direct mode).
 
+> **Update (release, v0.1.0-alpha.8):** the contained execution path passed
+> the release checks, so Pi is now the **default** runtime on Linux
+> (`agent.runtime: pi` + `sandbox.kind: execbox` in the built-in defaults).
+> OpenHands remains the default on platforms without an execbox backend and
+> remains a fully supported fallback everywhere.
+
 ## Context
 
 The runtime seam (ADR-0004) had one implementation: the OpenHands adapter,

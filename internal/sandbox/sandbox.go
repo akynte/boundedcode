@@ -113,7 +113,8 @@ func (None) Command(ctx context.Context, s Spec) (*exec.Cmd, error) {
 			env = append(env, kv)
 		}
 	}
-	cmd.Env = append(env, add...)
+	env = append(env, add...)
+	cmd.Env = env
 	ownGroup(cmd)
 	return cmd, nil
 }

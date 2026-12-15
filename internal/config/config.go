@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -591,10 +592,23 @@ type EscalationConfig struct {
 	HighRiskReview    []string `yaml:"high_risk_review"`
 }
 
-// Defaults returns the built-in configuration.
+// Defaults returns the built-in defaults.
+//
+// The default agent runtime is pi on Linux — the Pi coding agent in RPC
+// mode contained by execbox/bubblewrap, the verified containment path
+// (ADR-0014) — and openhands elsewhere, where the container image is the
+// verified containment and the pi image is not built yet. Both runtimes
+// are fully supported on every platform (`agent.runtime`); pi also runs
+// unsandboxed anywhere with `sandbox.kind: none` + --unsafe-no-sandbox.
 func Defaults() Config {
+	agentRuntime := "openhands"
+	sandboxKind := "docker"
+	if runtime.GOOS == "linux" {
+		agentRuntime = "pi"
+		sandboxKind = "execbox"
+	}
 	return Config{
-		Version:      CurrentVersion,
+		Version: CurrentVersion,
 		// qwen4 is the model Strata serves locally and the one the
 		// harness-2026-12 benchmark ran on; qwen3.6-35b-a3b (the previous
 		// default, ADR-0007) remains an explicit choice via -m or the config.
@@ -610,7 +624,7 @@ func Defaults() Config {
 		Direct: DirectConfig{Approval: "edits", MaxTurns: 80, CommandTimeout: Duration(3 * time.Minute), Mode: "auto", MaxFiles: 8,
 			Instructions: []string{"AGENTS.md", "BOUNDEDCODE.md", "CLAUDE.md", ".boundedcode/instructions.md"}},
 		Agent: AgentConfig{
-			Runtime: "openhands", Image: "boundedcode-openhands:local",
+			Runtime: agentRuntime, Image: "boundedcode-openhands:local",
 			MaxIterations: 150, CondenserMaxEvents: 80, MaxOutputTokens: 8192,
 			Strategy: StrategyBudget{NoProgressTokens: 40000, NoProgressReasoningTokens: 24000, MaxTokens: 50000, MaxDuration: Duration(35 * time.Minute)},
 		},
@@ -621,7 +635,7 @@ func Defaults() Config {
 			Enabled: false, Provider: "codex", Binary: "codex",
 			RequireApproval: true, MaxPacketTokens: 24000, Timeout: Duration(15 * time.Minute), Contain: true,
 		},
-		Sandbox: SandboxConfig{Kind: "docker", Engine: "docker", Network: "none", Memory: "8g", CPUs: "8"},
+		Sandbox: SandboxConfig{Kind: sandboxKind, Engine: "docker", Network: "none", Memory: "8g", CPUs: "8"},
 		Budgets: Budgets{
 			MaxAttempts: 6, MaxWallClock: Duration(4 * time.Hour), MaxLocalTokens: 4_000_000,
 			MaxEscalations: 2, ContextPackTokens: 24000,

@@ -111,13 +111,17 @@ func runDoctor(ctx context.Context, app *App) []check {
 	add(versionCheck(ctx, "go", "go", []string{"version"}, false, "needed to build and verify Go repositories outside containers"))
 	add(versionCheck(ctx, "python3", "python3", []string{"--version"}, false, "the OpenHands adapter needs Python >= 3.12 (uv can provide it)"))
 	add(adapterCheck(app))
+	add(agentRuntimeCheck(app))
 	// engineErr is why the container engine cannot run the sandbox (nil:
 	// it can); the image is only checked against a working engine.
 	var engineErr error
-	if cfg.Sandbox.Kind == "docker" {
+	switch cfg.Sandbox.Kind {
+	case "docker":
 		add(engineCheck(ctx, cfg.Sandbox.Engine, &engineErr))
-	} else {
-		add(check{"container engine", statusWarn, "sandbox.kind is none: agent tools run unsandboxed", "use docker for autonomous tasks"})
+	case "execbox":
+		add(agentSandboxCheck(app))
+	default: // "none"
+		add(check{"container engine", statusWarn, "sandbox.kind is none: agent tools run unsandboxed", "use execbox (Linux) or docker for autonomous tasks"})
 	}
 	add(versionCheck(ctx, "uv", "uv", []string{"--version"}, false, "needed to build the OpenHands adapter outside containers"))
 	add(cbmCheck(ctx, cfg.RepoIntel.Binary))
@@ -136,6 +140,45 @@ func runDoctor(ctx context.Context, app *App) []check {
 	add(frontierCheck(ctx, app))
 	add(directSandboxCheck(app))
 	return out
+}
+
+// agentRuntimeCheck reports whether the configured agent runtime can run:
+// the pi runtime needs the pi executable and Node.js on PATH; the
+// openhands runtime needs its adapter project (adapterCheck) and the
+// container image (imageCheck).
+func agentRuntimeCheck(app *App) check {
+	rt := app.Config.Agent.Runtime
+	if rt != "pi" {
+		return check{"agent runtime", statusOK, "openhands adapter selected", ""}
+	}
+	var missing []string
+	if _, err := exec.LookPath("pi"); err != nil {
+		missing = append(missing, "pi")
+	}
+	if _, err := exec.LookPath("node"); err != nil {
+		missing = append(missing, "node")
+	}
+	if len(missing) > 0 {
+		return check{"agent runtime", statusFail, "runtime pi needs " + strings.Join(missing, " and ") + " on PATH",
+			"install the Pi coding agent (and Node.js), or set agent.runtime: openhands"}
+	}
+	return check{"agent runtime", statusOK, "pi and node found", ""}
+}
+
+// agentSandboxCheck reports the containment the agent's tool calls get under
+// sandbox.kind: execbox (bwrap on Linux); anything weaker than strong is a
+// warning, because the pi runtime fails closed on a weak box.
+func agentSandboxCheck(app *App) check {
+	rep := execbox.New("", execbox.Config{Network: execbox.NetProxy, AllowHosts: app.Config.Sandbox.AllowHosts,
+		Registries: true, StateDir: filepath.Join(os.TempDir(), "boundedcode-doctor")}).Report()
+	switch rep.Level {
+	case execbox.LevelStrong:
+		return check{"agent sandbox", statusOK, rep.String(), ""}
+	case execbox.LevelOff:
+		return check{"agent sandbox", statusWarn, rep.String(), "the box is off: pi runs unsandboxed (set sandbox.kind: none explicitly to accept it)"}
+	}
+	return check{"agent sandbox", statusWarn, rep.String(),
+		"install bubblewrap for strong containment, or use docker (sandbox.kind: docker)"}
 }
 
 // directSandboxCheck reports the containment direct mode's commands get

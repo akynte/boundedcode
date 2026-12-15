@@ -45,14 +45,18 @@ func TestQwen4UncensoredProfile(t *testing.T) {
 	if !slices.Contains(p.Capabilities.Speculative, "mtp") {
 		t.Fatalf("speculative %v; want mtp listed", p.Capabilities.Speculative)
 	}
-	// The weights live outside this project's models dir: absolute paths
-	// resolve as they are.
-	if got := p.ResolveFile("/models"); got != p.File || !filepath.IsAbs(got) {
-		t.Fatalf("ResolveFile %q; want the absolute %q", got, p.File)
+	// The file follows the catalog convention: a models-dir-relative name,
+	// resolved against the configured models dir (hosts that keep the
+	// weights elsewhere link them into it).
+	if got, want := p.ResolveFile("/models"), "/models/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf"; got != want {
+		t.Fatalf("ResolveFile %q; want %q", got, want)
+	}
+	if filepath.IsAbs(p.File) {
+		t.Fatalf("file %q is absolute; want the catalog's relative convention", p.File)
 	}
 	sp := p.Server.Speculative
-	if sp == nil || sp.Type != "draft-mtp" || sp.NMax != 3 || !filepath.IsAbs(sp.DraftFile) {
-		t.Fatalf("speculative %+v; want draft-mtp, n_max 3, absolute draft_file", sp)
+	if sp == nil || sp.Type != "draft-mtp" || sp.NMax != 3 || filepath.IsAbs(sp.DraftFile) {
+		t.Fatalf("speculative %+v; want draft-mtp, n_max 3, relative draft_file", sp)
 	}
 	if p.Sampling.Temperature != 1.0 || p.Sampling.TopP != 0.95 || p.Sampling.TopK != 20 {
 		t.Fatalf("sampling %+v; want the weights' own defaults", p.Sampling)

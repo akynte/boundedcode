@@ -77,10 +77,12 @@ and read-only ones ask first (`--approval ask|edits|auto`). See
 Type `/task` followed by the request in the chat, or use `bcode task create`.
 
 The agent runtime is configurable (`agent.runtime` in
-[configuration](configuration.md)): the default is the OpenHands adapter in
-a container; `pi` runs the Pi coding agent in RPC mode under bubblewrap
-containment (`sandbox.kind: execbox`, ADR-0014) and is the provisional
-primary runtime.
+[configuration](configuration.md)): the default on Linux is `pi`, which runs
+the Pi coding agent in RPC mode under bubblewrap containment
+(`sandbox.kind: execbox`, ADR-0014); elsewhere the default is the
+OpenHands adapter in a container, the verified containment there. Both are
+supported everywhere — `pi` also runs with `sandbox.kind: none` +
+`--unsafe-no-sandbox` for development.
 
 ## Platforms
 
