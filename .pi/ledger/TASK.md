@@ -18,9 +18,9 @@ polish. Standing directive: verification-driven, runtime-agnostic control
 plane; evidence before decisions.
 
 **Status (2026-12-15):** Phases 1–6 done. Release **v0.1.0-alpha.8**
-prepared, tagged locally, **not pushed**: owner approval pending for the
-tag push and the GitHub release. `main` is 11 commits ahead of
-`origin/main`.
+**PUBLISHED**: tag pushed, GitHub pre-release created from the workflow
+draft, 14 assets uploaded, checksums and the downloaded binary verified.
+Four CI fixes landed with the release (see Done).
 
 ## Decisions (owner)
 
@@ -66,6 +66,25 @@ tag push and the GitHub release. `main` is 11 commits ahead of
   `docs/releases/v0.1.0-alpha.8.md`, `docs/development/backlog.md`,
   status.md; `make dist` (6 binaries, 6 SBOMs, licenses, SHA256SUMS
   verified); project `AGENTS.md` (810c6a2).
+- **Release published** (owner approval 2026-12-15): main + tag pushed,
+  GitHub pre-release created from the workflow draft (run 49552224124),
+  14 assets, 13/13 checksums OK, downloaded binary reports
+  `v0.1.0-alpha.8`.
+- **Four CI fixes required by the release** (all pushed):
+  1. release.yml ran plain `go test ./...` (10m default) while the
+     orchestrator package needs ~28m on a hosted runner → `-timeout 30m`
+     (4b0d5a0).
+  2. `internal/execbox/ro_identity_mount_test.go` referenced the
+     linux-only `bwrapBackend` without a build tag → macOS vet failed →
+     `//go:build linux` added (4b0d5a0).
+  3. gitleaks matched the 64-hex SHA-256 digests in benchmark provenance
+     as API keys → `.gitleaks.toml` allowlist scoped to the provenance
+     files (f75ab86).
+  4. The catalog integrity check failed on every push since 68a33c1: the
+     behaviour/swe groups existed but their tasks (harness-2026-12) were
+     never a catalog source → both BuildCatalog call sites now include
+     the directory (164→187 tasks); the five tasks with re-evaluation
+     evidence split heldout (0efe07c).
 
 ## Files changed
 
@@ -76,9 +95,9 @@ wave: `internal/config` (Linux defaults), `internal/agent/pi`,
 
 ## Commits / branches
 
-- `main` HEAD 810c6a2; release commit range ends at 9932c1d.
-- Tag `v0.1.0-alpha.8` — local only.
-- Not pushed: commits, tag, GitHub release (owner approval required).
+- `main` HEAD 0efe07c (release tag at 4b0d5a0; the catalog fix 0efe07c
+  and gitleaks config f75ab86 landed after the tag — CI-only changes).
+- Tag `v0.1.0-alpha.8` — pushed; GitHub pre-release published.
 
 ## Tests run (latest)
 
@@ -113,10 +132,15 @@ Not yet in the backlog (from the archive; confirm before acting):
 
 ## Next steps
 
-- [ ] Owner decision: push `main` + tag `v0.1.0-alpha.8` and publish the
-      GitHub release (do not push without explicit approval).
-- [ ] Owner decision: which backlog / open item comes next. Do not start
-      new milestone work without a directive.
+- [x] Owner approved the release 2026-12-15: pushed main + tag,
+      published the GitHub pre-release, verified assets + checksums +
+      the downloaded binary.
+- [x] Four CI fixes landed with the release (release.yml timeout, build
+      tag, gitleaks allowlist, catalog sources).
+- [ ] Confirm the final CI run on 0efe07c is green (evaluation job was
+      the failing one; the go test job takes ~28m).
+- [ ] Owner: which backlog / open item comes next. Do not start new
+      milestone work without a directive.
 
 ## Working discipline
 
