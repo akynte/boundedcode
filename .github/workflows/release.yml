@@ -31,7 +31,9 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
           test -f "docs/releases/$TAG.md" || { echo "::error::docs/releases/$TAG.md is missing (the release notes)"; exit 1; }
       - name: test
-        run: go test ./...
+        # Same timeout as ci.yml: the orchestrator package needs ~28m on a
+        # hosted runner (go test's default 10m is not enough).
+        run: go test -timeout 30m ./...
       - name: build (binaries, SBOMs, licenses archive, checksums)
         env:
           VERSION: ${{ github.ref_name }}
