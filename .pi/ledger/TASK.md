@@ -28,10 +28,14 @@ Owner directive: finish BoundedCode as a usable release. Done:
   dependent CLI tests. **Go 1.27.5** (govulncheck clean).
 - **Acceptance (live, pi + execbox, qwen4/Strata):** Go feature task t20261215-911f73
   → tests_green (candidate); T11 read-only enforced (EROFS observed; runs D/E/F —
-  runs B/C wrote anyway, unreproduced since, logged in backlog); T11/T13 also expose
-  over-exploration timeouts (model behaviour, backlog); cancel keeps branch; SIGKILL
-  recovery; SPEC_AMBIGUOUS → `--clarify` → resume (t20261215-ef41fc); TUI pty smoke;
-  new-project-from-spec t20261215-c3a122 running; c3 multi-package refactor running.
+  runs B/C wrote anyway, unreproduced since, logged in backlog; run F **passed**
+  honestly); T11/T13 also expose over-exploration timeouts (model behaviour,
+  backlog); cancel keeps branch; SIGKILL recovery; SPEC_AMBIGUOUS → `--clarify` →
+  resume → completed (t20261215-ef41fc, tests_green); TUI pty smoke;
+  **new project from spec** t20261215-c3a122 → tests_green candidate (6 attempts,
+  2h25m, 3 condensations); **multi-package refactor** c3-go-workspace-refactor →
+  success (5 attempts, all six modules' checks green). All 10 acceptance workflows
+  exercised.
 - **Benchmark summary**: docs/benchmarks/harness-2026-12-release.md (the 71 rerun
   artifacts: 69 results + report.json/md; pi 47.8% / direct 47.8% / bounded 30.4%;
   fixverify 1 pass + 6 honest blocks, 0 timeouts; measurement limitations recorded).
