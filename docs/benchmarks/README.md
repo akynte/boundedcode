@@ -23,6 +23,16 @@ evaluation. Nothing here supports claims of superiority over other tools.
 | Engineering (development evidence, not a validation) | the first validation's failures, used as a development corpus | fixes to verification, agent tooling, resource handling, retrieval and execution control | [failure-driven](failure-driven-engineering-2026-10.md) · [targeted pass](targeted-engineering-pass-2026-10.md) |
 | Second validation (held out) | 6 tasks not used during development and never shown to the agent, screened for issue-derivable acceptance tests; each run once | **5 of 6** strict `TASK_VERIFIED` and passing the datasets' hidden acceptance tests; **6 of 6** hidden tests pass | [second independent validation](second-independent-validation-2026-10.md) |
 
+## The 2026-12 harness campaign (Qwen4 on Strata)
+
+The harness was rebuilt task-neutral (`benchmarks/harness-2026-12/`: 23
+tasks × 3 runtimes — bounded, direct, pi) and run against Qwen4-35B-A3B
+Uncensored served by Strata. The stage-by-stage records are
+`benchmarks/harness-2026-12/{analysis,FINDINGS}.md`; the release summary —
+main findings, runtime differences, measurement limitations — is
+[harness-2026-12 release summary](harness-2026-12-release.md). The Strata
+server probe that preceded it is [strata-probe-2026-12](strata-probe-2026-12.md).
+
 ## The second (held-out) validation
 
 **Task selection:**

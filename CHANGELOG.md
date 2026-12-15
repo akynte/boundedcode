@@ -1,5 +1,52 @@
 # Changelog
 
+## v0.1.0-alpha.8 (2026-12-15)
+
+**The Pi runtime is the default on Linux, and the defects the Qwen4
+comparative benchmark found are fixed, not just measured.**
+
+- **Pi is the default agent runtime on Linux** (`agent.runtime: pi` +
+  `sandbox.kind: execbox` in the built-in defaults; ADR-0014). The Pi coding
+  agent runs in RPC mode contained by bubblewrap, with its event stream on
+  the shared vocabulary the governor, TUI and telemetry consume. OpenHands
+  remains the default where execbox has no backend and a fully supported
+  fallback everywhere. `doctor` now checks the agent runtime (pi/node on
+  PATH) and reports the execbox containment level.
+- **Runaway-reasoning defect fixed** (root-caused from the qwen4 rerun):
+  the per-response thinking budget travels from the model profile to local
+  and external servers; the governor counts reasoning separately and stops
+  reasoning-heavy stalls early (`strategy.no_progress_reasoning_tokens`);
+  a repeated identical verification failure blocks with an explicit outcome.
+  The fixverify rerun of the 7 old-timeout tasks: 1 pass + 6 honest blocks,
+  0 timeouts.
+- **Per-task dependency environments** — tasks may declare
+  `environment: {python, deps, setup}`; a `uv` venv is provisioned per
+  checkout and the agent, hidden check and verify all run inside it. This
+  removes the sandbox's Python 3.14 + latest numpy as the failure cause for
+  SWE-bench-style tasks (run 15: django-10914 hidden check 1/1).
+- **Honest completion states** — the TUI's task detail distinguishes
+  `task_verified` ("Done · verified with behavioural evidence") from a
+  `tests_green` candidate ("Awaiting review").
+- **Token accounting** — `task status` reports cached tokens alongside local
+  tokens, so the effective cost of the prompt cache is visible.
+- **Per-task tool catalog** — the capability catalog is runtime-aware
+  (`ToolsFor`); Pi's search tools map onto the shared vocabulary, so the
+  governor and TUI see the same tools from either runtime.
+- **Gateway socket path fix** — the per-run gateway socket lives in a short
+  temp dir (bind(2)'s sun_path limit); deep task dirs no longer overflow it.
+- **Secret masking fix** — a strong secret directory holding source is walked
+  file by file: code stays visible to the build, non-code files are masked.
+- **Default model** is `qwen4-35b-a3b-uncensored` (what Strata serves and
+  what the harness ran on); its profile now follows the catalog's relative
+  `file` convention.
+- **Go 1.27.5** — fixes all five standard-library vulnerabilities
+  (govulncheck clean).
+- **Benchmark record** — the 2026-12 harness campaign (23 tasks × 3 runtimes
+  on Qwen4/Strata) is summarised for the release:
+  [harness-2026-12 release summary](docs/benchmarks/harness-2026-12-release.md).
+  pi and direct pass 47.8%, bounded 30.4%; pi is the most efficient arm
+  (5.5k input tokens per pass).
+
 ## Unreleased: direct mode, an everyday coding agent in your checkout
 
 Experimental (ADR-0011, [design](docs/design/everyday-agent.md)). Measured
