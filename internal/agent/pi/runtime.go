@@ -283,7 +283,7 @@ func (r *Runtime) Open(ctx context.Context, req agent.OpenRequest) (agent.Sessio
 	s := &session{
 		id: "", resumed: req.SessionID != "",
 		cmd: cmd, stdin: stdin, logf: logf,
-		stderr: stderrW,
+		stderr:  stderrW,
 		srv:     srv,
 		cancel:  cancel,
 		remove:  remove,
