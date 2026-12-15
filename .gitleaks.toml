@@ -1,0 +1,13 @@
+# gitleaks configuration (https://github.com/gitleaks/gitleaks)
+
+[allowlist]
+description = """
+SHA-256 checksums in benchmark provenance data are 64-hex-char strings
+that the generic-api-key rule matches. They are file digests, not
+credentials. Scoping to the provenance files keeps the rest of
+bench-results/ scanned.
+"""
+paths = ['''bench-results/[^/]*/provenance/[^/]*\.json''']
+regexes = [
+  '''[a-f0-9]{64}''',
+]
