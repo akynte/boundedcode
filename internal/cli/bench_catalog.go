@@ -45,7 +45,8 @@ the fixture, a group without held-out tasks. --check exits 1 on a problem.`,
 			}
 			c, err := benchmark.BuildCatalog(ctx, []benchmark.CatalogSource{
 				{Suite: "direct", Dir: "benchmarks/direct"}, {Suite: "direct", Dir: "benchmarks/retrieval/agent-tasks"},
-				{Suite: "bounded", Dir: "benchmarks/tasks"}}, "benchmarks/fixtures", here, inImage)
+				{Suite: "bounded", Dir: "benchmarks/tasks"},
+				{Suite: "bounded", Dir: "benchmarks/harness-2026-12/tasks"}}, "benchmarks/fixtures", here, inImage)
 			if err != nil {
 				return err
 			}
@@ -116,7 +117,8 @@ func newBenchScorecardCmd(app *App) *cobra.Command {
 			meta := map[string]benchmark.CatalogEntry{}
 			if c, err := benchmark.BuildCatalog(cmd.Context(), []benchmark.CatalogSource{
 				{Suite: "direct", Dir: "benchmarks/direct"}, {Suite: "direct", Dir: "benchmarks/retrieval/agent-tasks"},
-				{Suite: "bounded", Dir: "benchmarks/tasks"}}, "benchmarks/fixtures", nil, nil); err == nil {
+				{Suite: "bounded", Dir: "benchmarks/tasks"},
+				{Suite: "bounded", Dir: "benchmarks/harness-2026-12/tasks"}}, "benchmarks/fixtures", nil, nil); err == nil {
 				for _, e := range c.Entries {
 					meta[e.ID] = e
 				}
