@@ -5,6 +5,42 @@ see "Delivery directive" below); Phase 1 (pi adapter) implemented + unit-tested 
 **Phase 2 (execbox containment) implemented + live-verified** — see "Phase 2" below;
 **Phase 3 (TUI + capability catalog) complete; Phase 5 (docs + ADR-0014) complete**;
 **`make check` fully green** (fmt, vet, test, race, lint 0 issues, licenses).
+**Release v0.1.0-alpha.8 prepared locally 2026-12-15** — see "Release" below.
+
+## Release v0.1.0-alpha.8 (2026-12-15) — prepared, tagged locally, not pushed
+
+Owner directive: finish BoundedCode as a usable release. Done:
+
+- **Pi is the default runtime on Linux** (commit 0e1ff8d): `config.Defaults` →
+  `agent.runtime: pi` + `sandbox.kind: execbox` on Linux; openhands+docker remain
+  the default and fallback elsewhere (pi-in-docker needs a pi image + gateway
+  transport — backlog). `doctor` gained agent-runtime + execbox-containment checks.
+  ADR-0014 updated with the status note.
+- **Two release-blocking defects found by the acceptance runs and fixed**
+  (commit fd0467a): the pi worker's `cmd.Stderr` was
+  never wired (bwrap/pi errors went to /dev/null — silent "pi exited: exit status 1");
+  and DependencyMounts mounted the venv interpreter at uv's symlink path, which breaks
+  bwrap when the parent tool dir is also bound (worker died at bwrap setup). Both fixed
+  + unit tests (TestDependencyMountsResolveVenvInterpreterSymlink,
+  TestExecboxReadOnlyMountEnforced, TestWrapReadOnlyMountEmitted).
+- **qwen4 profile**: absolute `file`/`draft_file` → relative (catalog convention); the
+  reference machine links the weights into its models dir. Fixed three environment-
+  dependent CLI tests. **Go 1.27.5** (govulncheck clean).
+- **Acceptance (live, pi + execbox, qwen4/Strata):** Go feature task t20261215-911f73
+  → tests_green (candidate); T11 read-only enforced (EROFS observed; runs D/E/F —
+  runs B/C wrote anyway, unreproduced since, logged in backlog); T11/T13 also expose
+  over-exploration timeouts (model behaviour, backlog); cancel keeps branch; SIGKILL
+  recovery; SPEC_AMBIGUOUS → `--clarify` → resume (t20261215-ef41fc); TUI pty smoke;
+  new-project-from-spec t20261215-c3a122 running; c3 multi-package refactor running.
+- **Benchmark summary**: docs/benchmarks/harness-2026-12-release.md (the 71 rerun
+  artifacts: 69 results + report.json/md; pi 47.8% / direct 47.8% / bounded 30.4%;
+  fixverify 1 pass + 6 honest blocks, 0 timeouts; measurement limitations recorded).
+- **Release engineering**: CHANGELOG v0.1.0-alpha.8 section; docs/releases/
+  v0.1.0-alpha.8.md; docs/development/backlog.md; status.md updated; tag
+  **v0.1.0-alpha.8** (local); `make dist` → 6 binaries + 6 SBOMs + licenses archive +
+  SHA256SUMS (checksums verified); release binary `--version` = v0.1.0-alpha.8.
+  **Not pushed** (owner approval pending for tag push + GitHub release).
+- `make check` green on the release commit; doctor all-green incl. the two new checks.
 
 **Current wave (2026-12-14, COMMITTED b14872f on top of 7b617b4):**
 - **Per-task environments (uv venv):** `internal/benchmark/venv.go` (new) provisions a Python venv
