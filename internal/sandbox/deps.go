@@ -192,6 +192,14 @@ func venvInterpreter(venv string) string {
 		if !filepath.IsAbs(bin) || filepath.Base(bin) != "bin" || !isDir(bin) || systemPath(prefix) {
 			return ""
 		}
+		// Resolve symlinks: uv writes the symlink path (cpython-3.13-…)
+		// into pyvenv.cfg, and a bwrap bind whose source AND destination are
+		// the symlink path fails once the parent tool dir is bound (the
+		// destination is then a symlink in the new namespace). Bind the real
+		// directory.
+		if resolved, err := filepath.EvalSymlinks(prefix); err == nil && isDir(resolved) {
+			return resolved
+		}
 		return prefix
 	}
 	return ""

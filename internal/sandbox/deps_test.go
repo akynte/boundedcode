@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -98,5 +99,42 @@ func TestDependencyMountsLimit(t *testing.T) {
 	}
 	if _, err := DependencyMounts(src, wt); err == nil {
 		t.Fatal("expected an error above the mount limit")
+	}
+}
+
+// TestDependencyMountsResolveVenvInterpreterSymlink: uv writes the symlink
+// path (cpython-3.13-…) into pyvenv.cfg. A bwrap bind whose source AND
+// destination are that symlink path fails once the parent tool dir is also
+// bound (the destination is then a symlink in the new namespace), so the
+// interpreter mount must resolve to the real directory.
+func TestDependencyMountsResolveVenvInterpreterSymlink(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("venvInterpreter is linux-only")
+	}
+	src, wt := t.TempDir(), t.TempDir()
+	real := filepath.Join(src, "cpython-3.13.15-linux-x86_64-gnu")
+	mkdirs(t, real, "bin")
+	link := filepath.Join(src, "cpython-3.13-linux-x86_64-gnu")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	venv := filepath.Join(src, ".venv")
+	mkdirs(t, venv, "bin")
+	if err := os.WriteFile(filepath.Join(venv, "pyvenv.cfg"),
+		[]byte("home = "+filepath.Join(link, "bin")+"\nversion = 3.13.15\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	deps, err := DependencyMounts(src, wt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	for _, m := range deps.Mounts {
+		if m.Host == real || m.Host == link {
+			got = m.Host
+		}
+	}
+	if got != real {
+		t.Fatalf("interpreter mount = %q; want the resolved real dir %q", got, real)
 	}
 }

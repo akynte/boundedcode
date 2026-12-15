@@ -207,6 +207,8 @@ func (r *Runtime) Open(ctx context.Context, req agent.OpenRequest) (agent.Sessio
 		Env:         env,
 		Name:        "bc-" + req.TaskID,
 	}
+	r.log().Debug("pi sandbox spec", "sandbox", sb.Name(), "isolated", sb.Isolated(),
+		"readonly", req.Readonly, "mounts", len(mounts), "masks", len(masks))
 	if sb.Isolated() {
 		// The bridge exposes the gateway socket inside the sandbox; every
 		// proxy decision is logged for audit.
@@ -234,6 +236,7 @@ func (r *Runtime) Open(ctx context.Context, req agent.OpenRequest) (agent.Sessio
 		srv.Close()
 		return nil, fmt.Errorf("start pi: %w", err)
 	}
+	r.log().Debug("pi sandbox command", "args", cmd.Args)
 	logPath := adapterLogPath(req)
 	logf, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -256,6 +259,11 @@ func (r *Runtime) Open(ctx context.Context, req agent.OpenRequest) (agent.Sessio
 		logf.Close()
 		return nil, fmt.Errorf("start pi: %w", err)
 	}
+	// The worker's stderr (bwrap's mount errors, pi's diagnostics) lands in
+	// the redacted adapter.log: without this it goes to /dev/null and a
+	// failing worker is a silent exit.
+	stderrW := &redactWriter{w: logf}
+	cmd.Stderr = stderrW
 	cmd.WaitDelay = 10 * time.Second
 	if err := cmd.Start(); err != nil {
 		cancel()
@@ -275,7 +283,7 @@ func (r *Runtime) Open(ctx context.Context, req agent.OpenRequest) (agent.Sessio
 	s := &session{
 		id: "", resumed: req.SessionID != "",
 		cmd: cmd, stdin: stdin, logf: logf,
-		stderr:  &redactWriter{w: logf},
+		stderr: stderrW,
 		srv:     srv,
 		cancel:  cancel,
 		remove:  remove,
